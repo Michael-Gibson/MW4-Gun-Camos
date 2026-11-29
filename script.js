@@ -308,6 +308,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Add starter recipes from mw4-data.js that haven't been added before.
     const recipeId = (category, name) => `${category}::${name}`.toUpperCase();
+    // Optional notes from mw4-data.js (e.g. "Unlock: X01 Orders page 2"), shown on the Blueprints cards
+    const recipeNotes = Object.fromEntries(Object.entries(dmzSettings.recipeCatalog || {})
+        .flatMap(([category, items]) => (items || []).filter(i => i && i.note).map(i => [recipeId(category, i.name), i.note])));
     const seeded = new Set(state.seededRecipes);
     Object.entries(dmzSettings.recipeCatalog || {}).forEach(([category, items]) => {
         (items || []).forEach(item => {
@@ -1661,6 +1664,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     state.gear.splice(index, 1);
                 }, rerender));
                 card.appendChild(top);
+                const note = recipeNotes[recipeId(item.category, item.name)];
+                if (note) card.appendChild(el('p', 'bp-card-note', note));
 
                 const bottom = el('div', 'bp-card-bottom');
                 bottom.appendChild(buildRarityTag(item.rarity, () => {

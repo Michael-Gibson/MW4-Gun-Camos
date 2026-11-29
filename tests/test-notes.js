@@ -304,8 +304,10 @@ const near = (a, b, tol = 2) => Math.abs(a - b) <= tol;
         && s.materials.tracked.find(t => t.name === 'METALS').have === 1 && s.materials.tracked.find(t => t.name === 'CPU').have === 0);
     check('Row shows the right status after sorting (Binding Catalyst 2/1 = READY)', (await statusOf('BINDING CATALYST')) === 'READY');
 
-    await craftChip('Self-Revive Kit').click();   // Biomaterials + Binding Catalyst, already listed
-    check('Adding more keeps it sorted', isSorted(await rowRanks()) && JSON.stringify(await rowNames()) === JSON.stringify(expected));
+    await craftChip('Self-Revive Kit').click();   // Biomaterials + Binding Catalyst (listed) + Stabilized Reagents (new, Epic)
+    const withReagents = [...expected.slice(0, 3), 'STABILIZED REAGENTS', ...expected.slice(3)]; // after Ballistic Fabric (Epic)
+    check('Adding more keeps it sorted (Stabilized Reagents lands with the Epics)', isSorted(await rowRanks())
+        && JSON.stringify(await rowNames()) === JSON.stringify(withReagents), (await rowNames()).join(', '));
     await pill('UAV').getByRole('button', { name: '×' }).click();
     const afterRemove = await rowNames();
     check('Removing an item keeps it sorted', isSorted(await rowRanks()) && !afterRemove.includes('STRUCTURAL ALLOY') && !afterRemove.includes('ELECTRONICS'), afterRemove.join(', '));

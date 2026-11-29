@@ -1341,6 +1341,15 @@ button.rarity-tag:hover { filter: brightness(1.25); }
 
 .bp-card.claimed .bp-card-name { text-decoration: line-through; color: var(--text-faint); }
 
+/* How to unlock / what it does, from mw4-data.js (e.g. "Unlock: X01 Orders page 2") */
+.bp-card-note {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--text-dim);
+    overflow-wrap: anywhere;
+}
+
 .bp-card-bottom {
     display: flex;
     align-items: center;

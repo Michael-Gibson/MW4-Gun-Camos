@@ -740,7 +740,8 @@ const dmzSettings = {
         "LETHALS",
         "FIELD UPGRADES",
         "FIRE SUPPORT",
-        "GEAR"
+        "GEAR",
+        "X01 PRINTER" // recipes only the 3D Printer inside X01 can make (Season 1, Nov 2026)
     ],
 
     // Starter recipes from your 3D Printer screenshots (Nov 2026). Each is added to the
@@ -748,6 +749,7 @@ const dmzSettings = {
     // the colored strip on the item icon: common / uncommon / rare / epic / legendary / ultra.
     // Add more here any time: new entries are added the next time you open the app.
     // Deleting one in the app keeps it deleted.
+    // note (optional) is shown under the item on the Blueprints page (how to unlock it etc.).
     // Bump catalogVersion after editing rarity/obtained on items already in your list:
     // the app then fills in missing rarities and marks newly-obtained items (it never
     // un-checks anything or overwrites a rarity you set yourself).
@@ -762,7 +764,9 @@ const dmzSettings = {
             { name: "Self-Revive Kit", rarity: "legendary", obtained: true },
             { name: "Pain Killers", rarity: "uncommon" },
             { name: "Smelling Salts", rarity: "rare" },
-            { name: "Door Breacher Charge", rarity: "ultra" }
+            { name: "Door Breacher Charge", rarity: "ultra" },
+            // Season 1 (X01). 3 sites list a FOB version; dmztracker.com says X01 printer only (verify)
+            { name: "Staff Emergency Exfil Keycard", rarity: "epic", note: "Unlock: X01 Orders page 4. Opens the X01 Emergency Egress shafts. (One site says X01 printer only: check in game)" }
         ],
         "PLATE CARRIERS": [
             { name: "1-Plate Armor Vest", rarity: "uncommon", obtained: true },
@@ -827,7 +831,14 @@ const dmzSettings = {
             { name: "Trophy System", rarity: "rare" },
             { name: "SAM Airburst Turret", rarity: "rare" },
             { name: "Revive Pistol", rarity: "legendary" },
-            { name: "Fulton Drop Marker", rarity: "ultra" }
+            { name: "Fulton Drop Marker", rarity: "ultra" },
+            // Season 1 (X01) supply boxes. Sources (Nov 2026): codcentral, ggclan, dmztracker.com,
+            // dmzcodex, nomaddmzhub (4-5 agree on each, except the FOB Survivor Box)
+            { name: "Consumable Box", rarity: "epic", note: "Unlock: X01 Orders page 2. Drops enhancement items for the squad" },
+            { name: "Medical Box", rarity: "legendary", note: "Unlock: X01 Orders page 2. Drops medical supplies for the squad" },
+            { name: "Hazmat Box", rarity: "legendary", note: "Unlock: X01 Orders page 3. Drops radiation protection for the squad" },
+            { name: "Survivor Box", rarity: "ultra", note: "Recipe found as loot. Drops survival items (e.g. Self-Revive Kit). FOB cost is from one site: check in game" },
+            { name: "Utility Box", rarity: "ultra", note: "Recipe looted in Hajin. Drops ammo, equipment and armor plates" }
         ],
         "FIRE SUPPORT": [
             { name: "Care Package", rarity: "rare", obtained: true },
@@ -849,6 +860,20 @@ const dmzSettings = {
             { name: "Durable Gas Mask", rarity: "epic" },
             { name: "Elite Night Vision Goggles", rarity: "legendary" },
             { name: "Parachute", rarity: "legendary" }
+        ],
+        // Only the 3D Printer inside X01 (Production Assembly office, grid E5, Data Center
+        // floor) makes these; bring the materials in with you. Sources (Nov 2026): dmzcodex,
+        // gamerant, mmoexp, codcentral, dmztracker.com (4-6 agree on every recipe).
+        "X01 PRINTER": [
+            { name: "3.5-Plate Armor Vest", rarity: "ultra", note: "X01 printer only. Armor of three and a half plates" },
+            { name: "Argonaut Armor", rarity: "ultra", note: "X01 printer only. Heavy armor: big protection, but slower and enemies are warned. Also a reward on X01 Orders page 5" },
+            { name: "Survivor Box (X01)", rarity: "ultra", note: "X01 printer only. Drops survival items for the squad" },
+            { name: "Encodable Blank Keycard", rarity: "epic", note: "X01 printer only. Encode it at a Keycard Encoder Station to open locked X01 rooms" },
+            { name: "Staff Emergency Exfil Keycard (X01)", rarity: "epic", note: "X01 printer only. Opens the Emergency Egress (exfil) shafts" },
+            { name: "Experimental Compounds", rarity: "legendary", note: "X01 printer only. Prints this Legendary ingredient" },
+            { name: "Military Composites", rarity: "legendary", note: "X01 printer only. Prints this Legendary ingredient" },
+            { name: "Nano-Structured Alloy", rarity: "legendary", note: "X01 printer only. Prints this Legendary ingredient" },
+            { name: "Prototype RF Module", rarity: "legendary", note: "X01 printer only. Prints this Legendary ingredient" }
         ]
     },
 
@@ -963,6 +988,9 @@ const dmzSettings = {
             { name: "Nano-Structured Alloy", rarity: "legendary" },
             { name: "Prototype RF Module", rarity: "legendary" },
             { name: "Experimental Compounds", rarity: "legendary" }, // from the 3-Plate Ballistic Gel Vest screen (orange icon)
+            // Season 1 (X01), can't be printed. Sources: codcentral, dmztracker.com, dmzmap (Nov 2026)
+            { name: "Specter Fabric Sample", rarity: "legendary" }, // The Captain (X01), X01 Orders page 3, X01 loot
+            { name: "SR-16 Bio Agent Sample", rarity: "legendary" }, // X01 Orders page 4, Deep Vault, flooded barracks
             // Epic
             { name: "Alloyed Plating", rarity: "epic" },
             { name: "Ballistic Fabric", rarity: "epic" },
@@ -998,6 +1026,25 @@ const dmzSettings = {
     // the rest from codmunity.gg's DMZ crafting planner (Nov 2026).
     // Items not listed here can't be picked yet: add them the same way.
     craftingRecipes: {
+        // ---- Season 1 (X01), Nov 2026: see recipeCatalog for sources ----
+        // FOB printer
+        "Consumable Box":                      { "Synthetics": 120, "High-Tenacity Fibers": 2, "Biomaterials": 4 },
+        "Medical Box":                         { "Metals": 100, "Stabilized Reagents": 1, "Binding Catalyst": 4 },
+        "Hazmat Box":                          { "Synthetics": 120, "Alloyed Plating": 1, "Nylon Cloth": 4 },
+        "Survivor Box":                        { "SR-16 Bio Agent Sample": 1, "Stabilized Reagents": 3, "Nitro Compounds": 6 }, // codcentral only (verify)
+        "Utility Box":                         { "Nano-Structured Alloy": 1, "Comms Module": 2, "Printed Circuit Board": 6 },
+        "Staff Emergency Exfil Keycard":       { "Electronics": 80, "Printed Circuit Board": 6, "Control Unit": 10 }, // 3 sites (verify FOB version exists)
+        // X01 printer
+        "3.5-Plate Armor Vest":                { "Specter Fabric Sample": 1, "Power Regulator": 2, "Structural Alloy": 5 },
+        "Argonaut Armor":                      { "Specter Fabric Sample": 1, "Alloyed Plating": 2, "High-Tenacity Fibers": 5 },
+        "Survivor Box (X01)":                  { "SR-16 Bio Agent Sample": 1, "Ballistic Fabric": 2, "High-Tenacity Fibers": 3 },
+        "Encodable Blank Keycard":             { "Printed Circuit Board": 6, "Control Unit": 8 },
+        "Staff Emergency Exfil Keycard (X01)": { "CPU": 2, "Printed Circuit Board": 4, "Control Unit": 8 },
+        "Experimental Compounds":              { "Volatile Explosives": 2, "Binding Catalyst": 5 },
+        "Military Composites":                 { "Nylon Laminate": 2, "Nylon Cloth": 5 },
+        "Nano-Structured Alloy":               { "Turned Components": 2, "Structural Alloy": 5 },
+        "Prototype RF Module":                 { "Power Regulator": 2, "CPU": 5 },
+
         // ---- From in-game screenshots ----
         "Smelling Salts":             { "Chemicals": 30, "Detonators": 3 },
         "2-Plate Ballistic Gel Vest": { "Synthetics": 50, "Binding Catalyst": 3, "Reactive Metals": 10 },
@@ -1081,9 +1128,9 @@ const dmzSettings = {
         "Bandage":              { "Synthetics": 15, "Chemicals": 15 },
         "Pain Killers":         { "Electronics": 15, "Chemicals": 15 },
         "Sedative Inhaler":     { "Synthetics": 15, "Chemicals": 15 },
-        "Radiation Blockers":   { "Electronics": 15, "Chemicals": 15 },
+        "Radiation Blockers":   { "Chemicals": 30, "Biomaterials": 3 }, // was Electronics 15 + Chemicals 15 (codmunity); 2 newer sites agree
         "Medkit":               { "Chemicals": 30, "Binding Catalyst": 1, "Biomaterials": 5 },
-        "Self-Revive Kit":      { "Biomaterials": 5, "Binding Catalyst": 3 },
+        "Self-Revive Kit":      { "Biomaterials": 5, "Binding Catalyst": 3, "Stabilized Reagents": 1 }, // Stabilized Reagents added: 2 newer sites (verify)
         // Plate carriers
         "1-Plate Armor Vest":   { "Synthetics": 25, "Metals": 25 },
         "2-Plate Armor Vest":   { "Synthetics": 50, "Reactive Metals": 5 },

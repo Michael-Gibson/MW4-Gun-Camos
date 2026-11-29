@@ -17,6 +17,7 @@ const suites = [
     ['test-weapon-order.js', 'In-game weapon order + renamed guns'],
     ['test-sticky-header.js', 'Pinned gun header + one-row WEAPON LEVEL bar'],
     ['test-notes.js', 'Notes & Materials: layout, shopping list, messages, sorting'],
+    ['test-x01-recipes.js', 'Season 1 X01 3D Printer recipes'],
     ['test-upgrades.js', '3D Printer upgrades + costs'],
     ['test-mastery.js', 'Mastery tab'],
     ['test-backup.js', 'Export / Reset / Import']
