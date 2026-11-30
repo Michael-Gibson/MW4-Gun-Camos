@@ -2664,3 +2664,60 @@ button.toast:hover .toast-view { color: var(--accent); }
 .boss-drop-name { font-weight: 700; color: var(--r, var(--text)); overflow-wrap: anywhere; }
 .boss-drop-note { font-size: 0.78rem; color: var(--text-dim); overflow-wrap: anywhere; }
 .boss-verify { margin: 12px 0 0; font-size: 0.8rem; color: var(--amber); }
+
+/* ===== KEYS (DMZ Loadout) ===== */
+.key-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 10px;
+}
+.key-search { flex: 1 1 260px; min-width: 0; font-size: 0.95rem; }
+.key-count { margin: 8px 0 0; font-size: 0.8rem; color: var(--text-dim); }
+.key-group-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.key-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+}
+.key-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--r, var(--line-strong));
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.key-row:hover { background: var(--panel-3); border-color: var(--accent-dim); border-left-color: var(--r, var(--accent-dim)); }
+.key-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.key-row-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.key-name { font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.key-grids { display: inline-flex; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
+.key-grid {
+    padding: 1px 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #0b120d;
+    background: var(--accent);
+    border-radius: 4px;
+}
+.key-row-opens { margin: 0; font-size: 0.78rem; color: var(--text-dim); overflow-wrap: anywhere; }
+.key-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.key-floor { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; color: var(--text-faint); }
+.key-flag { font-size: 0.72rem; color: var(--amber); }
+.key-where-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 0; }
+.key-where-label { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.key-where-grid .key-grid { font-size: 0.9rem; padding: 2px 9px; }
+.title-row .rarity-tag { align-self: center; }

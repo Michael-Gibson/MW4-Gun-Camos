@@ -197,7 +197,10 @@ document.addEventListener('DOMContentLoaded', () => {
             gun: null,
             dmzGun: null,
             bossId: null,           // Boss Board: the boss page that's open (null = the board)
-            dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses'
+            keyId: null,            // KEYS: the key page that's open (null = the list)
+            keySearch: '',          // KEYS: what's typed in the search bar
+            keyMap: 'all',          // KEYS: 'all' | 'hajin' | 'x01'
+            dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys'
             trackMode: null,        // 'mp' | 'dmz' | 'wz': camo track view, shared by every gun
             bpType: UPGRADE_TYPE,   // last type picked in the blueprint form
             bpFilter: 'all',        // 'all' | 'need' | 'obtained'
@@ -474,7 +477,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!['all', 'active', 'done'].includes(state.ui.challengeFilter)) state.ui.challengeFilter = 'all';
     if (!validModes.includes(state.ui.mode)) state.ui.mode = 'track';
     if (!['detail', 'stats'].includes(state.ui.view)) state.ui.view = 'detail';
-    if (!['weapons', 'blueprints', 'notes', 'bosses'].includes(state.ui.dmzView)) state.ui.dmzView = 'weapons';
+    if (!['weapons', 'blueprints', 'notes', 'bosses', 'keys'].includes(state.ui.dmzView)) state.ui.dmzView = 'weapons';
+    if (state.ui.keyId && !(dmzSettings.keys || []).some(k => k.id === state.ui.keyId)) state.ui.keyId = null;
+    if (!['all', 'hajin', 'x01'].includes(state.ui.keyMap)) state.ui.keyMap = 'all';
+    if (typeof state.ui.keySearch !== 'string') state.ui.keySearch = '';
     if (state.ui.bossId && !(dmzSettings.bosses || []).some(b => b.id === state.ui.bossId)) state.ui.bossId = null;
     if (!['all', 'need', 'obtained'].includes(state.ui.bpFilter)) state.ui.bpFilter = 'all';
     if (state.ui.gun && !weaponLookup[state.ui.gun]) state.ui.gun = null;
@@ -1473,11 +1479,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const titleRow = el('div', 'title-row');
         titleRow.appendChild(el('h2', null, 'DMZ LOADOUT'));
         titleRow.appendChild(buildSegmented(
-            [['weapons', 'WEAPONS & MANUALS'], ['blueprints', 'BLUEPRINTS & RECIPES'], ['notes', 'NOTES & MATERIALS'], ['bosses', 'BOSS BOARD']],
+            [['weapons', 'WEAPONS & MANUALS'], ['blueprints', 'BLUEPRINTS & RECIPES'], ['notes', 'NOTES & MATERIALS'], ['bosses', 'BOSS BOARD'], ['keys', 'KEYS']],
             state.ui.dmzView,
             (picked) => {
                 state.ui.dmzView = picked;
                 state.ui.bossId = null; // a tab always opens its main page
+                state.ui.keyId = null;
                 saveState();
                 render();
             },
@@ -2790,6 +2797,179 @@ document.addEventListener('DOMContentLoaded', () => {
     // RIGHT PANEL: DMZ WEAPON DETAIL
     // =========================
     // =========================
+    // RIGHT PANEL: KEYS (search every DMZ key; a page per key with exactly where to go)
+    // =========================
+    // Key data lives in mw4-data.js (dmzSettings.keyAreas + dmzSettings.keys).
+    const keyList = () => dmzSettings.keys || [];
+    const keyMapLabel = (id) => ((dmzSettings.keyAreas || []).find(a => a.id === id) || {}).label || id.toUpperCase();
+    let keyListScroll = null; // where you were in the list, restored by "← All keys"
+
+    // Everything a search can match: name, other spellings, area, floor, grid squares, door, source
+    const keySearchText = (k) => [k.name, ...(k.aka || []), k.area, k.floor, ...(k.grids || []), k.opens, k.directions, k.source, keyMapLabel(k.map)]
+        .filter(Boolean).join(' ').toLowerCase();
+    // Every word you type has to match somewhere (so "casino vault" or "x01 f4" both work)
+    const keyMatches = (k, query) => {
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        if (!words.length) return true;
+        const text = keySearchText(k);
+        return words.every(w => text.includes(w));
+    };
+
+    // A rarity label you can't click (the Blueprints one cycles the rarity)
+    const rarityBadge = (rarity) => el('span', `rarity-tag ${rarity ? `rarity-${rarity}` : 'rarity-none'}`, rarity ? (rarityLabel[rarity] || rarity.toUpperCase()) : 'RARITY ?');
+    const gridChips = (grids) => {
+        const wrap = el('span', 'key-grids');
+        (grids || []).forEach(g => wrap.appendChild(el('span', 'key-grid', g)));
+        return wrap;
+    };
+
+    const openKey = (id) => {
+        keyListScroll = { panel: rightPanel.scrollTop, page: window.scrollY };
+        state.ui.keyId = id;
+        saveState();
+        render();
+    };
+
+    const renderKeyFinder = () => {
+        rightPanel.innerHTML = '';
+        const header = buildDmzHeader();
+        header.appendChild(el('p', 'panel-subtitle', 'Search any key by name, place or grid square. Click a key to see exactly where its door is and how to get the key.'));
+        rightPanel.appendChild(header);
+
+        const bar = el('div', 'key-search-bar');
+        const search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'text-input key-search';
+        search.placeholder = 'Search keys (e.g. Counting Room, casino, F4, Deep Vault)';
+        search.setAttribute('aria-label', 'Search keys');
+        search.value = state.ui.keySearch;
+        bar.appendChild(search);
+        bar.appendChild(buildSegmented([['all', 'ALL'], ['hajin', 'HAJIN'], ['x01', 'X01']], state.ui.keyMap, (picked) => {
+            state.ui.keyMap = picked;
+            saveState();
+            renderKeyFinder();
+            const again = rightPanel.querySelector('.key-search');
+            if (again) again.focus();
+        }, 'key-map-toggle'));
+        header.appendChild(bar);
+        const count = el('p', 'key-count');
+        header.appendChild(count);
+
+        const listEl = el('div', 'key-results');
+        rightPanel.appendChild(listEl);
+
+        // Only the list redraws while you type, so the search box keeps focus
+        const drawList = () => {
+            listEl.innerHTML = '';
+            const inMap = keyList().filter(k => state.ui.keyMap === 'all' || k.map === state.ui.keyMap);
+            const shown = inMap.filter(k => keyMatches(k, state.ui.keySearch));
+            count.textContent = state.ui.keySearch.trim()
+                ? `${shown.length} of ${inMap.length} keys match "${state.ui.keySearch.trim()}"`
+                : `${inMap.length} keys`;
+            if (!shown.length) {
+                listEl.appendChild(el('p', 'bp-empty', 'No keys match that. Try part of the name, a place (e.g. casino, reactor) or a grid square (e.g. F4).'));
+                return;
+            }
+            // Group by map, then by area, in data order
+            const groups = [];
+            shown.forEach(k => {
+                const label = `${keyMapLabel(k.map)} · ${k.area}`;
+                let g = groups.find(x => x.label === label);
+                if (!g) groups.push(g = { label, keys: [] });
+                g.keys.push(k);
+            });
+            groups.forEach(g => {
+                const heading = el('h3', 'camo-section key-group-heading', g.label);
+                heading.appendChild(el('span', 'recipe-count', `${g.keys.length}`));
+                listEl.appendChild(heading);
+                const list = el('div', 'key-list');
+                g.keys.forEach(k => {
+                    const row = el('div', `key-row${k.rarity ? ` rarity-${k.rarity}` : ''}`);
+                    row.tabIndex = 0;
+                    row.setAttribute('role', 'button');
+                    row.setAttribute('aria-label', `${k.name}: open`);
+                    row.dataset.key = k.id;
+                    const top = el('div', 'key-row-top');
+                    top.appendChild(el('span', 'key-name', k.name));
+                    top.appendChild(gridChips(k.grids));
+                    row.appendChild(top);
+                    row.appendChild(el('p', 'key-row-opens', k.opens));
+                    const meta = el('div', 'key-row-meta');
+                    meta.appendChild(rarityBadge(k.rarity));
+                    if (k.floor) meta.appendChild(el('span', 'key-floor', k.floor));
+                    if (k.verify) meta.appendChild(el('span', 'key-flag', '⚠ unconfirmed details'));
+                    row.appendChild(meta);
+                    row.addEventListener('click', () => openKey(k.id));
+                    row.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openKey(k.id);
+                        }
+                    });
+                    list.appendChild(row);
+                });
+                listEl.appendChild(list);
+            });
+        };
+        search.addEventListener('input', () => {
+            state.ui.keySearch = search.value;
+            saveState();
+            drawList();
+        });
+        drawList();
+    };
+
+    const renderKeyDetail = (keyId) => {
+        rightPanel.innerHTML = '';
+        const k = keyList().find(x => x.id === keyId);
+        if (!k) return renderKeyFinder();
+
+        const header = el('div', 'right-panel-header pinned-header dmz-gun-header');
+        const back = el('button', 'ghost-button back-button', '← All keys');
+        back.addEventListener('click', () => {
+            state.ui.keyId = null;
+            saveState();
+            const spot = keyListScroll;
+            keyListScroll = null;
+            render();
+            if (spot) {
+                rightPanel.scrollTop = spot.panel;
+                window.scrollTo(0, spot.page);
+            }
+        });
+        header.appendChild(back);
+        const titleRow = el('div', 'title-row');
+        titleRow.appendChild(el('h2', null, k.name));
+        titleRow.appendChild(rarityBadge(k.rarity));
+        header.appendChild(titleRow);
+        header.appendChild(el('p', 'panel-subtitle', [keyMapLabel(k.map), k.area, k.floor].filter(Boolean).join(' · ')));
+        rightPanel.appendChild(header);
+
+        const section = (title, ...nodes) => {
+            const s = el('div', 'dmz-section key-section');
+            s.appendChild(el('h3', 'camo-section', title));
+            nodes.filter(Boolean).forEach(n => s.appendChild(n));
+            rightPanel.appendChild(s);
+        };
+        const where = el('div', 'key-where');
+        if ((k.grids || []).length) {
+            const gridLine = el('p', 'key-where-grid');
+            gridLine.appendChild(el('span', 'key-where-label', (k.grids.length > 1 ? 'Grid squares' : 'Grid square')));
+            gridLine.appendChild(gridChips(k.grids));
+            where.appendChild(gridLine);
+        }
+        section('WHERE TO GO',
+            where,
+            k.gridNote ? el('p', 'boss-note', `Other sites: ${k.gridNote}.`) : null,
+            el('p', 'boss-text', k.directions));
+        section('WHAT IT OPENS', el('p', 'boss-text', k.opens));
+        section('HOW TO GET THE KEY', el('p', 'boss-text', k.source),
+            el('p', 'boss-note', `Uses: ${k.uses || 'single use: the key is gone once the door opens'}.`));
+        if ((k.aka || []).length) section('ALSO CALLED', el('p', 'boss-text', k.aka.join(' · ')));
+        if (k.verify) rightPanel.appendChild(el('p', 'boss-verify', `⚠ ${k.verify}`));
+    };
+
+    // =========================
     // RIGHT PANEL: BOSS BOARD (DMZ Lieutenants and Commanders, Hajin and X01)
     // =========================
     // Boss data lives in mw4-data.js (dmzSettings.bossGroups + dmzSettings.bosses); the two
@@ -3377,6 +3557,10 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (state.ui.dmzView === 'bosses') {
                 if (state.ui.bossId) renderBossDetail(state.ui.bossId);
                 else renderBossBoard();
+            }
+            else if (state.ui.dmzView === 'keys') {
+                if (state.ui.keyId) renderKeyDetail(state.ui.keyId);
+                else renderKeyFinder();
             }
             else renderDmzOverview();
         } else {
