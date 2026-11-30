@@ -53,8 +53,8 @@ const check = (label, ok, detail = '') => {
     console.log('\n2. The KEYS tab and list');
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null } });
     await page.locator('.pinned-header .view-toggle .segment', { hasText: /^KEYS$/ }).click();
-    check('KEYS is a 5th DMZ Loadout tab', (await page.locator('.pinned-header .view-toggle .segment').allTextContents()).join() ===
-        'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS' && (await saved()).ui.dmzView === 'keys');
+    check('KEYS is the 5th DMZ Loadout tab', (await page.locator('.pinned-header .view-toggle .segment').allTextContents()).join() ===
+        'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP' && (await saved()).ui.dmzView === 'keys');
     check('All 89 keys listed', (await names()).length === 89 && (await count()) === '89 keys');
     const headings = await page.locator('.key-group-heading').evaluateAll(hs => hs.map(h => h.firstChild.textContent));
     check('Grouped by map and area (Hajin first, X01 after)', headings[0] === 'HAJIN · Chang-san Air Base' && headings.some(h => h === 'X01 · Deep Vault')

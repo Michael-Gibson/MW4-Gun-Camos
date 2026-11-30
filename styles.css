@@ -2721,3 +2721,175 @@ button.toast:hover .toast-view { color: var(--accent); }
 .key-where-label { font-size: 0.85rem; font-weight: 700; color: var(--text); }
 .key-where-grid .key-grid { font-size: 0.9rem; padding: 2px 9px; }
 .title-row .rarity-tag { align-self: center; }
+
+/* ===== MAP (DMZ Loadout): zoomable Hajin map with key pins ===== */
+.key-map-btn { margin-left: 4px; padding: 4px 12px; font-size: 0.8rem; }
+.key-map-none { font-size: 0.78rem; color: var(--text-faint); }
+.map-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.map-bar-hint { flex: 1; min-width: 200px; font-size: 0.82rem; color: var(--text-dim); }
+.map-key-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    padding: 5px 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--r, var(--accent));
+    border-radius: var(--radius);
+}
+.map-key-dot { width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; background: var(--r, var(--accent)); }
+.map-key-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-btn { padding: 5px 12px; font-size: 0.8rem; }
+.map-btn.active { color: #0b120d; background: var(--accent); border-color: var(--accent); }
+.map-move-hint { margin: 8px 0 0; font-size: 0.82rem; color: var(--amber); }
+.map-note { margin: 8px 0 0; font-size: 0.75rem; color: var(--text-faint); }
+.no-rarity { --r: #e3ebe6; }
+
+.map-view {
+    position: relative;
+    height: 560px;
+    overflow: hidden;
+    background: #0a0e0c;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    outline: none;
+}
+.map-view:focus-visible { border-color: var(--accent); }
+.map-view.dragging { cursor: grabbing; }
+.map-view.moving-pin { cursor: crosshair; }
+.map-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.map-layer { position: absolute; inset: 0; }
+.map-tile {
+    position: absolute;
+    max-width: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+}
+.map-tile.loaded { opacity: 1; }
+.map-grid { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.map-grid path { fill: none; stroke: rgba(255, 255, 255, 0.2); }
+
+.map-overlay, .map-pins { position: absolute; inset: 0; pointer-events: none; }
+.map-label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: 160px;
+    text-align: center;
+    font-family: Consolas, 'Lucida Console', ui-monospace, monospace;
+    font-size: 12px;
+    line-height: 1.15;
+    letter-spacing: 0.06em;
+    color: #f2f5f3;
+    text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 2px #000;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s;
+}
+.map-label.shown { visibility: visible; }
+.map-region { font-size: 16px; letter-spacing: 0.12em; max-width: none; white-space: nowrap; }
+.map-region.shown { opacity: 1; }
+.map-poi { transition: visibility 0.2s; }
+
+.map-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: auto; }
+.map-pin-mark { position: absolute; display: block; }
+/* The pinned key: a marker whose tip is on the spot */
+.map-pin.selected { z-index: 3; }
+.map-pin.selected .map-pin-mark {
+    left: -11px;
+    top: -27px;                 /* the tip of the marker sits on the spot */
+    width: 22px;
+    height: 22px;
+    background: var(--r);
+    border: 2px solid #0b0f0d;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 0 0 2px var(--r), 0 3px 8px rgba(0, 0, 0, 0.7);
+    animation: map-pin-drop 0.5s ease-out;
+}
+.map-pin.selected .map-pin-mark::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #0b0f0d;
+}
+.map-pin-name {
+    position: absolute;
+    left: 0;
+    top: 6px;
+    transform: translateX(-50%);
+    padding: 2px 7px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #0b0f0d;
+    background: var(--r);
+    border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.moving-pin .map-pin.selected { cursor: move; }
+.moving-pin .map-pin.selected .map-pin-mark { box-shadow: 0 0 0 2px var(--r), 0 0 14px 4px var(--r); }
+/* ALL KEYS: a small dot per key */
+.map-pin.other { z-index: 2; cursor: pointer; }
+.map-pin.other .map-pin-mark {
+    left: -6px;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    background: var(--r);
+    border: 2px solid #0b0f0d;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+.map-pin.other:hover .map-pin-mark { transform: scale(1.4); }
+@keyframes map-pin-drop {
+    from { opacity: 0; translate: 0 -14px; }
+    to { opacity: 1; translate: 0 0; }
+}
+
+/* Grid letters along the top and numbers down the left, like the game's map */
+.map-edge { position: absolute; pointer-events: none; font-family: var(--font-display); font-weight: 700; font-size: 14px; color: #d8e0db; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+.map-edge-cols { left: 0; right: 0; top: 0; height: 22px; background: linear-gradient(rgba(5, 8, 6, 0.75), rgba(5, 8, 6, 0)); }
+.map-edge-rows { top: 0; bottom: 0; left: 0; width: 22px; background: linear-gradient(90deg, rgba(5, 8, 6, 0.75), rgba(5, 8, 6, 0)); }
+.map-edge-label { position: absolute; }
+.map-edge-cols .map-edge-label { top: 2px; left: 0; }
+.map-edge-rows .map-edge-label { left: 6px; top: 0; }
+
+.map-controls {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 4;
+}
+.map-ctl {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+    background: rgba(17, 22, 20, 0.88);
+    border: 1px solid var(--line-strong, var(--line));
+    border-radius: 6px;
+    cursor: pointer;
+}
+.map-ctl:hover { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 800px) {
+    .map-key-chip { flex-basis: 100%; }
+    .map-edge { font-size: 12px; }
+}

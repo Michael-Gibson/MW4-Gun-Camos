@@ -174,6 +174,13 @@ document.addEventListener('DOMContentLoaded', () => {
         .filter(([, v]) => v && typeof v === 'object')
         .map(([id, v]) => [id, { tags: toCount(v.tags), kills: toCount(v.kills) }]));
 
+    // MAP: pins you moved, keyPins[keyId] = { [grid square]: [x, y] } in map pixels
+    const normKeyPins = (m) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {})
+        .map(([id, v]) => [id, Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {})
+            .filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && Number.isFinite(n)))
+            .map(([g, p]) => [g, [Math.round(p[0]), Math.round(p[1])]]))])
+        .filter(([, v]) => Object.keys(v).length));
+
     const defaultState = () => ({
         camos: {},   // camos[mode][gun] = { [camoKey]: true }
         mastery: {}, // mastery[camoId] = { done, progress }
@@ -181,7 +188,8 @@ document.addEventListener('DOMContentLoaded', () => {
         camoOrder: CAMO_ORDER, // camo order the save uses (see the Type 73 migration below)
         levels: {},  // levels[gun] = current weapon level (ticks Military camos up to it)
         bosses: {},  // bosses[bossId] = { tags, kills }: Boss Board counters you update yourself
-        dmz: {},     // dmz[gun] = { manuals: 0-3, blueprints: [{ name, claimed, rarity }] }
+        keyPins: {}, // keyPins[keyId] = { F4: [x, y] }: MAP pins you moved onto the door
+        dmz: {},   // dmz[gun] = { manuals: 0-3, blueprints: [{ name, claimed, rarity }] }
         gear: [],    // 3D Printer recipes: [{ category, name, rarity, obtained }]
         seededRecipes: [], // starter recipes already added once (so deleted ones stay deleted)
         upgrades: [],      // 3D Printer upgrades: [{ name, built, maxed, maxTier? }]
@@ -200,7 +208,10 @@ document.addEventListener('DOMContentLoaded', () => {
             keyId: null,            // KEYS: the key page that's open (null = the list)
             keySearch: '',          // KEYS: what's typed in the search bar
             keyMap: 'all',          // KEYS: 'all' | 'hajin' | 'x01'
-            dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys'
+            mapKey: null,           // MAP: the key pinned on the map (null = none)
+            mapAllKeys: false,      // MAP: show a dot for every key
+            mapView: null,          // MAP: where you were, { cx, cy, s } (centre in map px, zoom)
+            dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map'
             trackMode: null,        // 'mp' | 'dmz' | 'wz': camo track view, shared by every gun
             bpType: UPGRADE_TYPE,   // last type picked in the blueprint form
             bpFilter: 'all',        // 'all' | 'need' | 'obtained'
@@ -223,7 +234,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 camoOrder: Number(parsed.camoOrder) || 1, // saves from before 27 Nov 2026 have none
                 levels: normLevels(parsed.levels),
                 bosses: normBosses(parsed.bosses),
-                dmz: parsed.dmz || {},
+                keyPins: normKeyPins(parsed.keyPins),
+                dmz:parsed.dmz || {},
                 gear: Array.isArray(parsed.gear) ? parsed.gear : [],
                 seededRecipes: Array.isArray(parsed.seededRecipes) ? parsed.seededRecipes : [],
                 catalogVersion: parsed.catalogVersion || 1,
@@ -477,8 +489,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!['all', 'active', 'done'].includes(state.ui.challengeFilter)) state.ui.challengeFilter = 'all';
     if (!validModes.includes(state.ui.mode)) state.ui.mode = 'track';
     if (!['detail', 'stats'].includes(state.ui.view)) state.ui.view = 'detail';
-    if (!['weapons', 'blueprints', 'notes', 'bosses', 'keys'].includes(state.ui.dmzView)) state.ui.dmzView = 'weapons';
+    if (!['weapons', 'blueprints', 'notes', 'bosses', 'keys', 'map'].includes(state.ui.dmzView)) state.ui.dmzView = 'weapons';
     if (state.ui.keyId && !(dmzSettings.keys || []).some(k => k.id === state.ui.keyId)) state.ui.keyId = null;
+    // MAP: only a key with a grid square on a map we have can be pinned
+    if (state.ui.mapKey && !(dmzSettings.keys || []).some(k => k.id === state.ui.mapKey && (dmzSettings.maps || {})[k.map] && (k.grids || []).length)) state.ui.mapKey = null;
+    state.ui.mapAllKeys = state.ui.mapAllKeys === true;
+    const mv = state.ui.mapView;
+    if (!mv || typeof mv !== 'object' || !['cx', 'cy', 's'].every(p => typeof mv[p] === 'number' && Number.isFinite(mv[p])) || mv.s <= 0) state.ui.mapView = null;
     if (!['all', 'hajin', 'x01'].includes(state.ui.keyMap)) state.ui.keyMap = 'all';
     if (typeof state.ui.keySearch !== 'string') state.ui.keySearch = '';
     if (state.ui.bossId && !(dmzSettings.bosses || []).some(b => b.id === state.ui.bossId)) state.ui.bossId = null;
@@ -1479,7 +1496,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const titleRow = el('div', 'title-row');
         titleRow.appendChild(el('h2', null, 'DMZ LOADOUT'));
         titleRow.appendChild(buildSegmented(
-            [['weapons', 'WEAPONS & MANUALS'], ['blueprints', 'BLUEPRINTS & RECIPES'], ['notes', 'NOTES & MATERIALS'], ['bosses', 'BOSS BOARD'], ['keys', 'KEYS']],
+            [['weapons', 'WEAPONS & MANUALS'], ['blueprints', 'BLUEPRINTS & RECIPES'], ['notes', 'NOTES & MATERIALS'], ['bosses', 'BOSS BOARD'], ['keys', 'KEYS'], ['map', 'MAP']],
             state.ui.dmzView,
             (picked) => {
                 state.ui.dmzView = picked;
@@ -2956,6 +2973,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const gridLine = el('p', 'key-where-grid');
             gridLine.appendChild(el('span', 'key-where-label', (k.grids.length > 1 ? 'Grid squares' : 'Grid square')));
             gridLine.appendChild(gridChips(k.grids));
+            if (keyOnMap(k)) {
+                const show = el('button', 'ghost-button key-map-btn', 'SHOW ON MAP');
+                show.type = 'button';
+                show.addEventListener('click', () => showKeyOnMap(k.id));
+                gridLine.appendChild(show);
+            } else if (!mapInfo(k.map)) {
+                gridLine.appendChild(el('span', 'key-map-none', `No ${keyMapLabel(k.map)} map in the tracker yet`));
+            }
             where.appendChild(gridLine);
         }
         section('WHERE TO GO',
@@ -2967,6 +2992,589 @@ document.addEventListener('DOMContentLoaded', () => {
             el('p', 'boss-note', `Uses: ${k.uses || 'single use: the key is gone once the door opens'}.`));
         if ((k.aka || []).length) section('ALSO CALLED', el('p', 'boss-text', k.aka.join(' · ')));
         if (k.verify) rightPanel.appendChild(el('p', 'boss-verify', `⚠ ${k.verify}`));
+    };
+
+    // =========================
+    // RIGHT PANEL: MAP (Hajin; scroll-zoom like the in-game map, with key pins)
+    // =========================
+    // Map settings and place names live in mw4-data.js (dmzSettings.maps); the image is cut into
+    // tiles (maps/hajin/<level>/<column>_<row>.webp, level 0 = full size) by
+    // tools/build-map-tiles.js. Only the tiles you can see at your zoom are loaded.
+    const mapInfo = (id) => (dmzSettings.maps || {})[id] || null;
+    const keyOnMap = (k) => Boolean(k && mapInfo(k.map) && (k.grids || []).length);
+    const MAP_MAX_ZOOM = 2;     // 2 screen px per map px: twice the in-game close-up
+    const MAP_WHEEL_STEP = 1.2; // zoom per mouse-wheel click (about the game's)
+    const MAP_POI_FADE = [0.7, 0.9]; // big names fade out here, as the map's own names get readable
+    let mapFlyPending = false;  // SHOW ON MAP: fly to the key when the map opens
+    let mapMoveMode = false;    // MOVE PIN is on (not saved)
+    let activeMap = null;       // the map on screen, for window resizes
+
+    const squareOf = (map, x, y) => {
+        const sq = map.size / map.rows;
+        const col = Math.floor(x / sq), row = Math.floor(y / sq);
+        return col >= 0 && col < map.columns.length && row >= 0 && row < map.rows ? `${map.columns[col]}${row}` : '';
+    };
+
+    // Where a key's pins go: where you moved them, else the middle of the grid square. Keys that
+    // share a square are spread round its middle, so each one can be clicked.
+    let mapSquareKeys = null;
+    const keyPinSpots = (k) => {
+        const map = mapInfo(k.map);
+        const sq = map.size / map.rows;
+        if (!mapSquareKeys) {
+            mapSquareKeys = {};
+            keyList().filter(keyOnMap).forEach(x => x.grids.forEach(g => {
+                (mapSquareKeys[`${x.map}:${g}`] = mapSquareKeys[`${x.map}:${g}`] || []).push(x.id);
+            }));
+        }
+        const moved = state.keyPins[k.id] || {};
+        return k.grids.map(g => {
+            if (moved[g]) return { grid: g, x: moved[g][0], y: moved[g][1], moved: true };
+            const col = map.columns.indexOf(g[0]), row = Number(g.slice(1));
+            const cx = (col + 0.5) * sq, cy = (row + 0.5) * sq;
+            const sharing = mapSquareKeys[`${k.map}:${g}`] || [k.id];
+            if (sharing.length < 2) return { grid: g, x: cx, y: cy, moved: false };
+            const a = -Math.PI / 2 + sharing.indexOf(k.id) * 2 * Math.PI / sharing.length;
+            return { grid: g, x: cx + Math.cos(a) * sq * 0.24, y: cy + Math.sin(a) * sq * 0.24, moved: false };
+        });
+    };
+
+    const showKeyOnMap = (id) => {
+        state.ui.dmzView = 'map';
+        state.ui.mapKey = id;
+        mapFlyPending = true;
+        mapMoveMode = false;
+        saveState();
+        render();
+    };
+
+    window.addEventListener('resize', () => {
+        if (activeMap && activeMap.view.isConnected) activeMap.resize();
+    });
+
+    // The zoomable map. opts: { getPins() -> { selected: {key, spots} | null, others: [key] },
+    // moveMode(), onPickKey(id), onMovePin(grid, x, y) }
+    const buildMapViewer = (map, opts) => {
+        const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+        const sq = map.size / map.rows;
+        const T = map.tileSize;
+        const view = el('div', 'map-view');
+        view.tabIndex = 0;
+        view.setAttribute('role', 'application');
+        view.setAttribute('aria-label', `${map.label} map. Scroll or press + and − to zoom; drag or use the arrow keys to move.`);
+        const world = el('div', 'map-world');
+        world.style.width = world.style.height = `${map.size}px`;
+        view.appendChild(world);
+
+        // Tile layers, coarse at the bottom and finer on top. The coarsest full-width level
+        // (557 px for Hajin) is always shown underneath, so nothing is ever blank while loading.
+        const levelW = [];
+        for (let z = 0, w = map.size; z < map.levels; z++, w = Math.ceil(w / 2)) levelW[z] = w;
+        const base = Math.max(0, map.levels - 2);
+        const layers = [];
+        for (let z = base; z >= 0; z--) {
+            const layer = el('div', 'map-layer');
+            layer.dataset.level = String(z);
+            world.appendChild(layer);
+            layers[z] = { el: layer, tiles: new Map() };
+        }
+        const ensureTile = (z, tx, ty) => {
+            const layer = layers[z];
+            const id = `${tx}_${ty}`;
+            let img = layer.tiles.get(id);
+            if (img) return img;
+            const W = levelW[z], f = map.size / W;
+            img = new Image();
+            img.className = 'map-tile';
+            img.alt = '';
+            img.draggable = false;
+            Object.assign(img.style, {
+                left: `${tx * T * f}px`, top: `${ty * T * f}px`,
+                width: `${Math.min(T + 1, W - tx * T) * f}px`, height: `${Math.min(T + 1, W - ty * T) * f}px`
+            });
+            img.addEventListener('load', () => img.classList.add('loaded'));
+            img.addEventListener('error', () => img.classList.add('failed'));
+            img.src = `${map.dir}/${z}/${tx}_${ty}.webp`;
+            layer.el.appendChild(img);
+            layer.tiles.set(id, img);
+            return img;
+        };
+        const baseCount = Math.ceil(levelW[base] / T);
+        for (let ty = 0; ty < baseCount; ty++) for (let tx = 0; tx < baseCount; tx++) ensureTile(base, tx, ty);
+
+        // The game's grid lines (always 1 px, whatever the zoom)
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'map-grid');
+        svg.setAttribute('viewBox', `0 0 ${map.size} ${map.size}`);
+        svg.setAttribute('width', String(map.size));
+        svg.setAttribute('height', String(map.size));
+        const gridPath = document.createElementNS(svgNS, 'path');
+        let d = '';
+        for (let i = 1; i < map.rows; i++) d += `M${i * sq} 0V${map.size}M0 ${i * sq}H${map.size}`;
+        gridPath.setAttribute('d', d);
+        svg.appendChild(gridPath);
+        world.appendChild(svg);
+
+        // Things that stay the same size on screen: names, pins, grid letters, buttons
+        const overlay = el('div', 'map-overlay');
+        view.appendChild(overlay);
+        const label = (cls, text, x, y) => {
+            const node = el('div', `map-label ${cls}`, text);
+            node.dataset.x = String(x);
+            node.dataset.y = String(y);
+            overlay.appendChild(node);
+            return node;
+        };
+        const regionLabels = (map.regions || []).map(r => label('map-region', r.name, r.x, r.y));
+        const poiLabels = (map.pois || []).map(p => label('map-poi', p.name, p.x, p.y));
+        const pinLayer = el('div', 'map-pins');
+        overlay.appendChild(pinLayer);
+        const colEdge = el('div', 'map-edge map-edge-cols');
+        const rowEdge = el('div', 'map-edge map-edge-rows');
+        const colLabels = [...map.columns].map(c => colEdge.appendChild(el('span', 'map-edge-label', c)));
+        const rowLabels = Array.from({ length: map.rows }, (_, i) => rowEdge.appendChild(el('span', 'map-edge-label', String(i))));
+        view.append(colEdge, rowEdge);
+
+        const controls = el('div', 'map-controls');
+        const ctlBtn = (text, aria, fn) => {
+            const b = el('button', 'map-ctl', text);
+            b.type = 'button';
+            b.setAttribute('aria-label', aria);
+            b.addEventListener('click', fn);
+            controls.appendChild(b);
+            return b;
+        };
+        view.appendChild(controls);
+
+        // ---- the view: v.s = screen px per map px, (v.tx, v.ty) = where the map's corner is ----
+        let vw = 1, vh = 1, fit = 0.1;
+        const v = { s: 0.1, tx: 0, ty: 0 };
+        let anim = null;
+        let raf = 0;
+        let shownLevel = base, prevLevel = null;
+        const clampView = () => {
+            v.s = clamp(v.s, fit, MAP_MAX_ZOOM);
+            const w = map.size * v.s;
+            v.tx = w <= vw ? (vw - w) / 2 : clamp(v.tx, vw - w, 0);
+            v.ty = w <= vh ? (vh - w) / 2 : clamp(v.ty, vh - w, 0);
+        };
+        const toMap = (sx, sy) => [(sx - v.tx) / v.s, (sy - v.ty) / v.s];
+        const centre = () => toMap(vw / 2, vh / 2);
+        const setCentre = (cx, cy, s) => {
+            v.s = clamp(s, fit, MAP_MAX_ZOOM);
+            v.tx = vw / 2 - cx * v.s;
+            v.ty = vh / 2 - cy * v.s;
+        };
+
+        // Load the tiles you can see at the sharpest level you need. The level you came from
+        // stays up until the new one has loaded, so zooming never flashes blurry.
+        const updateTiles = () => {
+            const need = v.s * (window.devicePixelRatio || 1);
+            const z = clamp(Math.floor(Math.log2(1 / need) + 0.15), 0, base);
+            const W = levelW[z], tileMap = T * map.size / W, count = Math.ceil(W / T);
+            const [x0, y0] = toMap(0, 0), [x1, y1] = toMap(vw, vh);
+            const c0 = clamp(Math.floor(x0 / tileMap), 0, count - 1), c1 = clamp(Math.floor(x1 / tileMap), 0, count - 1);
+            const r0 = clamp(Math.floor(y0 / tileMap), 0, count - 1), r1 = clamp(Math.floor(y1 / tileMap), 0, count - 1);
+            let ready = true;
+            for (let ty = r0; ty <= r1; ty++) {
+                for (let tx = c0; tx <= c1; tx++) {
+                    if (!ensureTile(z, tx, ty).complete) ready = false;
+                }
+            }
+            if (z !== shownLevel) {
+                if (prevLevel === null) prevLevel = shownLevel;
+                shownLevel = z;
+            }
+            if (ready) prevLevel = null;
+            else if (!ready && !layers[z].waiting) {
+                // check again once something loads
+                layers[z].waiting = true;
+                setTimeout(() => { layers[z].waiting = false; if (view.isConnected) updateTiles(); }, 120);
+            }
+            layers.forEach((layer, i) => { if (layer) layer.el.hidden = !(i === base || i === z || i === prevLevel); });
+            view.dataset.level = String(z);
+        };
+
+        const place = (node, x, y) => {
+            // names are centred on their spot; a pin's point sits on it (see .map-pin in styles.css)
+            node.style.transform = `translate(${(v.tx + x * v.s).toFixed(1)}px, ${(v.ty + y * v.s).toFixed(1)}px)${node.classList.contains('map-label') ? ' translate(-50%, -50%)' : ''}`;
+        };
+        // In game: fully zoomed out shows only the region names; one step in shows the big
+        // places; zoom further and the map's own (smaller) names take over.
+        const drawOverlay = () => {
+            const zoomedOut = v.s <= fit * 1.04;
+            regionLabels.forEach(n => { n.classList.toggle('shown', zoomedOut); place(n, +n.dataset.x, +n.dataset.y); });
+            const poiAlpha = zoomedOut ? 0 : clamp((MAP_POI_FADE[1] - v.s) / (MAP_POI_FADE[1] - MAP_POI_FADE[0]), 0, 1);
+            poiLabels.forEach(n => {
+                n.style.opacity = String(poiAlpha);
+                n.classList.toggle('shown', poiAlpha > 0);
+                place(n, +n.dataset.x, +n.dataset.y);
+            });
+            pinLayer.querySelectorAll('.map-pin').forEach(n => place(n, +n.dataset.x, +n.dataset.y));
+            colLabels.forEach((n, i) => {
+                const x = v.tx + (i + 0.5) * sq * v.s;
+                n.style.transform = `translateX(${x.toFixed(1)}px) translateX(-50%)`;
+                n.hidden = x < 8 || x > vw - 8;
+            });
+            rowLabels.forEach((n, i) => {
+                const y = v.ty + (i + 0.5) * sq * v.s;
+                n.style.transform = `translateY(${y.toFixed(1)}px) translateY(-50%)`;
+                n.hidden = y < 8 || y > vh - 8;
+            });
+            view.classList.toggle('zoomed-out', zoomedOut);
+        };
+        const apply = () => {
+            clampView();
+            world.style.transform = `translate(${v.tx.toFixed(2)}px, ${v.ty.toFixed(2)}px) scale(${v.s})`;
+            gridPath.style.strokeWidth = String(1 / v.s); // 1 screen px at any zoom
+            updateTiles();
+            drawOverlay();
+        };
+
+        let saveTimer = 0;
+        const saveView = () => {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+                const [cx, cy] = centre();
+                state.ui.mapView = { cx: Math.round(cx), cy: Math.round(cy), s: Number(v.s.toFixed(4)) };
+                saveState();
+            }, 250);
+        };
+
+        // ---- smooth zoom (eases toward where you scrolled to, keeping the spot under the mouse) ----
+        const tick = (now) => {
+            raf = 0;
+            if (!anim || !view.isConnected) { anim = null; return; }
+            const dt = Math.min(64, now - (anim.last || now - 16));
+            anim.last = now;
+            let done = false;
+            if (anim.type === 'zoom') {
+                const ls = Math.log(v.s), lt = Math.log(anim.target);
+                const k = 1 - Math.pow(1 - 0.22, dt / 16.7);
+                const nl = Math.abs(lt - ls) < 0.003 ? lt : ls + (lt - ls) * k;
+                v.s = Math.exp(nl);
+                v.tx = anim.ax - anim.mx * v.s;
+                v.ty = anim.ay - anim.my * v.s;
+                done = nl === lt;
+            } else {
+                const t = Math.min(1, (now - anim.t0) / anim.dur);
+                const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                const s = Math.exp(Math.log(anim.from.s) + (Math.log(anim.to.s) - Math.log(anim.from.s)) * e);
+                setCentre(anim.from.cx + (anim.to.cx - anim.from.cx) * e, anim.from.cy + (anim.to.cy - anim.from.cy) * e, s);
+                done = t >= 1;
+            }
+            apply();
+            if (done) { anim = null; saveView(); }
+            else raf = requestAnimationFrame(tick);
+        };
+        const run = () => { if (!raf) raf = requestAnimationFrame(tick); };
+        const zoomAt = (factor, sx, sy) => {
+            const from = anim && anim.type === 'zoom' ? anim.target : v.s;
+            const [mx, my] = toMap(sx, sy);
+            anim = { type: 'zoom', target: clamp(from * factor, fit, MAP_MAX_ZOOM), ax: sx, ay: sy, mx, my, last: anim && anim.last };
+            run();
+        };
+        const flyTo = (cx, cy, s, dur = 900) => {
+            const [fx, fy] = centre();
+            anim = { type: 'fly', from: { cx: fx, cy: fy, s: v.s }, to: { cx, cy, s: clamp(s, fit, MAP_MAX_ZOOM) }, t0: performance.now(), dur };
+            run();
+        };
+
+        ctlBtn('+', 'Zoom in', () => zoomAt(MAP_WHEEL_STEP * MAP_WHEEL_STEP, vw / 2, vh / 2));
+        ctlBtn('−', 'Zoom out', () => zoomAt(1 / (MAP_WHEEL_STEP * MAP_WHEEL_STEP), vw / 2, vh / 2));
+        ctlBtn('⤢', 'Whole map', () => flyTo(map.size / 2, map.size / 2, fit, 600));
+
+        view.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const r = view.getBoundingClientRect();
+            let dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * vh : e.deltaY;
+            if (e.ctrlKey) dy *= 3; // trackpad pinch
+            dy = clamp(dy, -300, 300);
+            zoomAt(Math.pow(MAP_WHEEL_STEP, -dy / 100), e.clientX - r.left, e.clientY - r.top);
+        }, { passive: false });
+
+        // ---- drag to move, pinch to zoom, tap to pick a key or drop a pin ----
+        const pointers = new Map();
+        let drag = null, pinch = null;
+        const local = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        const startPinch = () => {
+            const [a, b] = [...pointers.values()];
+            const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+            pinch = { dist: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, s0: v.s, m: toMap(mid[0], mid[1]) };
+        };
+        view.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (e.target.closest('.map-controls')) return;
+            view.focus({ preventScroll: true });
+            try { view.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
+            pointers.set(e.pointerId, local(e));
+            anim = null;
+            if (pointers.size === 1) {
+                const pin = e.target.closest('.map-pin.selected');
+                drag = { last: local(e), start: local(e), moved: false, target: e.target, pin: pin && opts.moveMode() ? pin : null };
+            } else if (pointers.size === 2) {
+                drag = null;
+                startPinch();
+            }
+            view.classList.add('dragging');
+        });
+        view.addEventListener('pointermove', (e) => {
+            if (!pointers.has(e.pointerId)) return;
+            const p = local(e);
+            pointers.set(e.pointerId, p);
+            if (pinch && pointers.size >= 2) {
+                const [a, b] = [...pointers.values()];
+                const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+                v.s = clamp(pinch.s0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.dist, fit, MAP_MAX_ZOOM);
+                v.tx = mid[0] - pinch.m[0] * v.s;
+                v.ty = mid[1] - pinch.m[1] * v.s;
+                apply();
+                return;
+            }
+            if (!drag) return;
+            if (!drag.moved && Math.hypot(p[0] - drag.start[0], p[1] - drag.start[1]) < 5) return;
+            drag.moved = true;
+            if (drag.pin) {
+                // the pin moves with the pointer from wherever you grabbed it
+                if (!drag.pinFrom) drag.pinFrom = [+drag.pin.dataset.x, +drag.pin.dataset.y];
+                drag.pin.dataset.x = String(clamp(drag.pinFrom[0] + (p[0] - drag.start[0]) / v.s, 0, map.size));
+                drag.pin.dataset.y = String(clamp(drag.pinFrom[1] + (p[1] - drag.start[1]) / v.s, 0, map.size));
+                place(drag.pin, +drag.pin.dataset.x, +drag.pin.dataset.y);
+            } else {
+                v.tx += p[0] - drag.last[0];
+                v.ty += p[1] - drag.last[1];
+                apply();
+            }
+            drag.last = p;
+        });
+        const release = (e) => {
+            if (!pointers.has(e.pointerId)) return;
+            pointers.delete(e.pointerId);
+            if (pinch) {
+                if (pointers.size < 2) { pinch = null; drag = null; saveView(); }
+            } else if (drag) {
+                const d = drag;
+                drag = null;
+                if (d.pin && d.moved) opts.onMovePin(d.pin.dataset.grid, +d.pin.dataset.x, +d.pin.dataset.y);
+                else if (d.moved) saveView();
+                else if (e.type === 'pointerup') tap(d.target, d.start);
+            }
+            if (!pointers.size) view.classList.remove('dragging');
+        };
+        view.addEventListener('pointerup', release);
+        view.addEventListener('pointercancel', release);
+
+        const tap = (target, [sx, sy]) => {
+            const dot = target.closest && target.closest('.map-pin.other');
+            if (dot && !opts.moveMode()) return opts.onPickKey(dot.dataset.key);
+            if (!opts.moveMode()) return;
+            const pins = [...pinLayer.querySelectorAll('.map-pin.selected')];
+            if (!pins.length) return;
+            const [x, y] = toMap(sx, sy);
+            const nearest = pins.reduce((best, n) => (Math.hypot(+n.dataset.x - x, +n.dataset.y - y) < Math.hypot(+best.dataset.x - x, +best.dataset.y - y) ? n : best));
+            opts.onMovePin(nearest.dataset.grid, clamp(x, 0, map.size), clamp(y, 0, map.size));
+        };
+        view.addEventListener('dblclick', (e) => {
+            if (opts.moveMode() || e.target.closest('.map-controls')) return;
+            const [sx, sy] = local(e);
+            zoomAt(2, sx, sy);
+        });
+        view.addEventListener('keydown', (e) => {
+            const step = 80;
+            const moves = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+            if (e.key === '+' || e.key === '=') zoomAt(MAP_WHEEL_STEP * MAP_WHEEL_STEP, vw / 2, vh / 2);
+            else if (e.key === '-' || e.key === '_') zoomAt(1 / (MAP_WHEEL_STEP * MAP_WHEEL_STEP), vw / 2, vh / 2);
+            else if (e.key === '0') flyTo(map.size / 2, map.size / 2, fit, 600);
+            else if (moves[e.key]) {
+                anim = null;
+                v.tx += moves[e.key][0];
+                v.ty += moves[e.key][1];
+                apply();
+                saveView();
+            } else return;
+            e.preventDefault();
+        });
+
+        // ---- pins ----
+        const pinNode = (k, spot, selected) => {
+            const n = el('div', `map-pin ${selected ? 'selected' : 'other'} ${k.rarity ? `rarity-${k.rarity}` : 'no-rarity'}`);
+            n.dataset.key = k.id;
+            n.dataset.grid = spot.grid;
+            n.dataset.x = String(spot.x);
+            n.dataset.y = String(spot.y);
+            n.appendChild(el('span', 'map-pin-mark'));
+            if (selected) n.appendChild(el('span', 'map-pin-name', k.grids.length > 1 ? `${k.name} · ${spot.grid}` : k.name));
+            else n.title = `${k.name} (${spot.grid}): click to pin it`;
+            return n;
+        };
+        const refreshPins = () => {
+            pinLayer.innerHTML = '';
+            const { selected, others } = opts.getPins();
+            others.forEach(k => keyPinSpots(k).forEach(s => pinLayer.appendChild(pinNode(k, s, false))));
+            if (selected) selected.spots.forEach(s => pinLayer.appendChild(pinNode(selected.key, s, true)));
+            view.classList.toggle('moving-pin', Boolean(selected) && opts.moveMode());
+            drawOverlay();
+        };
+
+        // Called once the viewer is on the page and has its size
+        const measure = () => {
+            vw = Math.max(1, view.clientWidth);
+            vh = Math.max(1, view.clientHeight);
+            fit = Math.min(vw, vh) / map.size;
+        };
+        const init = (saved) => {
+            measure();
+            if (saved) setCentre(saved.cx, saved.cy, saved.s);
+            else setCentre(map.size / 2, map.size / 2, fit);
+            refreshPins();
+            apply();
+        };
+        // Zoom so every pin of the key fits, about the game's close-up zoom for one pin
+        const flyToSpots = (spots) => {
+            if (!spots.length) return;
+            const xs = spots.map(s => s.x), ys = spots.map(s => s.y);
+            const w = Math.max(...xs) - Math.min(...xs) + sq * 1.5, h = Math.max(...ys) - Math.min(...ys) + sq * 1.5;
+            flyTo((Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2, Math.min(1, vw / w, vh / h));
+        };
+        const resize = () => {
+            const [cx, cy] = centre();
+            const ratio = v.s / fit;
+            sizeMapView(view);
+            measure();
+            setCentre(cx, cy, Math.max(fit, ratio <= 1.0001 ? fit : v.s));
+            apply();
+        };
+        return {
+            view, init, refreshPins, flyToSpots, resize,
+            // for tests and the overlay: the current view
+            state: () => ({ s: v.s, fit, tx: v.tx, ty: v.ty, vw, vh, level: shownLevel, square: squareOf(map, ...centre()) }),
+            setView: (cx, cy, s) => { anim = null; setCentre(cx, cy, s); apply(); saveView(); }
+        };
+    };
+
+    // The map fills what's left of the panel under the header (phones: most of the screen)
+    const sizeMapView = (view) => {
+        const maxH = parseFloat(getComputedStyle(rightPanel).maxHeight);
+        if (!Number.isFinite(maxH)) {
+            // Phones: tall enough to explore, but not so tall the square map floats in black
+            view.style.height = `${Math.max(320, Math.round(Math.min(window.innerHeight * 0.7, view.clientWidth * 1.25)))}px`;
+            return;
+        }
+        const pr = rightPanel.getBoundingClientRect(), vr = view.getBoundingClientRect();
+        const above = vr.top - pr.top + rightPanel.scrollTop;
+        view.style.height = `${Math.max(360, Math.floor(maxH - above - 24))}px`;
+    };
+
+    const renderMapView = () => {
+        rightPanel.innerHTML = '';
+        const map = mapInfo('hajin');
+        const header = buildDmzHeader();
+        rightPanel.appendChild(header);
+        if (!map) {
+            rightPanel.appendChild(el('p', 'bp-empty', 'No map data.'));
+            return;
+        }
+        const bar = el('div', 'map-bar');
+        header.appendChild(bar);
+        const hint = el('p', 'map-move-hint');
+        header.appendChild(hint);
+
+        const pinnedKey = () => {
+            const k = state.ui.mapKey ? keyList().find(x => x.id === state.ui.mapKey) : null;
+            return keyOnMap(k) && k.map === 'hajin' ? k : null;
+        };
+        let viewer = null;
+        const button = (text, cls, aria, fn) => {
+            const b = el('button', `ghost-button map-btn ${cls}`, text);
+            b.type = 'button';
+            if (aria) b.setAttribute('aria-label', aria);
+            b.addEventListener('click', fn);
+            return b;
+        };
+        const update = () => { fillBar(); viewer.refreshPins(); };
+        const fillBar = () => {
+            bar.innerHTML = '';
+            const k = pinnedKey();
+            if (k) {
+                const chip = el('div', `map-key-chip ${k.rarity ? `rarity-${k.rarity}` : 'no-rarity'}`);
+                chip.appendChild(el('span', 'map-key-dot'));
+                chip.appendChild(el('span', 'map-key-name', k.name));
+                chip.appendChild(gridChips(k.grids));
+                bar.appendChild(chip);
+                bar.appendChild(button('KEY PAGE', 'map-open-key', `Open ${k.name}`, () => {
+                    state.ui.dmzView = 'keys';
+                    state.ui.keyId = k.id;
+                    mapMoveMode = false;
+                    saveState();
+                    render();
+                }));
+                bar.appendChild(button(mapMoveMode ? 'DONE' : 'MOVE PIN', `map-move${mapMoveMode ? ' active' : ''}`, null, () => {
+                    mapMoveMode = !mapMoveMode;
+                    update();
+                }));
+                if (state.keyPins[k.id]) {
+                    bar.appendChild(button('RESET PIN', 'map-reset', 'Put the pin back in the middle of its grid square', () => {
+                        delete state.keyPins[k.id];
+                        saveState();
+                        update();
+                    }));
+                }
+                bar.appendChild(button('✕', 'map-clear', `Take ${k.name} off the map`, () => {
+                    state.ui.mapKey = null;
+                    mapMoveMode = false;
+                    saveState();
+                    update();
+                }));
+            } else {
+                bar.appendChild(el('span', 'map-bar-hint', 'Open a key on KEYS and press SHOW ON MAP to pin it here, or show ALL KEYS and click one.'));
+            }
+            bar.appendChild(button('ALL KEYS', `map-all-keys${state.ui.mapAllKeys ? ' active' : ''}`, 'Show every Hajin key', () => {
+                state.ui.mapAllKeys = !state.ui.mapAllKeys;
+                saveState();
+                update();
+            }));
+            hint.textContent = k && mapMoveMode
+                ? (k.grids.length > 1 ? 'Click the map to move the nearest pin there, or drag a pin. Press DONE when it sits on the door.' : 'Click the map where the door is, or drag the pin. Press DONE when it sits on the door.')
+                : '';
+            hint.hidden = !hint.textContent;
+        };
+
+        viewer = buildMapViewer(map, {
+            getPins: () => {
+                const k = pinnedKey();
+                return {
+                    selected: k ? { key: k, spots: keyPinSpots(k) } : null,
+                    others: state.ui.mapAllKeys ? keyList().filter(x => x.map === 'hajin' && keyOnMap(x) && (!k || x.id !== k.id)) : []
+                };
+            },
+            moveMode: () => mapMoveMode && Boolean(pinnedKey()),
+            onPickKey: (id) => {
+                state.ui.mapKey = id;
+                mapMoveMode = false;
+                saveState();
+                update();
+            },
+            onMovePin: (grid, x, y) => {
+                const k = pinnedKey();
+                if (!k) return;
+                state.keyPins[k.id] = { ...(state.keyPins[k.id] || {}), [grid]: [Math.round(x), Math.round(y)] };
+                saveState();
+                update();
+            }
+        });
+        fillBar();
+        viewer.view.mapApi = viewer; // lets the browser tests read the zoom and position
+        rightPanel.appendChild(viewer.view);
+        rightPanel.appendChild(el('p', 'map-note', 'Map made from your own in-game screenshots (30 Nov 2026), match icons cleaned off. Pins start in the middle of the key\'s grid square, because no site gives exact spots: use MOVE PIN to put one on the door once you find it.'));
+        sizeMapView(viewer.view);
+        viewer.init(state.ui.mapView);
+        activeMap = viewer;
+        if (mapFlyPending) {
+            mapFlyPending = false;
+            const k = pinnedKey();
+            if (k) viewer.flyToSpots(keyPinSpots(k));
+        }
     };
 
     // =========================
@@ -3562,6 +4170,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (state.ui.keyId) renderKeyDetail(state.ui.keyId);
                 else renderKeyFinder();
             }
+            else if (state.ui.dmzView === 'map') renderMapView();
             else renderDmzOverview();
         } else {
             if (!state.ui.gun) state.ui.gun = allGuns[0] || null;

@@ -21,6 +21,7 @@ const suites = [
     ['test-upgrades.js', '3D Printer upgrades + costs'],
     ['test-boss-board.js', 'Boss Board (Hajin + X01 bosses, counters)'],
     ['test-keys.js', 'Key finder (search + key pages)'],
+    ['test-map.js', 'Hajin map (zoom, place names, key pins)'],
     ['test-mastery.js', 'Mastery tab'],
     ['test-backup.js', 'Export / Reset / Import']
 ];

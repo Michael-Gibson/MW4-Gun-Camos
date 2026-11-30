@@ -1120,6 +1120,42 @@ const dmzSettings = {
             source: "X01 Orders page 5 task", uses: "Orders item" }
     ],
 
+    // ---- MAP (DMZ Loadout > MAP) ----
+    // Hajin, stitched from the owner's own in-game map screenshots (30 Nov 2026) with match
+    // icons cleaned off. The image is in maps/hajin/ as zoom-level tiles; rebuild them with
+    // tools/build-map-tiles.js (see the README). Map pixels: x right, y down, (0, 0) = top-left
+    // corner of A0. The game grid is 10 x 10 (A-J, 0-9), each square size / 10 px.
+    // Names (x, y = centre of the name as the game prints it, read off the screenshots):
+    //   regions: shown fully zoomed out; pois: the main places, shown one zoom step in.
+    //   Smaller places' names are part of the image itself and appear as you zoom in, as in game.
+    // X01 has no map yet (no screenshots).
+    maps: {
+        hajin: {
+            label: "HAJIN",
+            dir: "maps/hajin", size: 4456, tileSize: 512, levels: 5,
+            columns: "ABCDEFGHIJ", rows: 10,
+            regions: [
+                { name: "NORTH KOREA", x: 979, y: 2030 },
+                { name: "RUSSIA", x: 2341, y: 1062 }
+            ],
+            pois: [
+                { name: "14TH POLITICAL PRISON", x: 889, y: 1675 },
+                { name: "CHANG-SAN AIR BASE", x: 610, y: 2495 },
+                { name: "CHEONGUN VILLAGE", x: 2530, y: 2095 },
+                { name: "HANEUL NUCLEAR REACTOR", x: 3616, y: 1979 },
+                { name: "MIRAE GENERAL HOSPITAL", x: 2610, y: 2432 },
+                { name: "NURIGO MALL", x: 3254, y: 2697 },
+                { name: "CHEONWANG PEAK ARRAY", x: 2250, y: 3014 },
+                { name: "THE GRID", x: 3014, y: 3041 },
+                { name: "SONGDO WHARF", x: 3727, y: 3225 },
+                { name: "DEADTOWN", x: 820, y: 3143 },
+                { name: "IMJIN FARMLAND", x: 1521, y: 3465 },
+                { name: "WOLVES STADIUM", x: 2746, y: 3463 },
+                { name: "HAJIN RIVER HEIGHTS", x: 2900, y: 3641 }
+            ]
+        }
+    },
+
     // ---- BOSS BOARD (DMZ Loadout > BOSS BOARD) ----
     // Every DMZ Lieutenant and Commander, Hajin and X01 kept apart. Your dog tag and kill
     // counts are saved under each boss id (don't rename ids once you've counted).

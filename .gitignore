@@ -1,3 +1,6 @@
 # Test tooling (installed with `npm install` in tests/) and test output
 tests/node_modules/
 tests/output/
+
+# Raw map screenshots and stitching files (big); the app uses the tiles in maps/
+map-screenshots/

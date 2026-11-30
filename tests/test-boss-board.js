@@ -58,7 +58,7 @@ const check = (label, ok, detail = '') => {
     console.log('\n2. The board');
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null } });
     await page.locator('.pinned-header .view-toggle .segment', { hasText: /^BOSS BOARD$/ }).click();
-    check('BOSS BOARD is a DMZ Loadout tab (4th of 5)', (await page.locator('.pinned-header .view-toggle .segment').allTextContents()).join() === 'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS'
+    check('BOSS BOARD is a DMZ Loadout tab (4th of 6)', (await page.locator('.pinned-header .view-toggle .segment').allTextContents()).join() === 'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP'
         && (await saved()).ui.dmzView === 'bosses');
     check('Stat tiles: Bosses killed 0/18, Total kills 0, Dog tags exfiled 0', (await stats()).join(' | ') === '0/18 BOSSES KILLED | 0 TOTAL KILLS | 0 DOG TAGS EXFILED', (await stats()).join(' | '));
     const sections = await page.locator('.boss-group-heading').evaluateAll(hs => hs.map(h => [h.firstChild.textContent, [...h.nextElementSibling.querySelectorAll('.boss-card-name')].map(n => n.textContent)]));
