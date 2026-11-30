@@ -515,10 +515,14 @@ button { font-family: inherit; }
 /* ===== RIGHT PANEL ===== */
 .right-panel-header { margin-bottom: 8px; }
 
-/* Gun pages (Camo Track + Prestige): the whole header (gun name + MULTIPLAYER / DMZ /
-   WARZONE, the subtitle, the shared hint and the WEAPON LEVEL bar) stays pinned to the top
-   while you scroll the camos. */
-.camo-header {
+/* Pinned headers stay at the top while you scroll:
+   - gun pages (Camo Track + Prestige): gun name + MULTIPLAYER / DMZ / WARZONE, the subtitle,
+     the shared hint and the WEAPON LEVEL bar (.camo-header)
+   - DMZ Loadout: title + WEAPONS / BLUEPRINTS / NOTES tabs, the subtitle and the stat tiles,
+     plus the add form and Show filter on Blueprints, and the back button + gun name on a
+     weapon's page (.pinned-header) */
+.camo-header,
+.pinned-header {
     position: sticky;
     top: -20px;                 /* the panel's top padding: stick flush with its top edge */
     z-index: 6;
@@ -2520,10 +2524,12 @@ button.toast:hover .toast-view { color: var(--accent); }
     #gunListContainer { flex-direction: column; }
     .left-panel { width: 100%; max-height: 40vh; }
     .right-panel { width: 100%; max-height: none; }
-    /* Phones: the gun panel is too short to pin the whole header, so only the row with the
-       gun name and MULTIPLAYER / DMZ / WARZONE stays pinned */
-    .camo-header { position: static; display: contents; }
-    .camo-header > .title-row {
+    /* Phones: the panel is too short to pin the whole header, so only the top row (gun name +
+       MULTIPLAYER / DMZ / WARZONE, or DMZ LOADOUT + its tabs) stays pinned */
+    .camo-header,
+    .pinned-header { position: static; display: contents; }
+    .camo-header > .title-row,
+    .pinned-header > .title-row {
         position: sticky;
         top: -20px;
         z-index: 6;
@@ -2533,7 +2539,11 @@ button.toast:hover .toast-view { color: var(--accent); }
         border-bottom: 1px solid var(--line);
         border-radius: 10px 10px 0 0;
     }
-    .camo-header > :last-child { margin-bottom: 12px; }
+    .camo-header > :last-child,
+    .pinned-header > :last-child { margin-bottom: 12px; }
+    /* A weapon's DMZ page: its back button sits above the name, so it just scrolls normally */
+    .pinned-header.dmz-gun-header { display: block; margin: 0 0 8px; padding: 0; border: none; background: none; }
+    .pinned-header.dmz-gun-header > .title-row { position: static; margin: 0; padding: 0; border: none; }
     .toggle-button.secondary-toggle { margin-left: 0; }
     /* Export / Import / Reset drop under the title instead of running off the edge */
     .app-header { flex-wrap: wrap; }

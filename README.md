@@ -33,8 +33,10 @@ The weapon list on the left is grouped by class and searchable. Each weapon is c
 
 ### DMZ Loadout
 
+The top of every DMZ Loadout page stays pinned while you scroll: the title with the **WEAPONS & MANUALS / BLUEPRINTS & RECIPES / NOTES & MATERIALS** tabs, the subtitle and the stat tiles (plus the **Show** filter on Blueprints). On a weapon's own page, the **← All weapons** button and the gun name stay pinned. On phones, only the title and tabs row is pinned.
+
 - **Weapons & Manuals:** mark which weapons are unlocked at the Gunsmith (click a card's **LOCKED / ✓ GUNSMITH** button) and, separately, how many Weapon Manuals you've extracted toward the *War Spoils* camo (click the diamonds, 3 needed), plus per-weapon blueprints. Click anywhere else on a card to open that weapon; **← All weapons** takes you back to the same spot in the list. The overview works well on a second monitor.
-- **Blueprints & Recipes:** a checklist of 3D Printer recipes grouped like the in-game menu, with rarity tags. An **X01 PRINTER** section lists the recipes only the 3D Printer inside X01 can make, and newer recipes show a short note on how to unlock them (e.g. "Unlock: X01 Orders page 2").
+- **Blueprints & Recipes:** a checklist of 3D Printer recipes grouped like the in-game menu, with rarity tags. Every recipe comes from the data file, so new ones appear automatically after an update. An **X01 PRINTER** section lists the recipes only the 3D Printer inside X01 can make, and newer recipes show a short note on how to unlock them (e.g. "Unlock: X01 Orders page 2").
 - **Notes & Materials:** a notepad (left) next to your shopping list (right). Pick the items you're crafting, or click base resources and ingredients, in the section below, and the shopping list fills in the materials you need with have/need counts, sorted rarest first (Ultra at the top, base resources at the bottom). Long lists scroll inside the shopping list so the notepad stays beside it; on narrow screens the two stack. A message pops up in the top right corner whenever something is added to or removed from the list (click it to jump up to the list). Below that, **3D Printer Upgrades** shows every upgrade with its tier (I, II, III…) and the cash and materials the next tier needs, including raid items like intel documents and Gold Bars, kept separate from the shopping list. Press **+** when you build a tier.
 
 ### Challenges
@@ -62,7 +64,7 @@ The `tests/` folder has browser tests that drive the real app in headless Micros
 - the SET LEVEL menu (level + prestige, auto-ticking Military and Prestige camos);
 - the Warzone view (Warzone text for every gun, shared ticks);
 - weapons in the in-game order, and moving progress when a gun is renamed;
-- the pinned gun header (name + MP / DMZ / WARZONE, shared line, WEAPON LEVEL bar) while scrolling;
+- the pinned gun header (name + MP / DMZ / WARZONE, shared line, WEAPON LEVEL bar) and the pinned DMZ Loadout headers while scrolling;
 - Notes & Materials (layout, shopping list, messages, sorting);
 - 3D Printer upgrades and costs;
 - the Mastery tab;
@@ -129,6 +131,17 @@ tests/        Browser tests (npm test), one file per area, plus run-all.js
 ## Changelog
 
 Newest first. Your saved progress carries over through every change listed here.
+
+### 2026-11-30
+
+- **DMZ Loadout header stays at the top while you scroll**, like the gun pages:
+  - **All three tabs:** the DMZ LOADOUT title with the WEAPONS & MANUALS / BLUEPRINTS & RECIPES / NOTES & MATERIALS tabs and the subtitle, so you can switch tabs from anywhere.
+  - **Weapons & Manuals:** also the 4 stat tiles (Unlocked at Gunsmith, War Spoils, Weapon blueprints, Recipes obtained).
+  - **Blueprints & Recipes:** also the 2 stat tiles and the **Show: ALL / STILL NEED / OBTAINED** filter.
+  - **A weapon's DMZ page:** the **← All weapons** button and the gun name.
+  - **On phones:** only the title and tabs row is pinned, since the panel is short there.
+- **Removed the add-recipe form** (category, recipe name, rarity, Add) from Blueprints & Recipes, at the owner's request. Every recipe now comes from the data file, and new ones are added there after game updates. Recipes you added by hand before stay on your list and in backups. The page subtitle now reads "Check off the 3D Printer recipes you have."
+- `tests/test-sticky-header.js` now covers the DMZ Loadout pages (33 checks). `tests/test-upgrades.js` and `tests/test-backup.js` were updated for the removed form. There are now thirteen suites with 516 checks.
 
 ### 2026-11-28
 

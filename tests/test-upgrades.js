@@ -42,12 +42,8 @@ const roman = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'
     const bpText = await page.locator('#rightPanel').innerText();
     check('No UPGRADES heading or upgrade cards', !/\bUPGRADES\b\s+\d+\/\d+ MAXED/.test(bpText) && await page.locator('#rightPanel .upgrade-card').count() === 0);
     check('No "Upgrades maxed" stat card', !(await page.locator('.stat-card').allInnerTexts()).some(t => /Upgrades maxed/i.test(t)));
-    const opts = await page.locator('.bp-add-form select').first().locator('option').allTextContents();
-    check('Add form no longer offers UPGRADES', !opts.includes('UPGRADES') && opts[0] === 'CONSUMABLES', opts.join(','));
+    check('No add-recipe form any more (removed 30 Nov 2026; recipes come from the data file)', await page.locator('#rightPanel .bp-add-form').count() === 0);
     check('Page points to where upgrades went', /3D Printer upgrades are on Notes & Materials/i.test(bpText));
-    await page.locator('.bp-add-form input[type=text]').fill('Test Ration');
-    await page.locator('.bp-add-form button[type=submit]').click();
-    check('Adding a recipe still works', (await saved()).gear.some(g => g.name === 'TEST RATION' && g.category === 'CONSUMABLES'));
     check('Recipe categories still listed', bpText.includes('CONSUMABLES') && bpText.includes('FIRE SUPPORT'));
 
     // ---------------------------------------------------------------

@@ -96,10 +96,14 @@ const diffKeys = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(
     await page.locator('form', { has: page.locator('input[placeholder*="Blueprint"]') }).locator('button[type=submit]').click();
     await page.locator('.back-button').click();
 
-    // Blueprints: recipe added + obtained (UI)
+    // Blueprints: a recipe added by hand back when the page had an add form (removed 30 Nov
+    // 2026). It must still survive Export / Import.
+    await page.evaluate((KEY) => {
+        const s = JSON.parse(localStorage.getItem(KEY));
+        s.gear.push({ category: 'CONSUMABLES', name: 'FIELD RATION', rarity: '', obtained: false });
+        localStorage.setItem(KEY, JSON.stringify(s));
+    }, KEY);
     await go({ dmzView: 'blueprints' });
-    await page.locator('.bp-add-form input[type=text]').fill('Field Ration');
-    await page.locator('.bp-add-form button[type=submit]').click();
 
     // Notes & Materials: notes, crafting, tracked counts, custom material, upgrade tier (UI)
     await go({ dmzView: 'notes' });

@@ -1457,8 +1457,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return select;
     };
 
+    // pinned-header: stays at the top while you scroll (styles.css), like the gun pages.
+    // Each DMZ view adds its summary (stat tiles, add form, filter) into this header.
     const buildDmzHeader = () => {
-        const header = el('div', 'right-panel-header');
+        const header = el('div', 'right-panel-header pinned-header');
         const titleRow = el('div', 'title-row');
         titleRow.appendChild(el('h2', null, 'DMZ LOADOUT'));
         titleRow.appendChild(buildSegmented(
@@ -1487,7 +1489,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const unlocked = allGuns.filter(g => getDmzStatus(g) !== 'dmz-locked').length;
         const camos = allGuns.filter(g => getDmzStatus(g) === 'dmz-camo').length;
         const bps = allGuns.flatMap(g => peekDmz(g).blueprints || []);
-        rightPanel.appendChild(buildStatCards([
+        header.appendChild(buildStatCards([
             ['Unlocked at Gunsmith', `${unlocked}/${allGuns.length}`],
             [dmzSettings.lootCamoName, `${camos}/${allGuns.length}`],
             ['Weapon blueprints', `${bps.length}`],
@@ -1553,58 +1555,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const rerender = () => renderBlueprintsView();
 
         const header = buildDmzHeader();
-        header.appendChild(el('p', 'panel-subtitle', 'Add the recipes you want, then check them off when you get them. 3D Printer upgrades are on Notes & Materials.'));
+        header.appendChild(el('p', 'panel-subtitle', 'Check off the 3D Printer recipes you have. 3D Printer upgrades are on Notes & Materials.'));
         rightPanel.appendChild(header);
 
         const obtainedCount = state.gear.filter(g => g.obtained).length;
-        rightPanel.appendChild(buildStatCards([
+        header.appendChild(buildStatCards([
             ['Recipes obtained', `${obtainedCount}/${state.gear.length}`],
             ['Still need', `${state.gear.length - obtainedCount}`]
         ]));
 
-        // ----- Add form -----
-        const form = el('form', 'bp-add-form');
-        const typeSelect = el('select', 'text-input select-input');
-        recipeCategories.forEach(cat => typeSelect.appendChild(new Option(cat, cat)));
-        // Weapon blueprints are logged per gun under WEAPONS & MANUALS
-        typeSelect.value = recipeCategories.includes(state.ui.bpType) ? state.ui.bpType : (recipeCategories[0] || '');
-
-        const nameInput = document.createElement('input');
-        nameInput.type = 'text';
-        nameInput.maxLength = 60;
-        nameInput.className = 'text-input';
-
-        const raritySelect = buildRaritySelect();
-        const addBtn = el('button', 'toggle-button small', 'Add');
-        addBtn.type = 'submit';
-
-        nameInput.placeholder = 'Recipe name (e.g. Medkit)';
-        typeSelect.addEventListener('change', () => {
-            state.ui.bpType = typeSelect.value;
-            saveState();
-        });
-
-        [typeSelect, nameInput, raritySelect, addBtn].forEach(n => form.appendChild(n));
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const name = nameInput.value.trim().toUpperCase();
-            if (!name) {
-                nameInput.focus();
-                return;
-            }
-            const rarity = raritySelect.value || '';
-            const dupe = state.gear.find(g => recipeId(g.category, g.name) === recipeId(typeSelect.value, name));
-            if (dupe) {
-                window.alert(`"${name}" is already on your ${typeSelect.value} list.`);
-                return;
-            }
-            state.gear.push({ category: typeSelect.value, name, rarity, obtained: false });
-            saveState();
-            rerender();
-            const next = rightPanel.querySelector('.bp-add-form input[type="text"]');
-            if (next) next.focus();
-        });
-        rightPanel.appendChild(form);
+        // (The add-recipe form was removed 30 Nov 2026 at the owner's request: every recipe comes
+        // from recipeCatalog in mw4-data.js. Recipes added by hand before then stay on the list.)
 
         // ----- Filter -----
         const filter = state.ui.bpFilter;
@@ -1619,7 +1580,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 rerender();
             }
         ));
-        rightPanel.appendChild(filterRow);
+        header.appendChild(filterRow);
 
         const matchesFilter = (obtained) => filter === 'all' || (filter === 'need' ? !obtained : obtained);
 
@@ -2839,10 +2800,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.scrollTo(0, spot.page);
             }
         });
-        rightPanel.appendChild(back);
-
-        const header = el('div', 'right-panel-header');
-        header.appendChild(el('h2', null, gunName));
+        // Pinned while you scroll: the back button, the gun name and "DMZ loadout"
+        const header = el('div', 'right-panel-header pinned-header dmz-gun-header');
+        header.appendChild(back);
+        const titleRow = el('div', 'title-row');
+        titleRow.appendChild(el('h2', null, gunName));
+        header.appendChild(titleRow);
         header.appendChild(el('p', 'panel-subtitle', 'DMZ loadout'));
         rightPanel.appendChild(header);
 

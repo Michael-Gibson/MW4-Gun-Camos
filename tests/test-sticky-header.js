@@ -41,6 +41,7 @@ const check = (label, ok, detail = '') => {
         return { top: Math.round(r.top), bottom: Math.round(r.bottom), panelTop: Math.round(panel.top), onTop: b.contains(hit) };
     }, sel);
     const panelScroll = () => page.evaluate(() => document.getElementById('rightPanel').scrollTop);
+    const saved = () => page.evaluate(KEY => JSON.parse(localStorage.getItem(KEY)), KEY);
     const scrollPanelToBottom = () => page.evaluate(() => { const p = document.getElementById('rightPanel'); p.scrollTop = p.scrollHeight; });
 
     await page.goto(url);
@@ -125,12 +126,56 @@ const check = (label, ok, detail = '') => {
     })));
 
     // ---------------------------------------------------------------
-    console.log('\n4. Other pages are unchanged');
+    console.log('\n4. DMZ Loadout: the header (title, tabs, subtitle, stat tiles) stays at the top too');
     await page.setViewportSize({ width: 1400, height: 900 });
-    await open({ ui: { mode: 'loadout', dmzView: 'weapons', dmzGun: 'M4' } });
-    check('DMZ Loadout weapon page header is not pinned', await page.locator('.camo-header').count() === 0);
-    await open({ ui: { mode: 'loadout', dmzView: 'notes' } });
-    check('Notes & Materials header is not pinned', await page.locator('.camo-header').count() === 0);
+    const PIN = '.pinned-header';
+    const pinnedAfterScroll = async (label, shot, minScroll = 300) => {
+        await scrollPanelToBottom();
+        await page.waitForTimeout(100);
+        const st = await barState(PIN);
+        const ok = (await panelScroll()) > minScroll && Math.abs(st.top - st.panelTop) <= 2 && st.onTop;
+        check(`${label}: still at the top after scrolling down`, ok, JSON.stringify({ scroll: await panelScroll(), ...st }));
+        if (shot) await page.screenshot({ path: path.join(outDir, shot) });
+    };
+    const inPin = async (sel) => (await page.locator(`${PIN} ${sel}`).count()) > 0 && await page.locator(`${PIN} ${sel}`).first().isVisible();
+
+    await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null } });
+    check('Weapons & Manuals: title, tabs, subtitle and the 4 stat tiles are in the pinned header',
+        await inPin('h2') && await inPin('.view-toggle') && await inPin('.panel-subtitle') && await page.locator(`${PIN} .stat-card`).count() === 4);
+    await pinnedAfterScroll('Weapons & Manuals', 'sticky-dmz-weapons.png');
+    await page.locator(`${PIN} .view-toggle .segment`, { hasText: /^BLUEPRINTS & RECIPES$/ }).click();
+    check('…the tabs work from down there (Blueprints opens)', (await page.locator(`${PIN} .panel-subtitle`).textContent()).startsWith('Check off the 3D Printer recipes'));
+
+    await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'blueprints', dmzGun: null } });
+    check('Blueprints: title, tabs, subtitle, 2 stat tiles and the Show filter are pinned',
+        await inPin('.view-toggle') && await page.locator(`${PIN} .stat-card`).count() === 2 && await inPin('.bp-filter-row'));
+    check('Blueprints: the add-recipe form is gone', await page.locator('#rightPanel .bp-add-form').count() === 0);
+    await pinnedAfterScroll('Blueprints & Recipes', 'sticky-dmz-blueprints.png');
+    await page.locator(`${PIN} .bp-filter-row .segment`, { hasText: /^OBTAINED$/ }).click();
+    check('…the Show filter works from down there', (await saved()).ui.bpFilter === 'obtained');
+
+    await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'notes', dmzGun: null } });
+    check('Notes & Materials: title, tabs and subtitle are pinned', await inPin('h2') && await inPin('.view-toggle') && await inPin('.panel-subtitle'));
+    await pinnedAfterScroll('Notes & Materials', 'sticky-dmz-notes.png');
+
+    await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: 'M4' } });
+    check('A weapon\'s DMZ page: back button + gun name are pinned', await inPin('.back-button') && (await page.locator(`${PIN} h2`).textContent()) === 'M4');
+    await page.setViewportSize({ width: 1400, height: 520 });
+    await pinnedAfterScroll('A weapon\'s DMZ page', 'sticky-dmz-gun.png', 100); // a short page
+    await page.locator(`${PIN} .back-button`).click();
+    check('…"← All weapons" works from down there', await page.locator('.dmz-card').count() > 30);
+    await page.setViewportSize({ width: 1400, height: 900 });
+
+    console.log('\n5. DMZ Loadout on a phone: only the title + tabs row is pinned');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'blueprints', dmzGun: null } });
+    await page.locator('#rightPanel').scrollIntoViewIfNeeded();
+    await scrollPanelToBottom();
+    await page.waitForTimeout(150);
+    const pr = await barState(`${PIN} > .title-row`);
+    check('Title + tabs row at the top of the panel', Math.abs(pr.top - pr.panelTop) <= 2 && pr.onTop, JSON.stringify(pr));
+    check('No sideways scrolling', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await page.screenshot({ path: path.join(outDir, 'sticky-dmz-phone.png') });
 
     console.log('\nJS errors on the page: ' + (errors.length ? '\n  ' + errors.join('\n  ') : 'none'));
     console.log(`\n${pass} passed, ${fail} failed`);

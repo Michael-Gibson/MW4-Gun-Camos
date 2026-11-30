@@ -15,7 +15,7 @@ const suites = [
     ['test-weapon-level.js', 'SET LEVEL menu (level + prestige auto-ticks)'],
     ['test-warzone.js', 'Warzone view (all guns, shared ticks)'],
     ['test-weapon-order.js', 'In-game weapon order + renamed guns'],
-    ['test-sticky-header.js', 'Pinned gun header + one-row WEAPON LEVEL bar'],
+    ['test-sticky-header.js', 'Pinned headers (gun pages + DMZ Loadout)'],
     ['test-notes.js', 'Notes & Materials: layout, shopping list, messages, sorting'],
     ['test-x01-recipes.js', 'Season 1 X01 3D Printer recipes'],
     ['test-upgrades.js', '3D Printer upgrades + costs'],
