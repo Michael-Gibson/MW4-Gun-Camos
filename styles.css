@@ -2549,3 +2549,118 @@ button.toast:hover .toast-view { color: var(--accent); }
     .app-header { flex-wrap: wrap; }
     .header-actions { flex-wrap: wrap; }
 }
+
+/* ===== BOSS BOARD (DMZ Loadout) ===== */
+.boss-group-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.boss-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+}
+.boss-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line-strong);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.boss-card:hover { border-color: var(--accent-dim); background: var(--panel-3); }
+.boss-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.boss-card.killed { border-left-color: var(--accent); }
+.boss-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+.boss-card-name {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+.boss-rank {
+    flex-shrink: 0;
+    padding: 1px 7px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+}
+.boss-commander .boss-rank,
+.boss-rank.boss-commander { color: var(--amber); border-color: rgba(240, 164, 58, 0.5); }
+.title-row .boss-rank { font-size: 0.75rem; padding: 2px 9px; }
+.boss-card-where {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    overflow-wrap: anywhere;
+}
+.boss-card-tally { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: auto; }
+.boss-tally { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--text-faint); }
+.boss-card.killed .boss-tally { color: var(--accent); }
+
+/* A boss's page */
+.boss-counter-list { display: flex; flex-wrap: wrap; gap: 14px 32px; padding-top: 4px; }
+.boss-counter { display: flex; flex-direction: column; gap: 6px; }
+.boss-counter-label { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.boss-counter-row { display: flex; align-items: center; gap: 6px; }
+.boss-counter-btn { min-width: 34px; font-size: 1rem; font-weight: 700; }
+.boss-counter-input {
+    width: 84px;
+    padding: 5px 8px;
+    font: 700 1.05rem var(--font-body);
+    text-align: center;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    outline: none;
+}
+.boss-counter-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+.boss-text { margin: 4px 0 0; font-size: 0.9rem; color: var(--text); overflow-wrap: anywhere; }
+.boss-note { margin: 6px 0 0; font-size: 0.8rem; color: var(--text-dim); overflow-wrap: anywhere; }
+.boss-drop-label {
+    margin: 10px 0 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+}
+.boss-drop-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.boss-drop {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--r, var(--line-strong));
+    border-radius: 6px;
+}
+.boss-drop-name { font-weight: 700; color: var(--r, var(--text)); overflow-wrap: anywhere; }
+.boss-drop-note { font-size: 0.78rem; color: var(--text-dim); overflow-wrap: anywhere; }
+.boss-verify { margin: 12px 0 0; font-size: 0.8rem; color: var(--amber); }

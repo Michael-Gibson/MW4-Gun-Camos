@@ -169,12 +169,18 @@ document.addEventListener('DOMContentLoaded', () => {
         .map(([gun, v]) => [gun, normLevelEntry(v)])
         .filter(([, v]) => v));
 
+    // Boss Board counters: bosses[id] = { tags: dog tags exfiled, kills: times killed }
+    const normBosses = (m) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {})
+        .filter(([, v]) => v && typeof v === 'object')
+        .map(([id, v]) => [id, { tags: toCount(v.tags), kills: toCount(v.kills) }]));
+
     const defaultState = () => ({
         camos: {},   // camos[mode][gun] = { [camoKey]: true }
         mastery: {}, // mastery[camoId] = { done, progress }
         divergence: false, // Divergence is account-wide: one flag for every weapon
         camoOrder: CAMO_ORDER, // camo order the save uses (see the Type 73 migration below)
         levels: {},  // levels[gun] = current weapon level (ticks Military camos up to it)
+        bosses: {},  // bosses[bossId] = { tags, kills }: Boss Board counters you update yourself
         dmz: {},     // dmz[gun] = { manuals: 0-3, blueprints: [{ name, claimed, rarity }] }
         gear: [],    // 3D Printer recipes: [{ category, name, rarity, obtained }]
         seededRecipes: [], // starter recipes already added once (so deleted ones stay deleted)
@@ -190,7 +196,8 @@ document.addEventListener('DOMContentLoaded', () => {
             view: 'detail',
             gun: null,
             dmzGun: null,
-            dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes'
+            bossId: null,           // Boss Board: the boss page that's open (null = the board)
+            dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses'
             trackMode: null,        // 'mp' | 'dmz' | 'wz': camo track view, shared by every gun
             bpType: UPGRADE_TYPE,   // last type picked in the blueprint form
             bpFilter: 'all',        // 'all' | 'need' | 'obtained'
@@ -212,6 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 divergence: typeof parsed.divergence === 'boolean' ? parsed.divergence : null,
                 camoOrder: Number(parsed.camoOrder) || 1, // saves from before 27 Nov 2026 have none
                 levels: normLevels(parsed.levels),
+                bosses: normBosses(parsed.bosses),
                 dmz: parsed.dmz || {},
                 gear: Array.isArray(parsed.gear) ? parsed.gear : [],
                 seededRecipes: Array.isArray(parsed.seededRecipes) ? parsed.seededRecipes : [],
@@ -466,7 +474,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!['all', 'active', 'done'].includes(state.ui.challengeFilter)) state.ui.challengeFilter = 'all';
     if (!validModes.includes(state.ui.mode)) state.ui.mode = 'track';
     if (!['detail', 'stats'].includes(state.ui.view)) state.ui.view = 'detail';
-    if (!['weapons', 'blueprints', 'notes'].includes(state.ui.dmzView)) state.ui.dmzView = 'weapons';
+    if (!['weapons', 'blueprints', 'notes', 'bosses'].includes(state.ui.dmzView)) state.ui.dmzView = 'weapons';
+    if (state.ui.bossId && !(dmzSettings.bosses || []).some(b => b.id === state.ui.bossId)) state.ui.bossId = null;
     if (!['all', 'need', 'obtained'].includes(state.ui.bpFilter)) state.ui.bpFilter = 'all';
     if (state.ui.gun && !weaponLookup[state.ui.gun]) state.ui.gun = null;
     if (state.ui.dmzGun && !weaponLookup[state.ui.dmzGun]) state.ui.dmzGun = null;
@@ -1464,10 +1473,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const titleRow = el('div', 'title-row');
         titleRow.appendChild(el('h2', null, 'DMZ LOADOUT'));
         titleRow.appendChild(buildSegmented(
-            [['weapons', 'WEAPONS & MANUALS'], ['blueprints', 'BLUEPRINTS & RECIPES'], ['notes', 'NOTES & MATERIALS']],
+            [['weapons', 'WEAPONS & MANUALS'], ['blueprints', 'BLUEPRINTS & RECIPES'], ['notes', 'NOTES & MATERIALS'], ['bosses', 'BOSS BOARD']],
             state.ui.dmzView,
             (picked) => {
                 state.ui.dmzView = picked;
+                state.ui.bossId = null; // a tab always opens its main page
                 saveState();
                 render();
             },
@@ -2779,6 +2789,182 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================
     // RIGHT PANEL: DMZ WEAPON DETAIL
     // =========================
+    // =========================
+    // RIGHT PANEL: BOSS BOARD (DMZ Lieutenants and Commanders, Hajin and X01)
+    // =========================
+    // Boss data lives in mw4-data.js (dmzSettings.bossGroups + dmzSettings.bosses); the two
+    // counters per boss (dog tags exfiled, times killed) are yours: state.bosses[id].
+    const bossList = () => dmzSettings.bosses || [];
+    const getBossCounts = (id) => state.bosses[id] || { tags: 0, kills: 0 };
+    const setBossCount = (id, key, value) => {
+        state.bosses[id] = { ...getBossCounts(id), [key]: toCount(value) };
+        saveState();
+    };
+    let bossBoardScroll = null; // where you were on the board, restored by "← Boss Board"
+
+    // − [ n ] +  counter you update yourself
+    const buildBossCounter = (label, value, onChange) => {
+        const wrap = el('div', 'boss-counter');
+        wrap.appendChild(el('span', 'boss-counter-label', label));
+        const row = el('div', 'boss-counter-row');
+        const minus = el('button', 'ghost-button boss-counter-btn', '−');
+        minus.type = 'button';
+        minus.setAttribute('aria-label', `${label}: one less`);
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.inputMode = 'numeric';
+        input.className = 'boss-counter-input';
+        input.value = String(value);
+        input.setAttribute('aria-label', label);
+        const plus = el('button', 'ghost-button boss-counter-btn', '+');
+        plus.type = 'button';
+        plus.setAttribute('aria-label', `${label}: one more`);
+        const set = (n) => {
+            const v = Math.min(99999, toCount(n));
+            input.value = String(v);
+            onChange(v);
+        };
+        minus.addEventListener('click', () => set(Number(input.value) - 1));
+        plus.addEventListener('click', () => set(Number(input.value) + 1));
+        input.addEventListener('change', () => set(input.value));
+        [minus, input, plus].forEach(n => row.appendChild(n));
+        wrap.appendChild(row);
+        return wrap;
+    };
+
+    const renderBossBoard = () => {
+        rightPanel.innerHTML = '';
+        const header = buildDmzHeader();
+        header.appendChild(el('p', 'panel-subtitle', 'Every DMZ Lieutenant and Commander. Click one to see where to find them and what they drop, and to count your dog tags and kills.'));
+        rightPanel.appendChild(header);
+
+        const bosses = bossList();
+        const counts = bosses.map(b => getBossCounts(b.id));
+        header.appendChild(buildStatCards([
+            ['Bosses killed', `${counts.filter(c => c.kills > 0).length}/${bosses.length}`],
+            ['Total kills', `${counts.reduce((n, c) => n + c.kills, 0)}`],
+            ['Dog tags exfiled', `${counts.reduce((n, c) => n + c.tags, 0)}`]
+        ]));
+
+        (dmzSettings.bossGroups || []).forEach(group => {
+            const inGroup = bosses.filter(b => b.group === group.id);
+            const heading = el('h3', 'camo-section boss-group-heading', group.label);
+            heading.appendChild(el('span', 'recipe-count', `${inGroup.filter(b => getBossCounts(b.id).kills > 0).length}/${inGroup.length} killed`));
+            rightPanel.appendChild(heading);
+            if (!inGroup.length) {
+                rightPanel.appendChild(el('p', 'bp-empty', group.empty || 'None known yet.'));
+                return;
+            }
+            const grid = el('div', 'boss-grid');
+            inGroup.forEach(boss => {
+                const c = getBossCounts(boss.id);
+                const card = el('div', `boss-card boss-${boss.rank || 'lieutenant'}${c.kills > 0 ? ' killed' : ''}`);
+                card.tabIndex = 0;
+                card.setAttribute('role', 'button');
+                card.setAttribute('aria-label', `${boss.name}: open`);
+                card.dataset.boss = boss.id;
+                const top = el('div', 'boss-card-top');
+                top.appendChild(el('span', 'boss-card-name', boss.name));
+                top.appendChild(el('span', 'boss-rank', (boss.rank || 'lieutenant').toUpperCase()));
+                card.appendChild(top);
+                if (boss.location) card.appendChild(el('p', 'boss-card-where', boss.location));
+                const tally = el('div', 'boss-card-tally');
+                if (boss.dogTag !== null) tally.appendChild(el('span', 'boss-tally', `DOG TAGS ${c.tags}`));
+                tally.appendChild(el('span', 'boss-tally', `KILLS ${c.kills}`));
+                card.appendChild(tally);
+                const open = () => {
+                    bossBoardScroll = { panel: rightPanel.scrollTop, page: window.scrollY };
+                    state.ui.bossId = boss.id;
+                    saveState();
+                    render();
+                };
+                card.addEventListener('click', open);
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        open();
+                    }
+                });
+                grid.appendChild(card);
+            });
+            rightPanel.appendChild(grid);
+        });
+    };
+
+    const renderBossDetail = (bossId) => {
+        rightPanel.innerHTML = '';
+        const boss = bossList().find(b => b.id === bossId);
+        if (!boss) return renderBossBoard();
+        const group = (dmzSettings.bossGroups || []).find(g => g.id === boss.group) || {};
+
+        const header = el('div', 'right-panel-header pinned-header dmz-gun-header');
+        const back = el('button', 'ghost-button back-button', '← Boss Board');
+        back.addEventListener('click', () => {
+            state.ui.bossId = null;
+            saveState();
+            const spot = bossBoardScroll;
+            bossBoardScroll = null;
+            render();
+            if (spot) {
+                rightPanel.scrollTop = spot.panel;
+                window.scrollTo(0, spot.page);
+            }
+        });
+        header.appendChild(back);
+        const titleRow = el('div', 'title-row');
+        titleRow.appendChild(el('h2', null, boss.name));
+        titleRow.appendChild(el('span', `boss-rank boss-${boss.rank || 'lieutenant'}`, (boss.rank || 'lieutenant').toUpperCase()));
+        header.appendChild(titleRow);
+        header.appendChild(el('p', 'panel-subtitle', group.label || 'DMZ boss'));
+        rightPanel.appendChild(header);
+
+        // Your counters
+        const counters = el('div', 'dmz-section boss-counters');
+        counters.appendChild(el('h3', 'camo-section', 'YOUR COUNT'));
+        const counterRow = el('div', 'boss-counter-list');
+        const c = getBossCounts(boss.id);
+        const hasTags = boss.dogTag !== null; // Commanders don't drop dog tags (dogTag: null)
+        if (hasTags) {
+            counterRow.appendChild(buildBossCounter(boss.dogTag ? `Dog tags exfiled (${boss.dogTag})` : 'Dog tags exfiled', c.tags, v => setBossCount(boss.id, 'tags', v)));
+        }
+        counterRow.appendChild(buildBossCounter('Times killed', c.kills, v => setBossCount(boss.id, 'kills', v)));
+        counters.appendChild(counterRow);
+        if (!hasTags) counters.appendChild(el('p', 'boss-note', 'Commanders don\'t drop dog tags, so there\'s only a kill count.'));
+        rightPanel.appendChild(counters);
+
+        // Where to find them
+        const where = el('div', 'dmz-section');
+        where.appendChild(el('h3', 'camo-section', 'WHERE TO FIND THEM'));
+        where.appendChild(el('p', 'boss-text', boss.location || 'Not published yet.'));
+        (boss.findNotes || []).forEach(t => where.appendChild(el('p', 'boss-note', t)));
+        rightPanel.appendChild(where);
+
+        // Drops
+        const drops = el('div', 'dmz-section');
+        drops.appendChild(el('h3', 'camo-section', 'DROPS'));
+        const groups = [['signature', 'Signature drops'], ['possible', 'Can also drop']];
+        let any = false;
+        groups.forEach(([type, label]) => {
+            const items = (boss.drops || []).filter(d => (d.type || 'possible') === type);
+            if (!items.length) return;
+            any = true;
+            drops.appendChild(el('p', 'boss-drop-label', label));
+            const list = el('ul', 'boss-drop-list');
+            items.forEach(d => {
+                const li = el('li', `boss-drop${d.rarity ? ` rarity-${d.rarity}` : ''}`);
+                li.appendChild(el('span', 'boss-drop-name', d.name));
+                if (d.note) li.appendChild(el('span', 'boss-drop-note', d.note));
+                list.appendChild(li);
+            });
+            drops.appendChild(list);
+        });
+        if (!any) drops.appendChild(el('p', 'boss-text', 'Drops not published yet.'));
+        rightPanel.appendChild(drops);
+
+        if (boss.verify) rightPanel.appendChild(el('p', 'boss-verify', `⚠ ${boss.verify}`));
+    };
+
     const renderDmzDetail = (gunName) => {
         rightPanel.innerHTML = '';
         const refresh = () => {
@@ -3188,6 +3374,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (state.ui.dmzGun) renderDmzDetail(state.ui.dmzGun);
             else if (state.ui.dmzView === 'blueprints') renderBlueprintsView();
             else if (state.ui.dmzView === 'notes') renderNotesView();
+            else if (state.ui.dmzView === 'bosses') {
+                if (state.ui.bossId) renderBossDetail(state.ui.bossId);
+                else renderBossBoard();
+            }
             else renderDmzOverview();
         } else {
             if (!state.ui.gun) state.ui.gun = allGuns[0] || null;

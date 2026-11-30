@@ -877,6 +877,311 @@ const dmzSettings = {
         ]
     },
 
+    // ---- BOSS BOARD (DMZ Loadout > BOSS BOARD) ----
+    // Every DMZ Lieutenant and Commander, Hajin and X01 kept apart. Your dog tag and kill
+    // counts are saved under each boss id (don't rename ids once you've counted).
+    // Sources (checked 30 Nov 2026): codcentral.net boss pages (19-24 Nov; drop counts like
+    // "5/7" are from its own kills), dmzmap.com (26 Nov), allthings.how, dmzcodex,
+    // fanboydestroy, gamerant, dmztracker, metaradar, conquestcapped. No official drop rates.
+    // Every Lieutenant drops a dog tag case with a Legendary "[Name]'s Dog Tag": extract it for
+    // $25,000 + 1,000 XP (paid to the whole squad since 16 Nov). Commanders drop no dog tag.
+    // First kill on the Boss Board: $10,000 per Lieutenant, $50,000 per Commander (one site
+    // says $25-50k). Lieutenant intel costs $25,000 at the Boss Board (Hajin; X01 unknown).
+    // drops: type "signature" = what they're known for, "possible" = can also drop.
+    bossGroups: [
+        { id: "hajin-lieutenants", label: "HAJIN LIEUTENANTS" },
+        { id: "hajin-commanders", label: "HAJIN COMMANDERS" },
+        { id: "x01-lieutenants", label: "X01 LIEUTENANTS" },
+        { id: "x01-commanders", label: "X01 COMMANDERS" }
+    ],
+    bosses: [
+        // ===== HAJIN LIEUTENANTS =====
+        {
+            id: "warden", name: "THE WARDEN", rank: "lieutenant", group: "hajin-lieutenants",
+            location: "14th Political Prison (The Citadel), grids B3 / C3",
+            findNotes: [
+                "Mess hall, the container yard, or the forest just east of the prison. Always around the prison.",
+                "Riot shield + SMG/shotgun: two Thermites, a Drill Charge or an RPG breaks the shield.",
+                "Real name Kang."
+            ],
+            dogTag: "Kang's Dog Tag",
+            drops: [
+                { name: "Incarcerator", type: "signature", rarity: "ultra", note: "X-58 NYX variant (rare drop)" },
+                { name: "X-58 NYX", type: "signature", note: "the plain version, more common" },
+                { name: "Kang's Arms Incinerator (key)", type: "signature", note: "his key room; not guaranteed (one site names it)" },
+                { name: "Kang's Dog Tag", type: "signature", rarity: "legendary", note: "extract for $25,000" },
+                { name: "Type 73", type: "possible", note: "reported by 2 sites" }
+            ],
+            verify: "Gamerant lists an X-58 NYX Legendary Blueprint instead; the key name comes from one site."
+        },
+        {
+            id: "bale", name: "BALE", rank: "lieutenant", group: "hajin-lieutenants",
+            location: "Re-Education Center, Deadtown (B7). Sometimes the Chang-san Air Base bunker / Tank Depot (B6)",
+            findNotes: [
+                "LMG with constant smoke and green gas: bring a gas mask.",
+                "Intel at the Boss Board needs the Underground, Counterfeit and Human Intel Order chapters."
+            ],
+            dogTag: "Bale's Dog Tag",
+            drops: [
+                { name: "Dreadnought", type: "signature", rarity: "legendary", note: "LMG (rare drop)" },
+                { name: "Type 73", type: "signature", rarity: "rare", note: "the plain version, more common" },
+                { name: "Supreme Leader's Bunker Access Card (key)", type: "signature", note: "not guaranteed" },
+                { name: "Bale's Dog Tag", type: "signature", rarity: "legendary", note: "extract for $25,000" }
+            ]
+        },
+        {
+            id: "jin-tae", name: "JIN-TAE", rank: "lieutenant", group: "hajin-lieutenants",
+            location: "Heavenly Luck Casino, Cheongun Village (F4): penthouse, first floor or ground floor",
+            findNotes: [
+                "SMG, lots of bodyguards.",
+                "Also met in the Silent Ledger story mission. Intel needs the Counterfeit and Human Intel chapters."
+            ],
+            dogTag: "Jin-Tae's Dog Tag",
+            drops: [
+                { name: "High Roller's Fortune", type: "signature", rarity: "legendary", note: "ISO Nightshade variant (rare drop)" },
+                { name: "ISO Nightshade", type: "signature", note: "the plain version, more common" },
+                { name: "Jin-Tae's Private Lounge (key)", type: "signature", note: "not guaranteed" },
+                { name: "Jin-Tae's Dog Tag", type: "signature", rarity: "legendary", note: "extract for $25,000" }
+            ],
+            verify: "The weapon name is spelled several ways (High Roller's / High-roller's / Highroller's Fortune)."
+        },
+        {
+            id: "doctor", name: "THE DOCTOR", rank: "lieutenant", group: "hajin-lieutenants",
+            location: "Mirae General Hospital (F5): parking garage, floor 1, or the front lot (G5)",
+            findNotes: [
+                "White hazmat suit and gas mask. The easiest Lieutenant.",
+                "Linked to the Critical Extraction mission."
+            ],
+            dogTag: "The Doctor's Dog Tag",
+            drops: [
+                { name: "Doctor's Salve", type: "signature", rarity: "legendary", note: "Patriot XMR variant (rare drop; some sites spell it \"Salvo\")" },
+                { name: "Patriot XMR", type: "signature", rarity: "rare", note: "the plain version, more common" },
+                { name: "The Doctor's Command Office (key)", type: "signature", note: "7th floor, offices 701-712; one site says it always drops" },
+                { name: "The Doctor's Dog Tag", type: "signature", rarity: "legendary", note: "extract for $25,000" }
+            ]
+        },
+        {
+            id: "chemist", name: "THE CHEMIST", rank: "lieutenant", group: "hajin-lieutenants",
+            location: "Haneul Nuclear Reactor (H4): warehouse by the reactor tanks, in or at the edge of the red radiation zone",
+            findNotes: [
+                "Hazmat guards. A gas mask covers the yellow zone; you need a hazmat suit for the red zone."
+            ],
+            dogTag: "Chemist's Dog Tag",
+            drops: [
+                { name: "Chemical Reaction", type: "signature", note: "Kastov 762 variant (name from 2 sites)" },
+                { name: "Kastov 762", type: "signature", rarity: "epic", note: "the plain version" },
+                { name: "The Chemist's Secure Armory (key)", type: "signature", note: "bunker by the boathouse (I4); not guaranteed" },
+                { name: "Chemist's Dog Tag", type: "signature", rarity: "legendary", note: "extract for $25,000 (tag name from one site)" },
+                { name: "Revenant", type: "possible", rarity: "legendary", note: "claimed by 2 sites; others give it to the Scavenger" }
+            ],
+            verify: "His weapon is disputed: Kastov 762 (4 sites), Revenant (2 sites) or an Oris 8.6 blueprint (Gamerant)."
+        },
+        {
+            id: "iskra", name: "ISKRA", rank: "lieutenant", group: "hajin-lieutenants",
+            location: "Cheonwang Peak Array (F6): staircase in the main or broadcast building",
+            findNotes: [
+                "Screamer Mines and sensors on the stairs. Weak shotgun: one of the easier fights."
+            ],
+            dogTag: "Iskra's Dog Tag",
+            drops: [
+                { name: "Widow Maker", type: "signature", rarity: "legendary", note: "shotgun (rare drop)" },
+                { name: "Warlord", type: "signature", rarity: "rare", note: "the plain version, more common" },
+                { name: "Iskra's Control Room (key)", type: "signature", note: "not guaranteed" },
+                { name: "Iskra's Dog Tag", type: "signature", rarity: "legendary", note: "extract for $25,000" }
+            ]
+        },
+        {
+            id: "gorani", name: "GORANI", rank: "lieutenant", group: "hajin-lieutenants",
+            location: "Roams the forest camps south of Cheonwang Peak Array toward Mujin Pass (F7 / E5 / E6); also reported in the Imjin Farmland south woods (E8)",
+            findNotes: [
+                "Ghillie suit, decoy dummies and smoke.",
+                "Intel needs the Underground, Counterfeit and Human Intel chapters."
+            ],
+            dogTag: "Gorani's Dog Tag",
+            drops: [
+                { name: "Incisor", type: "signature", rarity: "legendary", note: "MAR-9 variant (rare drop)" },
+                { name: "MAR-9", type: "signature", rarity: "rare", note: "the plain version, more common" },
+                { name: "Gorani's Scout Overlook (key)", type: "signature", note: "top of the Rice Mill (D8); not guaranteed" },
+                { name: "Gorani's Dog Tag", type: "signature", rarity: "legendary", note: "extract for $25,000" },
+                { name: "Infantry Invasion Plans", type: "possible", note: "seen once in his backpack (one site)" }
+            ]
+        },
+        {
+            id: "jang-ui", name: "JANG-UI", rank: "lieutenant", group: "hajin-lieutenants",
+            location: "Netshin Tech Complex, 15th floor server hall, The Grid (G6). Extreme threat",
+            findNotes: [
+                "Robot dogs, laser and sentry turrets, exploding drones.",
+                "Also met at NuriGO Mall in Operation Shopping Hacks."
+            ],
+            dogTag: "",
+            drops: [
+                { name: "Paektu", type: "signature", rarity: "ultra", note: "Hyeon Burst variant (rare drop)" },
+                { name: "Hyeon Burst", type: "signature", rarity: "epic", note: "the plain version, more common" },
+                { name: "Jang-ui's Converted Power Room (key)", type: "signature", note: "NuriGO Mall, bottom floor (H6); not guaranteed" },
+                { name: "Dog tag", type: "signature", rarity: "legendary", note: "extract for $25,000 (no site names it yet)" }
+            ]
+        },
+        {
+            id: "roze", name: "ROZE", rank: "lieutenant", group: "hajin-lieutenants",
+            location: "DBN Headquarters roof, The Grid (G6). Extreme threat",
+            findNotes: [
+                "Sniper who can knock you back or one-shot you, but she has low health."
+            ],
+            dogTag: "Roze's Dog Tag",
+            drops: [
+                { name: "Astaroth .57", type: "signature", rarity: "rare", note: "always drops her sniper: usually this one" },
+                { name: "The Kraken", type: "signature", rarity: "legendary", note: "sometimes instead of the Astaroth" },
+                { name: "Roze's Highrise Armory (key)", type: "signature", note: "Netshin floor 14 (G6); not guaranteed" },
+                { name: "Roze's Dog Tag", type: "signature", rarity: "legendary", note: "extract for $25,000" }
+            ]
+        },
+        {
+            id: "scavenger", name: "THE SCAVENGER", rank: "lieutenant", group: "hajin-lieutenants",
+            location: "No fixed spot: drives an LTV in loops around Hajin River Heights (G7 / G8), Expressway No. 1 (H5), Tong-il Village (D3) and Deadtown (B7)",
+            findNotes: [
+                "Shoot the LTV once and he gets out. The weakest Lieutenant.",
+                "Some sites call him Krueger. One site says he shows up where another Lieutenant just died (unconfirmed)."
+            ],
+            dogTag: "Scavenger's Dog Tag",
+            drops: [
+                { name: "Revenant", type: "signature", rarity: "legendary", note: "Oris 8.6 variant (2 in 6 kills on one site)" },
+                { name: "Oris 8.6", type: "signature", rarity: "rare", note: "the plain version, more common" },
+                { name: "Scavenger's Dog Tag", type: "signature", rarity: "legendary", note: "extract for $25,000" },
+                { name: "Other Lieutenants' keys", type: "possible", note: "he has no key of his own, but his backpack can hold others'" }
+            ]
+        },
+
+        // ===== HAJIN COMMANDERS (no dog tags; no intel to buy; always on the map) =====
+        {
+            id: "colossus", name: "COLOSSUS", rank: "commander", group: "hajin-commanders",
+            location: "Roams: reported at B3, B6, B7, C8, F4, F6, G6, G7, H7, I4 and I7. Shows on the Tac Map with a banner when you're close",
+            findNotes: [
+                "Seven-foot armored minigunner. Fires in bursts: shoot in the pauses. About 6-7 Thermites solo; a Shock Stick stuns him.",
+                "Always behind the Chang-san armory door in Operation Iron Citadel, and a final boss of Operation Fallen Ember (carries the Boathouse Key, fixed 23 Nov)."
+            ],
+            dogTag: null,
+            drops: [
+                { name: "Military Composites", type: "signature", rarity: "legendary", note: "5 of 7 kills on one site" },
+                { name: "Experimental Compounds", type: "signature", rarity: "legendary", note: "2 of 7 kills" },
+                { name: "Boathouse Key", type: "signature", note: "only in Operation Fallen Ember" },
+                { name: "Ballistic Fabric", type: "possible", rarity: "epic" },
+                { name: "Control Unit", type: "possible", rarity: "uncommon" }
+            ]
+        },
+        {
+            id: "deathstalker", name: "DEATHSTALKER", rank: "commander", group: "hajin-commanders",
+            location: "In the air over The Grid, NuriGO Mall, DBN HQ and Songdo Wharf (around H6 / I7)",
+            findNotes: [
+                "A helicopter-sized drone with two MG turrets. Take a SAM site (one missile) or use launchers.",
+                "Comes back about 8 minutes after it's destroyed (one site). Its loot can be pinged since 16 Nov."
+            ],
+            dogTag: null,
+            drops: [
+                { name: "Prototype RF Module", type: "signature", rarity: "legendary", note: "in one of the \"helicopter piece\" wreck containers (not every wreck)" },
+                { name: "Experimental Compounds", type: "possible", rarity: "legendary" }
+            ]
+        },
+        {
+            id: "tank", name: "TANK", rank: "commander", group: "hajin-commanders",
+            location: "Road loops through NuriGO Mall, The Grid, Songdo Wharf, Heavenly Luck Casino and Imjin Farmland (H7 / D7)",
+            findNotes: [
+                "The Main NK Battle Tank. Bullets do nothing: 6-9 JOKR hits, or one Impact Warhead.",
+                "Loot points at the front, back and top. Some matches have more than one (one site)."
+            ],
+            dogTag: null,
+            drops: [
+                { name: "Nano-Structured Alloy", type: "signature", rarity: "legendary", note: "the only enemy that drops it" },
+                { name: "Experimental Compounds", type: "possible", rarity: "legendary" }
+            ]
+        },
+
+        // ===== X01 LIEUTENANTS (Season 1) =====
+        {
+            id: "tae-hyun", name: "TAE-HYUN", rank: "lieutenant", group: "x01-lieutenants",
+            location: "X01 Data Center floor: middle of the dark server hall (H5)",
+            findNotes: [
+                "Nicknamed \"Knuckle\". Riot shield + Rezi 12: Semtex, Shock Charge, Thermite or a Drill Charge breaks the shield."
+            ],
+            dogTag: "Tae-Hyun's Dog Tag",
+            drops: [
+                { name: "Deep Vault 106 (keycard)", type: "signature", rarity: "legendary", note: "7 of 7 kills" },
+                { name: "Tae-Hyun's Dog Tag", type: "signature", rarity: "legendary", note: "7 of 7 kills" },
+                { name: "Jeogyeom", type: "signature", rarity: "legendary", note: "Rezi 12 variant, 1 of 7 kills" },
+                { name: "Rezi 12", type: "signature", note: "Epic or Rare, the rest of the time" },
+                { name: "Weak Night Vision Goggles", type: "possible", rarity: "uncommon", note: "7 of 7" },
+                { name: "1-Plate Armor Vest", type: "possible", rarity: "uncommon", note: "5 of 7" }
+            ]
+        },
+        {
+            id: "chol-min", name: "CHOL-MIN", rank: "lieutenant", group: "x01-lieutenants",
+            location: "X01 Main Warehouse floor: back of the lower Motor Pool hall (E7)",
+            findNotes: [
+                "Nicknamed \"The Wrench\". Hides among tanks bullets can't hurt: destroy them all with an RPG, Thermite or Drill Charges.",
+                "His Boss Board intel opens after X01 Orders page 1."
+            ],
+            dogTag: "Chol-Min's Dog Tag",
+            drops: [
+                { name: "Chol-Min's Dog Tag", type: "signature", rarity: "legendary", note: "7 of 7 kills; $25,000 bounty" },
+                { name: "Swaegolja", type: "signature", rarity: "legendary", note: "Type 73 variant, 1 of 7 kills" },
+                { name: "Type 73", type: "signature", rarity: "rare", note: "the rest of the time" },
+                { name: "Lt. Chol-Min's Stash Room (keycard)", type: "possible", note: "rare (0 of 7 on one site)" },
+                { name: "Backpack with a killstreak and an armor vest", type: "possible" }
+            ]
+        },
+        {
+            id: "blix", name: "BLIX", rank: "lieutenant", group: "x01-lieutenants",
+            location: "X01 Data Center floor: inside the Deep Vault only (C2 / C3)",
+            findNotes: [
+                "Get in with Deep Vault 301 (from The Captain). He doesn't spawn every match: no banner means no Blix that match.",
+                "Teleports through red smoke (mines in it) and comes back with fresh elite guards.",
+                "Target of X01 Orders page 4 (\"Complete Defusal\")."
+            ],
+            dogTag: "",
+            drops: [
+                { name: "Dog tag", type: "signature", rarity: "legendary", note: "$25,000 bounty (no site names it yet)" },
+                { name: "Small Test Chamber (keycard)", type: "signature", note: "from his backpack" },
+                { name: "Superintendent's Office (keycard)", type: "signature", note: "from his backpack" },
+                { name: "Rezi 12", type: "possible", note: "3 sites (one gives a Legendary Blueprint)" }
+            ],
+            verify: "One site says Blix isn't on the Season 1 Boss Board (unverified)."
+        },
+
+        // ===== X01 COMMANDERS (Season 1; no dog tags) =====
+        {
+            id: "captain", name: "THE CAPTAIN", rank: "commander", group: "x01-commanders",
+            location: "Roams all of X01: Logistics Tunnel, Cargo Bay, Main Warehouse, Admin Offices, Tech Lab, Power Generators, Bio Lab",
+            findNotes: [
+                "Minigun juggernaut with about six elite guards. You can hear his loud music from a distance.",
+                "A stuck Drill Charge stuns him (about 6 needed), or about 8 Thermites; Shock Stick hits make his armor glitch.",
+                "Threat Briefing (until 2 Dec): he drops Prototype Helmets; 7 extracted = Argonaut Armor."
+            ],
+            dogTag: null,
+            drops: [
+                { name: "Deep Vault 301 (keycard)", type: "signature", rarity: "legendary", note: "8 of 8 kills; not used up. Opens Blix's Deep Vault" },
+                { name: "Specter Fabric Sample", type: "signature", rarity: "legendary", note: "2 of 8 kills" },
+                { name: "Prototype Helmet", type: "signature", note: "during the Threat Briefing only" },
+                { name: "2-Plate Ballistic Gel Vest", type: "possible", rarity: "epic", note: "4 of 8" },
+                { name: "Medium Backpack", type: "possible", rarity: "rare", note: "2 of 8" },
+                { name: "Reactive Metals, Detonators, Weak Night Vision Goggles", type: "possible" }
+            ]
+        },
+        {
+            id: "wheelson", name: "WHEELSON", rank: "commander", group: "x01-commanders",
+            location: "Loops the X01 Logistics Tunnel on the Data Center floor, often near the Tech Lab (E4); may appear about 5 minutes in",
+            findNotes: [
+                "Armed robot with an accurate minigun turret. An RPG is best; a DDOS or Shock Stick disables the turret.",
+                "Its Remote Module starts the \"Shut Down the Local Console\" side op and opens the emergency exfil gate (X01 Orders page 5)."
+            ],
+            dogTag: null,
+            drops: [
+                { name: "Remote Module", type: "signature", note: "3 of 3 kills; an Orders item" },
+                { name: "Volatile Explosives", type: "possible", rarity: "epic", note: "2 of 3" },
+                { name: "Nylon Laminate", type: "possible", rarity: "epic", note: "2 of 3" },
+                { name: "Alloyed Plating, Comms Module, Ballistic Fabric, Stabilized Reagents", type: "possible", rarity: "epic" }
+            ]
+        }
+    ],
+
     // 3D Printer UPGRADES are tracked by tier instead of one checkbox per tier.
     // In game, the numeral on an upgrade is the NEXT tier to build, and a big
     // checkmark means it's maxed. So: built = tiers you've finished.
