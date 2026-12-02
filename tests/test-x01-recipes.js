@@ -106,6 +106,15 @@ const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringi
         && await card('Argonaut Armor').evaluate(e => e.classList.contains('rarity-ultra')));
     check('Consumable Box says how to unlock it ("Unlock: X01 Orders page 2")', (await card('Consumable Box').locator('.bp-card-note').textContent()).startsWith('Unlock: X01 Orders page 2'));
     check('Older recipes have no note (Medkit)', await card('Medkit').locator('.bp-card-note').count() === 0);
+    // Checked in game (1 Dec 2026): the FOB keycard comes from DMZ Orders; the two boxes are found in game
+    const note = async (name) => card(name).first().locator('.bp-card-note').textContent();
+    const keycardNote = await note('Staff Emergency Exfil Keycard');
+    check('FOB Staff Emergency Exfil Keycard: unlocked through DMZ Orders, no "check in game" warning',
+        keycardNote.startsWith('Unlock: DMZ Orders (X01 Orders page 4)') && !/check in game|X01 printer only/i.test(keycardNote), keycardNote);
+    const survivorNote = await note('Survivor Box'), utilityNote = await note('Utility Box');
+    check('Survivor Box and Utility Box: "recipe found in game", no "one site" warning',
+        survivorNote.startsWith('Unlock: recipe found in game') && utilityNote.startsWith('Unlock: recipe found in game')
+        && !/one site|check in game/i.test(survivorNote), `${survivorNote} | ${utilityNote}`);
     await card('Argonaut Armor').locator('.recipe-check').check();
     check('Ticking works (X01 PRINTER 1/9)', (await x01Heading.locator('.recipe-count').textContent()) === '1/9');
     await x01Heading.scrollIntoViewIfNeeded();

@@ -765,8 +765,9 @@ const dmzSettings = {
             { name: "Pain Killers", rarity: "uncommon" },
             { name: "Smelling Salts", rarity: "rare" },
             { name: "Door Breacher Charge", rarity: "ultra" },
-            // Season 1 (X01). 3 sites list a FOB version; dmztracker.com says X01 printer only (verify)
-            { name: "Staff Emergency Exfil Keycard", rarity: "epic", note: "Unlock: X01 Orders page 4. Opens the X01 Emergency Egress shafts. (One site says X01 printer only: check in game)" }
+            // Season 1 (X01). The FOB version exists: the owner saw it in game (1 Dec 2026), unlocked
+            // through DMZ Orders. The page number (4) is from 3 sites.
+            { name: "Staff Emergency Exfil Keycard", rarity: "epic", note: "Unlock: DMZ Orders (X01 Orders page 4). Opens the X01 Emergency Egress shafts" }
         ],
         "PLATE CARRIERS": [
             { name: "1-Plate Armor Vest", rarity: "uncommon", obtained: true },
@@ -837,8 +838,10 @@ const dmzSettings = {
             { name: "Consumable Box", rarity: "epic", note: "Unlock: X01 Orders page 2. Drops enhancement items for the squad" },
             { name: "Medical Box", rarity: "legendary", note: "Unlock: X01 Orders page 2. Drops medical supplies for the squad" },
             { name: "Hazmat Box", rarity: "legendary", note: "Unlock: X01 Orders page 3. Drops radiation protection for the squad" },
-            { name: "Survivor Box", rarity: "ultra", note: "Recipe found as loot. Drops survival items (e.g. Self-Revive Kit). FOB cost is from one site: check in game" },
-            { name: "Utility Box", rarity: "ultra", note: "Recipe looted in Hajin. Drops ammo, equipment and armor plates" }
+            // Survivor Box and Utility Box: the game says the recipe is found in game (owner, 1 Dec 2026).
+            // FOB Survivor Box cost: codcentral + missionkey.io agree (1 Dec 2026)
+            { name: "Survivor Box", rarity: "ultra", note: "Unlock: recipe found in game (loot). Drops survival items (e.g. Self-Revive Kit)" },
+            { name: "Utility Box", rarity: "ultra", note: "Unlock: recipe found in game (loot; sites say in Hajin). Drops ammo, equipment and armor plates" }
         ],
         "FIRE SUPPORT": [
             { name: "Care Package", rarity: "rare", obtained: true },
@@ -1615,9 +1618,9 @@ const dmzSettings = {
         "Consumable Box":                      { "Synthetics": 120, "High-Tenacity Fibers": 2, "Biomaterials": 4 },
         "Medical Box":                         { "Metals": 100, "Stabilized Reagents": 1, "Binding Catalyst": 4 },
         "Hazmat Box":                          { "Synthetics": 120, "Alloyed Plating": 1, "Nylon Cloth": 4 },
-        "Survivor Box":                        { "SR-16 Bio Agent Sample": 1, "Stabilized Reagents": 3, "Nitro Compounds": 6 }, // codcentral only (verify)
+        "Survivor Box":                        { "SR-16 Bio Agent Sample": 1, "Stabilized Reagents": 3, "Nitro Compounds": 6 }, // codcentral + missionkey.io
         "Utility Box":                         { "Nano-Structured Alloy": 1, "Comms Module": 2, "Printed Circuit Board": 6 },
-        "Staff Emergency Exfil Keycard":       { "Electronics": 80, "Printed Circuit Board": 6, "Control Unit": 10 }, // 3 sites (verify FOB version exists)
+        "Staff Emergency Exfil Keycard":       { "Electronics": 80, "Printed Circuit Board": 6, "Control Unit": 10 }, // codcentral + nomaddmzhub; the FOB version exists (seen in game)
         // X01 printer
         "3.5-Plate Armor Vest":                { "Specter Fabric Sample": 1, "Power Regulator": 2, "Structural Alloy": 5 },
         "Argonaut Armor":                      { "Specter Fabric Sample": 1, "Alloyed Plating": 2, "High-Tenacity Fibers": 5 },
