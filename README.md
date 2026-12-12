@@ -173,13 +173,15 @@ tools/        build-map-tiles.js: cuts a map image into those tiles
 tests/        Browser tests (npm test), one file per area, plus run-all.js
 ```
 
-Your raw map screenshots go in `map-screenshots/`, which isn't committed (only the tiles are).
+Your raw map screenshots go in `map-screenshots/`, which isn't committed (only the tiles are). Your own `cod-pics/` (in-game pictures) and `in-game-checks/` folders aren't committed either: pictures the app uses are copied into `reference/`.
 
 ## Changelog
 
 Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-12
+
+- `.gitignore`: your own `cod-pics/` (in-game pictures) and `in-game-checks/` folders are no longer tracked. Pictures the app uses are copied into `reference/`.
 
 - **CLAUDE.md: session routine.**
   - At every logon Claude lists everything in its notes that hasn't been covered: to-dos, data to change, in-game checks and open questions.

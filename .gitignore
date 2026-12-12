@@ -4,3 +4,8 @@ tests/output/
 
 # Raw map screenshots and stitching files (big); the app uses the tiles in maps/
 map-screenshots/
+
+# The owner's own working folders: in-game pictures (copy the ones the app uses into
+# reference/) and in-game check notes
+cod-pics/
+in-game-checks/
