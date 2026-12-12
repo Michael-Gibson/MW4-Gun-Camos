@@ -22,6 +22,7 @@ const suites = [
     ['test-boss-board.js', 'Boss Board (Hajin + X01 bosses, counters)'],
     ['test-keys.js', 'Key finder (search + key pages)'],
     ['test-map.js', 'Hajin map (zoom, place names, key pins)'],
+    ['test-events.js', 'EVENTS tab (countdowns, counters, event camos)'],
     ['test-mastery.js', 'Mastery tab'],
     ['test-backup.js', 'Export / Reset / Import']
 ];

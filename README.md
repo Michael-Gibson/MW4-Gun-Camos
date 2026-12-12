@@ -48,6 +48,16 @@ The top of every DMZ Loadout page stays pinned while you scroll: the title with 
   - **Saved:** the map remembers where you were.
   - **Not yet:** X01 has no map.
 
+### Events
+
+Everything on in MW4 right now and what's coming, across Multiplayer, DMZ and Warzone. The tab shows how many events are live (e.g. **EVENTS 8 LIVE**).
+
+- **Sections:** **LIVE NOW** (ending soonest first), **UPCOMING** (starting soonest first), **EVERY WEEK** (e.g. Joint Fire, every Friday) and **ENDED** (kept for 3 weeks, dimmed). Filter by **ALL / LIVE / UPCOMING / ENDED** and by mode (**MULTIPLAYER / DMZ / WARZONE**).
+- **Countdowns in your local time:** each card says "LIVE · ENDS IN 2D 22H" or "STARTS IN 3D 4H" and ticks by itself. A bar shows how much of the event has gone by, and the card turns amber with under 48 hours left. When an event starts or ends it moves section on its own. Most events don't publish a time, only dates: those count from 10 AM PT (the usual reset), show a "~" in the countdown, and say so on the card.
+- **Reward counters:** events with reward tiers (Threat Briefing cores and helmets, the Event Pass's free tiers, Joint Fire XP, Grinding for Royalty) have a − / + counter. Each reward lights up when you reach it, and "Next: 5 → 3-Plate Ballistic Gel Vest (2 to go)" says what's next.
+- **Event camos:** tick each one as you earn it, with its Multiplayer, DMZ and Warzone challenge. A mastery camo (e.g. Woodfall) ticks itself once the rest are done. Your counts and ticks are saved, so a returning event (like Natural Concealment round 2) keeps them.
+- Each card lists its rewards, notes, sources, and a ⚠ note where sites disagree.
+
 ### Challenges
 
 Set your own DMZ goals: money targets (accepts `250k`, `1.5m`, `$1,000,000`), counters (extracts, contracts, compounds…) or checklists. Quick-start templates fill in the form for common goals.
@@ -125,7 +135,7 @@ Challenge text comes from Infinity Ward's progression blog and community camo gu
 - **Harmonic Break** needs 33 Platinum camos on any weapons.
 - **Divergence** is one account-wide camo, earned after 33 Harmonic Breaks.
 
-Whether Season 1 guns count toward the 33s isn't officially confirmed (guides say they can stand in). The tracker counts every weapon it lists. Check entries against the game and update `mw4-data.js` as needed.
+Events (checked 12 Dec 2026) come from codcentral, timesaver, unplayed, lfcarry, theclick, gamerant, gamer.org, games.gg, dmzmap, metaradar and the official patch notes (via patchbot.io; callofduty.com wouldn't load). Most events only publish dates, not times. Disputed details (the Natural Concealment DMZ sniper challenge, the Event Pass end date, the Resolution: Kill points, the Christmas Truce dog tag rule) are marked on their cards. Whether Season 1 guns count toward the 33s isn't officially confirmed (guides say they can stand in). The tracker counts every weapon it lists. Check entries against the game and update `mw4-data.js` as needed.
 
 ## Project structure
 
@@ -151,6 +161,17 @@ Your raw map screenshots go in `map-screenshots/`, which isn't committed (only t
 Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-12
+
+- **New EVENTS tab** (between DMZ Loadout and Challenges): every live, upcoming, weekly and recently ended MW4 event, with countdowns in your local time, mode and status filters, reward counters and tickable event camos. The tab shows how many events are live. See Features > Events.
+- **Events in the data:**
+  - Natural Concealment round 2 (7 Forest Dusk camos + Woodfall).
+  - Threat Briefing: Deathstalker.
+  - War on Christmas Event Pass (all 10 free tiers).
+  - Christmas Truce (Printed camo), Seasonal Contraband, Stay Frosty + Snowball Fight, Grinding for Royalty.
+  - Resupply Run: X01, Seasonal Supply Crates (Slay Drop camo), Resolution: Kill, the free trial weekend.
+  - Joint Fire (every Friday).
+  - Ended: The Captain's briefing and the Thanksgiving Duty Roster.
+- `tests/test-events.js` (51 checks) freezes the clock to check the countdowns, the sections, events moving section when they end, the filters, counters and event camos. There are now seventeen suites with 714 checks.
 
 - **JAK 12 and ZLR Talonhawk are out** (Season 1 Reloaded, War on Christmas Event Pass), so both guns now have their data:
   - **JAK 12:** Military levels 10, 17, 24, 31, 38, 44, 51, 57. Specials: Landfall (jumping kills), High Woods (kills while not moving) and Lowtac (sliding kills), with MP, DMZ and Warzone text. Its Special unlock levels aren't published yet, so they say "Unlock level not confirmed yet".

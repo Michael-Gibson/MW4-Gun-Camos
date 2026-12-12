@@ -39,6 +39,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const CHALLENGE_LABEL = 'CHALLENGES';
     const MASTERY_MODE = 'mastery';
     const MASTERY_LABEL = 'MASTERY';
+    const EVENTS_MODE = 'events';
+    const EVENTS_LABEL = 'EVENTS';
     const OLD_MASTERY_MODES = ['mp', 'dmz', 'wz']; // the old per-weapon MP / DMZ / Warzone Mastery tabs
     const UPGRADE_TYPE = '__upgrade__'; // "type" value for 3D Printer upgrades in the add form
 
@@ -181,6 +183,14 @@ document.addEventListener('DOMContentLoaded', () => {
             .map(([g, p]) => [g, [Math.round(p[0]), Math.round(p[1])]]))])
         .filter(([, v]) => Object.keys(v).length));
 
+    // EVENTS: events[eventId] = { count: reward counter, camos: { [camoId]: true } }
+    const normEvents = (m) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {})
+        .filter(([, v]) => v && typeof v === 'object')
+        .map(([id, v]) => [id, {
+            count: toCount(v.count),
+            camos: Object.fromEntries(Object.entries(v.camos && typeof v.camos === 'object' ? v.camos : {}).filter(([, t]) => t === true))
+        }]));
+
     const defaultState = () => ({
         camos: {},   // camos[mode][gun] = { [camoKey]: true }
         mastery: {}, // mastery[camoId] = { done, progress }
@@ -189,6 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
         levels: {},  // levels[gun] = current weapon level (ticks Military camos up to it)
         bosses: {},  // bosses[bossId] = { tags, kills }: Boss Board counters you update yourself
         keyPins: {}, // keyPins[keyId] = { F4: [x, y] }: MAP pins you moved onto the door
+        events: {},  // events[eventId] = { count, camos }: EVENTS reward counters and event camo ticks
         dmz: {},   // dmz[gun] = { manuals: 0-3, blueprints: [{ name, claimed, rarity }] }
         gear: [],    // 3D Printer recipes: [{ category, name, rarity, obtained }]
         seededRecipes: [], // starter recipes already added once (so deleted ones stay deleted)
@@ -200,6 +211,8 @@ document.addEventListener('DOMContentLoaded', () => {
         ui: {
             challengeType: 'money',     // last type picked in the add-challenge form
             challengeFilter: 'all',     // 'all' | 'active' | 'done'
+            eventFilter: 'all',         // EVENTS: 'all' | 'live' | 'upcoming' | 'ended'
+            eventMode: 'all',           // EVENTS: 'all' | 'mp' | 'dmz' | 'wz'
             mode: 'track',
             view: 'detail',
             gun: null,
@@ -235,6 +248,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 levels: normLevels(parsed.levels),
                 bosses: normBosses(parsed.bosses),
                 keyPins: normKeyPins(parsed.keyPins),
+                events: normEvents(parsed.events),
                 dmz:parsed.dmz || {},
                 gear: Array.isArray(parsed.gear) ? parsed.gear : [],
                 seededRecipes: Array.isArray(parsed.seededRecipes) ? parsed.seededRecipes : [],
@@ -484,7 +498,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Validate restored UI state against current data
-    const validModes = [...modeOrder, MASTERY_MODE, LOADOUT_MODE, CHALLENGE_MODE];
+    const validModes = [...modeOrder, MASTERY_MODE, LOADOUT_MODE, EVENTS_MODE, CHALLENGE_MODE];
+    if (!['all', 'live', 'upcoming', 'ended'].includes(state.ui.eventFilter)) state.ui.eventFilter = 'all';
+    if (!['all', 'mp', 'dmz', 'wz'].includes(state.ui.eventMode)) state.ui.eventMode = 'all';
     if (!CHALLENGE_TYPES.includes(state.ui.challengeType)) state.ui.challengeType = 'money';
     if (!['all', 'active', 'done'].includes(state.ui.challengeFilter)) state.ui.challengeFilter = 'all';
     if (!validModes.includes(state.ui.mode)) state.ui.mode = 'track';
@@ -992,6 +1008,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (masteryModes.length) makeTab(MASTERY_MODE, MASTERY_LABEL);
         tabsContainer.appendChild(el('span', 'tab-divider'));
         makeTab(LOADOUT_MODE, LOADOUT_LABEL, 'loadout-toggle');
+        makeTab(EVENTS_MODE, EVENTS_LABEL, 'loadout-toggle events-toggle');
+        tabButtons[EVENTS_MODE].appendChild(el('span', 'tab-badge', ''));
         makeTab(CHALLENGE_MODE, CHALLENGE_LABEL, 'loadout-toggle');
         makeTab('stats', 'STATS', 'secondary-toggle');
     };
@@ -1006,6 +1024,13 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.classList.toggle('active', active);
             btn.classList.toggle('context', context);
         });
+        // EVENTS tab: how many events are live right now
+        const badge = tabButtons[EVENTS_MODE] && tabButtons[EVENTS_MODE].querySelector('.tab-badge');
+        if (badge) {
+            const live = eventList().filter(ev => eventTimes(ev).status === 'live').length;
+            badge.textContent = live ? `${live} LIVE` : '';
+            badge.hidden = !live;
+        }
     };
 
     const renderLegend = () => {
@@ -1025,7 +1050,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // no color key needed on these pages
-        if ([CHALLENGE_MODE, MASTERY_MODE].includes(state.ui.mode) && state.ui.view === 'detail') return;
+        if ([CHALLENGE_MODE, MASTERY_MODE, EVENTS_MODE].includes(state.ui.mode) && state.ui.view === 'detail') return;
         const legendMode = isCamoMode() ? state.ui.mode : modeOrder[0];
         const camos = getGunCamos(legendMode, allGuns[0]).filter(c => c.tier);
         legendEl.appendChild(el('span', 'legend-title', 'Colors:'));
@@ -2395,6 +2420,276 @@ document.addEventListener('DOMContentLoaded', () => {
         if (done && !c.completedAt) c.completedAt = Date.now();
         if (!done) c.completedAt = 0;
     };
+
+    // =========================
+    // RIGHT PANEL: EVENTS (live countdowns, reward counters, event camos)
+    // =========================
+    // Events come from mw4-data.js (events + seasonInfo). Times are stored with their time
+    // zone and shown in your own local time. A weekly event (e.g. Joint Fire) repeats from
+    // its first start every 7 days.
+    const eventList = () => appData.events || [];
+    const EVENT_MODE_TAG = { mp: 'MP', dmz: 'DMZ', wz: 'WZ' };
+    const HOUR = 3600000, DAY = 24 * HOUR, WEEK = 7 * DAY;
+    const eventTimes = (ev, now = Date.now()) => {
+        let start, end;
+        if (ev.weekly) {
+            const first = Date.parse(ev.weekly.first);
+            const length = (ev.weekly.hours || 24) * HOUR;
+            const k = Math.max(0, Math.floor((now - first) / WEEK));
+            start = first + k * WEEK;
+            if (now >= start + length) start += WEEK;
+            end = start + length;
+        } else {
+            start = Date.parse(ev.start);
+            end = ev.end ? Date.parse(ev.end) : null;
+        }
+        const status = now < start ? 'upcoming' : (end === null || now < end) ? 'live' : 'ended';
+        return { start, end, status, endingSoon: status === 'live' && end !== null && end - now < 2 * DAY };
+    };
+    const fmtSpan = (ms) => {
+        const m = Math.max(1, Math.round(ms / 60000));
+        const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), min = m % 60;
+        if (d) return `${d}D ${h}H`;
+        if (h) return `${h}H ${min}M`;
+        return `${min}M`;
+    };
+    const fmtWhen = (ms, withTime = true) => new Date(ms).toLocaleString(undefined, withTime
+        ? { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }
+        : { weekday: 'short', day: 'numeric', month: 'short' });
+    const eventClockText = (ev, now = Date.now()) => {
+        const t = eventTimes(ev, now);
+        const about = ev.timeUnknown ? '~' : ''; // no time announced: counted from 10 AM PT
+        if (t.status === 'upcoming') return `STARTS IN ${about}${fmtSpan(t.start - now)}`;
+        if (t.status === 'live') return t.end === null ? 'LIVE · NO END DATE YET' : `LIVE · ENDS IN ${about}${fmtSpan(t.end - now)}`;
+        return `ENDED ${fmtWhen(t.end, false).toUpperCase()}`;
+    };
+    const getEventState = (id) => state.events[id] || { count: 0, camos: {} };
+    const setEventState = (id, patch) => {
+        state.events[id] = { ...getEventState(id), ...patch };
+        saveState();
+    };
+    // An "auto" camo (e.g. a mastery camo) is done once every other camo of the event is ticked
+    const eventCamoDone = (ev, camo) => {
+        const ticks = getEventState(ev.id).camos;
+        if (camo.auto === 'all') return (ev.camos || []).filter(c => c.auto !== 'all').every(c => ticks[c.id]);
+        return Boolean(ticks[camo.id]);
+    };
+    const ENDED_SHOWN_DAYS = 21; // ended events stay listed this long
+
+    const renderEvents = () => {
+        rightPanel.innerHTML = '';
+        const now = Date.now();
+        const all = eventList().map(ev => ({ ev, t: eventTimes(ev, now) }))
+            .filter(({ t }) => t.status !== 'ended' || now - t.end < ENDED_SHOWN_DAYS * DAY);
+        const season = appData.seasonInfo;
+
+        const header = el('div', 'right-panel-header pinned-header');
+        const titleRow = el('div', 'title-row');
+        titleRow.appendChild(el('h2', null, EVENTS_LABEL));
+        titleRow.appendChild(buildSegmented(
+            [['all', 'ALL'], ['live', 'LIVE'], ['upcoming', 'UPCOMING'], ['ended', 'ENDED']],
+            state.ui.eventFilter,
+            (picked) => { state.ui.eventFilter = picked; saveState(); render(); },
+            'view-toggle event-filter'
+        ));
+        header.appendChild(titleRow);
+        if (season) {
+            const line = el('p', 'event-season');
+            line.appendChild(el('strong', null, season.name));
+            if (season.note) line.appendChild(document.createTextNode(` · ${season.note}`));
+            header.appendChild(line);
+        }
+        header.appendChild(el('p', 'panel-subtitle', 'Countdowns in your local time. Count event rewards and tick event camos as you earn them.'));
+
+        const modeOk = (ev) => state.ui.eventMode === 'all' || (ev.modes || []).includes(state.ui.eventMode);
+        const live = all.filter(x => x.t.status === 'live');
+        const camoEvents = all.filter(x => x.t.status !== 'ended' && (x.ev.camos || []).length);
+        const camoTotal = camoEvents.reduce((n, x) => n + x.ev.camos.length, 0);
+        const camoDone = camoEvents.reduce((n, x) => n + x.ev.camos.filter(c => eventCamoDone(x.ev, c)).length, 0);
+        header.appendChild(buildStatCards([
+            ['Live now', `${live.length}`],
+            ['Ending within 48h', `${live.filter(x => x.t.endingSoon).length}`],
+            ['Upcoming', `${all.filter(x => x.t.status === 'upcoming').length}`],
+            ['Event camos', `${camoDone}/${camoTotal}`]
+        ]));
+        const modeRow = el('div', 'event-mode-row');
+        modeRow.appendChild(el('span', 'mat-label', 'Mode'));
+        modeRow.appendChild(buildSegmented(
+            [['all', 'ALL MODES'], ['mp', 'MULTIPLAYER'], ['dmz', 'DMZ'], ['wz', 'WARZONE']],
+            state.ui.eventMode,
+            (picked) => { state.ui.eventMode = picked; saveState(); render(); },
+            'event-mode'
+        ));
+        header.appendChild(modeRow);
+        rightPanel.appendChild(header);
+
+        const sections = [
+            ['live', 'LIVE NOW', x => x.t.status === 'live' && !x.ev.weekly, (a, b) => (a.t.end ?? Infinity) - (b.t.end ?? Infinity)],
+            ['upcoming', 'UPCOMING', x => x.t.status === 'upcoming' && !x.ev.weekly, (a, b) => a.t.start - b.t.start],
+            ['weekly', 'EVERY WEEK', x => x.ev.weekly, (a, b) => a.t.start - b.t.start],
+            ['ended', 'ENDED', x => x.t.status === 'ended' && !x.ev.weekly, (a, b) => b.t.end - a.t.end]
+        ];
+        const showSection = (key) => state.ui.eventFilter === 'all' || state.ui.eventFilter === key
+            || (key === 'weekly' && state.ui.eventFilter !== 'ended');
+        let shown = 0;
+        sections.forEach(([key, label, test, sort]) => {
+            if (!showSection(key)) return;
+            const items = all.filter(test).filter(x => modeOk(x.ev))
+                .filter(x => key !== 'weekly' || state.ui.eventFilter === 'all' || x.t.status === state.ui.eventFilter)
+                .sort(sort);
+            if (!items.length) return;
+            shown += items.length;
+            const heading = el('h3', `camo-section event-heading event-heading-${key}`, label);
+            heading.appendChild(el('span', 'recipe-count', `${items.length}`));
+            rightPanel.appendChild(heading);
+            const list = el('div', 'event-list');
+            items.forEach(({ ev, t }) => list.appendChild(buildEventCard(ev, t, now)));
+            rightPanel.appendChild(list);
+        });
+        if (!shown) rightPanel.appendChild(el('p', 'bp-empty', 'No events match this filter.'));
+        if (appData.eventsChecked) rightPanel.appendChild(el('p', 'event-footnote', appData.eventsChecked));
+    };
+
+    const buildEventCard = (ev, t, now) => {
+        const card = el('article', `event-card event-${t.status}${t.endingSoon ? ' ending-soon' : ''}`);
+        card.dataset.event = ev.id;
+        card.dataset.status = t.status;
+
+        const top = el('div', 'event-card-top');
+        const titleWrap = el('div', 'event-title-wrap');
+        titleWrap.appendChild(el('span', 'event-name', ev.name));
+        const tags = el('span', 'event-tags');
+        (ev.modes || []).forEach(m => tags.appendChild(el('span', `event-mode-tag mode-${m}`, EVENT_MODE_TAG[m] || m.toUpperCase())));
+        if (ev.kind) tags.appendChild(el('span', 'event-kind', ev.kind.toUpperCase()));
+        titleWrap.appendChild(tags);
+        top.appendChild(titleWrap);
+        const clock = el('span', `event-clock clock-${t.status}`, eventClockText(ev, now));
+        clock.dataset.event = ev.id;
+        top.appendChild(clock);
+        card.appendChild(top);
+
+        // When, in your local time, plus a bar showing how much of the event has gone by
+        const when = el('p', 'event-when');
+        const withTime = !ev.timeUnknown;
+        if (ev.weekly) when.textContent = `${ev.weekly.label || 'Every week'} · ${t.status === 'live' ? 'now until' : 'next'} ${fmtWhen(t.status === 'live' ? t.end : t.start, withTime)}${withTime ? ' (your time)' : ''}`;
+        else when.textContent = `${fmtWhen(t.start, withTime)} → ${t.end === null ? (ev.endNote || 'end not announced') : fmtWhen(t.end, withTime)}${withTime ? ' (your time)' : ''}`;
+        card.appendChild(when);
+        if (ev.timeNote) card.appendChild(el('p', 'event-note event-time-note', ev.timeNote));
+        if (t.status === 'live' && t.end !== null) {
+            const bar = el('div', 'mat-progress event-progress');
+            const fill = el('div', 'mat-progress-fill');
+            fill.style.width = `${Math.min(100, Math.max(0, ((now - t.start) / (t.end - t.start)) * 100)).toFixed(1)}%`;
+            bar.appendChild(fill);
+            card.appendChild(bar);
+        }
+        if (ev.summary) card.appendChild(el('p', 'event-summary', ev.summary));
+
+        // Reward counter (e.g. cores or helmets exfilled): tiers light up as you reach them
+        const rewards = ev.rewards || [];
+        if (ev.counter) {
+            const es = getEventState(ev.id);
+            const box = el('div', 'event-counter');
+            box.appendChild(el('span', 'boss-counter-label', ev.counter.label));
+            const row = el('div', 'boss-counter-row');
+            const set = (n) => { setEventState(ev.id, { count: toCount(n) }); render({ keepScroll: true }); };
+            const minus = el('button', 'ghost-button boss-counter-btn', '−');
+            minus.type = 'button';
+            minus.setAttribute('aria-label', `${ev.counter.label}: one less`);
+            minus.addEventListener('click', () => set(es.count - 1));
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.min = '0';
+            input.className = 'boss-counter-input event-counter-input';
+            input.value = String(es.count);
+            input.setAttribute('aria-label', ev.counter.label);
+            input.addEventListener('change', () => set(input.value));
+            const plus = el('button', 'ghost-button boss-counter-btn', '+');
+            plus.type = 'button';
+            plus.setAttribute('aria-label', `${ev.counter.label}: one more`);
+            plus.addEventListener('click', () => set(es.count + 1));
+            [minus, input, plus].forEach(n => row.appendChild(n));
+            box.appendChild(row);
+            const next = rewards.find(r => typeof r.at === 'number' && r.at > es.count);
+            box.appendChild(el('span', 'event-next', next
+                ? `Next: ${next.at} → ${next.text} (${next.at - es.count} to go)`
+                : 'Every reward reached'));
+            card.appendChild(box);
+        }
+        if (rewards.length) {
+            card.appendChild(el('p', 'boss-drop-label', ev.counter ? 'REWARDS' : 'REWARDS'));
+            const list = el('ul', 'event-rewards');
+            const count = getEventState(ev.id).count;
+            rewards.forEach(r => {
+                const reached = ev.counter && typeof r.at === 'number' && count >= r.at;
+                const li = el('li', `event-reward${reached ? ' reached' : ''}`);
+                if (typeof r.at === 'number') li.appendChild(el('span', 'event-reward-at', reached ? `✓ ${r.at}` : `${r.at}`));
+                li.appendChild(el('span', 'event-reward-text', r.text));
+                list.appendChild(li);
+            });
+            card.appendChild(list);
+        }
+
+        // Event camos: tick each one; an "auto" camo ticks itself when the rest are done
+        if ((ev.camos || []).length) {
+            const done = ev.camos.filter(c => eventCamoDone(ev, c)).length;
+            const label = el('p', 'boss-drop-label event-camo-label', 'EVENT CAMOS');
+            label.appendChild(el('span', `recipe-count${done === ev.camos.length ? ' complete' : ''}`, `${done}/${ev.camos.length}`));
+            card.appendChild(label);
+            const list = el('div', 'event-camos');
+            ev.camos.forEach(camo => {
+                const isDone = eventCamoDone(ev, camo);
+                const row = el('label', `event-camo${isDone ? ' done' : ''}${camo.auto ? ' auto' : ''}`);
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.checked = isDone;
+                box.disabled = camo.auto === 'all';
+                box.addEventListener('change', () => {
+                    const camos = { ...getEventState(ev.id).camos };
+                    if (box.checked) camos[camo.id] = true;
+                    else delete camos[camo.id];
+                    setEventState(ev.id, { camos });
+                    render({ keepScroll: true });
+                });
+                row.appendChild(box);
+                const body = el('div', 'event-camo-body');
+                const nameLine = el('span', 'event-camo-name', camo.name);
+                if (camo.group) nameLine.appendChild(el('span', 'event-camo-group', camo.group));
+                body.appendChild(nameLine);
+                const modes = state.ui.eventMode === 'all' ? Object.keys(camo.challenge || {}) : [state.ui.eventMode].filter(m => (camo.challenge || {})[m]);
+                modes.forEach(m => {
+                    const line = el('span', 'event-camo-text');
+                    line.appendChild(el('span', `event-mode-tag mode-${m}`, EVENT_MODE_TAG[m] || m.toUpperCase()));
+                    line.appendChild(document.createTextNode(` ${camo.challenge[m]}`));
+                    body.appendChild(line);
+                });
+                if (camo.note) body.appendChild(el('span', 'event-note', camo.note));
+                row.appendChild(body);
+                list.appendChild(row);
+            });
+            card.appendChild(list);
+        }
+
+        (ev.notes || []).forEach(n => card.appendChild(el('p', 'event-note', n)));
+        if (ev.verify) card.appendChild(el('p', 'upg-verify event-verify', `⚠ ${ev.verify}`));
+        if (ev.sources) card.appendChild(el('p', 'event-sources', `Sources: ${ev.sources}`));
+        return card;
+    };
+
+    // Keep the countdowns ticking. If an event starts or ends, redraw the page so it moves section.
+    setInterval(() => {
+        updateTabs();
+        if (state.ui.mode !== EVENTS_MODE || state.ui.view !== 'detail') return;
+        const now = Date.now();
+        let moved = false;
+        rightPanel.querySelectorAll('.event-card').forEach(card => {
+            const ev = eventList().find(e => e.id === card.dataset.event);
+            if (!ev) return;
+            if (eventTimes(ev, now).status !== card.dataset.status) moved = true;
+            const clock = card.querySelector('.event-clock');
+            if (clock) clock.textContent = eventClockText(ev, now);
+        });
+        if (moved) render({ keepScroll: true });
+    }, 30000);
 
     const renderChallenges = () => {
         const keepScroll = rightPanel.scrollTop;
@@ -4146,7 +4441,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const render = ({ keepScroll = false } = {}) => {
         const scrollBefore = rightPanel.scrollTop;
         // These tabs aren't per weapon (or have their own weapon cards), so the weapons sidebar is hidden.
-        leftPanel.hidden = state.ui.view === 'detail' && [LOADOUT_MODE, CHALLENGE_MODE, MASTERY_MODE].includes(state.ui.mode);
+        leftPanel.hidden = state.ui.view === 'detail' && [LOADOUT_MODE, CHALLENGE_MODE, MASTERY_MODE, EVENTS_MODE].includes(state.ui.mode);
         updateTabs();
         renderLegend();
         updateAllColors();
@@ -4156,6 +4451,8 @@ document.addEventListener('DOMContentLoaded', () => {
             renderStatsPanel();
         } else if (state.ui.mode === CHALLENGE_MODE) {
             renderChallenges();
+        } else if (state.ui.mode === EVENTS_MODE) {
+            renderEvents();
         } else if (state.ui.mode === MASTERY_MODE) {
             renderMasteryPanel();
         } else if (state.ui.mode === LOADOUT_MODE) {

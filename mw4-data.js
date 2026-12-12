@@ -1839,6 +1839,208 @@ const dmzSettings = {
     ]
 };
 
+// =========================
+// EVENTS (the EVENTS tab: live countdowns, reward counters, event camos)
+// =========================
+// Every time has its time zone (PT = UTC-8 in winter); the app shows it in your own local time.
+// Fields: id (saved progress is kept under it: don't rename), name, modes ("mp" | "dmz" | "wz"),
+// kind (a short label), start / end (ISO time; end: null = not announced, with endNote),
+// timeUnknown (true = only the dates are known: shown without a time), timeNote, summary,
+// counter ({ label }: a − / + counter whose rewards light up at each `at`), rewards
+// ([{ at?, text }]), camos ([{ id, name, group?, challenge: { mp, dmz, wz }, note?, auto? }];
+// auto: "all" = done by itself once every other camo of the event is ticked), notes, verify,
+// sources. weekly: { first (first start), hours, label } repeats every 7 days.
+// Ended events stay listed for 3 weeks after they end.
+const seasonInfo = {
+    name: "SEASON 1 RELOADED",
+    note: "Started 2 Dec 2026. Season 2 has no official date yet (one site estimates about 7 Jan)."
+};
+const eventsChecked = "Event dates and rewards checked 12 Dec 2026 against community sites (callofduty.com wouldn't load). Check the game for changes.";
+// Sources (12 Dec 2026): codcentral (events page 11 Dec), timesaver, unplayed, lfcarry, theclick,
+// gamerant, gamer.org, games.gg, dmzmap, metaradar, dmzcodex, bosslobbies, mmoexp, and the official
+// patch notes through patchbot.io. Only a few events publish a time; the rest use timeUnknown.
+const events = [
+    // ===== LIVE NOW =====
+    {
+        id: "natural-concealment", name: "NATURAL CONCEALMENT", modes: ["mp", "dmz", "wz"], kind: "Event camos",
+        start: "2026-12-08T10:00:00-08:00", end: "2026-12-16T10:00:00-08:00", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "Round 2 of November's camo event. Finish a class's challenge in any one mode for its Forest Dusk camo; all 7 unlock the animated Woodfall camo.",
+        camos: [
+            { id: "nc-ar", name: "FOREST DUSK", group: "ASSAULT RIFLES", challenge: { mp: "100 kills with any Assault Rifle", dmz: "300 kills with any Assault Rifle", wz: "30 kills with any Assault Rifle" } },
+            { id: "nc-smg", name: "FOREST DUSK", group: "SMGS", challenge: { mp: "50 hipfire kills with any SMG", dmz: "150 hipfire kills with any SMG", wz: "15 hipfire kills with any SMG" } },
+            { id: "nc-lmg", name: "FOREST DUSK", group: "LMGS", challenge: { mp: "50 mounted kills with any LMG", dmz: "150 mounted kills with any LMG", wz: "20 mounted kills with any LMG" } },
+            { id: "nc-shotgun", name: "FOREST DUSK", group: "SHOTGUNS", challenge: { mp: "50 point blank kills with any Shotgun", dmz: "150 point blank kills with any Shotgun", wz: "20 point blank kills with any Shotgun" } },
+            { id: "nc-marksman", name: "FOREST DUSK", group: "MARKSMAN RIFLES", challenge: { mp: "30 longshot kills with any Marksman Rifle", dmz: "75 longshot kills with any Marksman Rifle", wz: "15 longshot kills with any Marksman Rifle" } },
+            { id: "nc-sniper", name: "FOREST DUSK", group: "SNIPER RIFLES", challenge: { mp: "20 one-shot kills with any Sniper Rifle", dmz: "50 headshot kills with any Sniper Rifle", wz: "10 headshot kills with any Sniper Rifle" },
+                note: "DMZ: 5 sites say headshots, one says one-shot kills. Check in game." },
+            { id: "nc-melee", name: "FOREST DUSK", group: "MELEE", challenge: { mp: "30 kills with any Melee weapon", dmz: "100 kills with any Melee weapon", wz: "10 kills with any Melee weapon" } },
+            { id: "nc-woodfall", name: "WOODFALL", group: "MASTERY", auto: "all", challenge: { mp: "Unlock all 7 Forest Dusk camos" },
+                note: "Animated, and works on every weapon (pistols and launchers too). Ticks itself when the 7 above are done." }
+        ],
+        notes: [
+            "Each Forest Dusk works only on its own class. Pistols and Launchers have no Forest Dusk challenge.",
+            "Progress from round 1 (16-23 Nov) carries over, so your ticks are kept."
+        ],
+        sources: "timesaver, lfcarry, unplayed, theclick, codcentral (4+ agree on every number)"
+    },
+    {
+        id: "threat-briefing-deathstalker", name: "THREAT BRIEFING: DEATHSTALKER", modes: ["dmz"], kind: "Threat Briefing",
+        start: "2026-12-03T10:00:00-08:00", end: "2026-12-15T10:00:00-08:00", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "Shoot down the Deathstalker over Hajin and exfil Agentic Targeting Cores. Every wreck has at least one, in a Helicopter Piece container; the whole squad gets credit.",
+        counter: { label: "Agentic Targeting Cores exfilled" },
+        rewards: [
+            { at: 1, text: "2x Fulton Drop Marker" },
+            { at: 3, text: "2x Medkit" },
+            { at: 5, text: "3-Plate Ballistic Gel Vest (two sites say 2)" },
+            { at: 7, text: "2x Medium Secure Backpack" },
+            { at: 10, text: "Advanced SERE Kit" }
+        ],
+        notes: ["Progress carries into the next run of this briefing (codcentral). See the Boss Board for how to bring it down."],
+        sources: "codcentral, dmzmap, games.gg, gamerfuzion, dmzcodex, metaradar (8+ agree on the dates)"
+    },
+    {
+        id: "war-on-christmas", name: "WAR ON CHRISTMAS EVENT PASS", modes: ["mp", "dmz", "wz"], kind: "Event Pass",
+        start: "2026-12-02T09:00:00-08:00", end: "2027-01-05T09:00:00-08:00",
+        summary: "Earn XP in any mode to unlock the free tiers. The free track ends with the JAK 12 and has the ZLR Talonhawk at tier 4. Premium costs 1,100 COD Points.",
+        counter: { label: "Free tiers unlocked" },
+        rewards: [
+            { at: 1, text: "Black Coal Operator Skin" },
+            { at: 2, text: "Joy Thief charm" },
+            { at: 3, text: "Battle Pass Token" },
+            { at: 4, text: "ZLR Talonhawk" },
+            { at: 5, text: "DMZ Survival Kit" },
+            { at: 6, text: "Deer Terror sticker" },
+            { at: 7, text: "Stuffer animated emblem" },
+            { at: 8, text: "M16 Burst Apex Attachment (M4)" },
+            { at: 9, text: "1-Hour Double XP Token" },
+            { at: 10, text: "JAK 12" }
+        ],
+        notes: [
+            "Premium track: Klaus Operator, DMZ SERE Kit, \"Blixem\" JAK 12 blueprint, Wrap It Up calling card, Lead Elf decal, \"Fire Warning\" M4 blueprint, Mighty Pine frag skin, Snow Day gun screen, Do Not Shake loading screen, Santa's Six Operator Skin.",
+            "One site says the JAK 12, M16 Burst and Talonhawk move to the Armory after the event."
+        ],
+        verify: "End 5 Jan 9 AM PT per gamerant, gamer.org and codcentral; other sites say no end date is published.",
+        sources: "gamerant, gamer.org, codcentral, timesaver, games.gg, unplayed"
+    },
+    {
+        id: "christmas-truce", name: "CHRISTMAS TRUCE", modes: ["dmz"], kind: "Event camo",
+        start: "2026-12-07T10:00:00-08:00", end: null, endNote: "the end of Season 1 Reloaded (date not announced)", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "Exfil on the same chopper as an enemy squad in DMZ PvP while both squads carry a Lieutenant Dog Tag case. Both squads get the Printed camo; once is enough.",
+        camos: [
+            { id: "printed", name: "PRINTED", group: "WEAPON CAMO", challenge: { dmz: "Exfil with an enemy squad on the same chopper in DMZ PvP (Contested or X01), both carrying a Lieutenant Dog Tag case" } }
+        ],
+        notes: ["Neutral (PvE) lobbies don't count."],
+        verify: "Sites disagree on whether every operator or one per squad must carry a dog tag case.",
+        sources: "official patch notes (7 Dec, via patchbot), bosslobbies, gamerant, gamer.org, unplayed"
+    },
+    {
+        id: "seasonal-contraband", name: "SEASONAL CONTRABAND", modes: ["dmz"], kind: "Loot",
+        start: "2026-12-11T10:00:00-08:00", end: null, endNote: "not announced", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "A Rare valuable ($2,500) found in lockers, rifle cases and safes. Exfil it and spend it on the 3D Printer's Special tab (see Blueprints & Recipes).",
+        sources: "codcentral, dmzmap, timesaver, games.gg, metaradar"
+    },
+    {
+        id: "snowball-modes", name: "STAY FROSTY + SNOWBALL FIGHT", modes: ["mp"], kind: "Limited modes",
+        start: "2026-12-09T10:00:00-08:00", end: null, endNote: "not announced", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "Holiday limited-time modes in Multiplayer. No camo, and snowball kills don't count for gun camos.",
+        sources: "7+ sites incl. unplayed, noobfeed"
+    },
+    {
+        id: "grinding-for-royalty", name: "GRINDING FOR ROYALTY", modes: ["wz"], kind: "Event camos",
+        start: "2026-11-06T09:00:00-08:00", end: null, endNote: "the end of Season 1", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "Warzone challenges in Battle Royale and Resurgence (Casual too; limited-time modes don't count). Each gives 1,000 XP.",
+        counter: { label: "Challenges completed" },
+        rewards: [
+            { at: 10, text: "Gold Mosaic camo" },
+            { at: 25, text: "Gold Excellence camo" }
+        ],
+        sources: "theclick, lfcarry, gamerant"
+    },
+
+    // ===== UPCOMING =====
+    {
+        id: "resupply-run-x01", name: "RESUPPLY RUN: X01", modes: ["dmz"], kind: "Orders",
+        start: "2026-12-15T10:00:00-08:00", end: "2027-01-05T10:00:00-08:00", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "DMZ orders inside X01 (always PvP). The orders aren't published yet.",
+        rewards: [
+            { text: "2x Gilded Guardian of Allegiance" },
+            { text: "2x Survivor Box" },
+            { text: "Deep Vault 406 Keycards" },
+            { text: "2x Large Weapon Backpack" },
+            { text: "2x Door Breacher Charge" },
+            { text: "2x 3.5-Plate Armor Vest" },
+            { text: "Advanced SERE Kit for completing every order" }
+        ],
+        sources: "official blog (quoted by theclick, metaradar), dmzmap, gamerfuzion, games.gg (8+ agree on the dates)"
+    },
+    {
+        id: "seasonal-supply-crates", name: "SEASONAL SUPPLY CRATES", modes: ["wz"], kind: "Warzone",
+        start: "2026-12-16T10:00:00-08:00", end: null, endNote: "not announced", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "Holiday supply crates on Warzone Hajin (codcentral: \"Naughty or Nice\").",
+        camos: [
+            { id: "slay-drop", name: "SLAY DROP", group: "WEAPON CAMO", challenge: { wz: "Open 3 Slay Drop Crates in Warzone" } }
+        ],
+        verify: "One site says the Slay Drop camo has been available since 3 Dec.",
+        sources: "7+ sites incl. codcentral, gamerant, mmoexp"
+    },
+    {
+        id: "resolution-kill", name: "RESOLUTION: KILL", modes: ["mp", "dmz", "wz"], kind: "Leaderboard",
+        start: "2026-12-17T10:00:00-08:00", end: null, endNote: "not announced", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "A kills leaderboard across every mode. Rewards include an LMG weapon blueprint and a vehicle camo.",
+        verify: "Points per kill (DMZ 2, MP 10, WZ 20) and 4-hour resets are from one site and match the Thanksgiving Duty Roster, so they may be copied. One site says it started 2 Dec.",
+        sources: "official blog (quoted), codcentral, mw4.gg, unplayed, metaradar"
+    },
+    {
+        id: "free-trial", name: "FREE TRIAL WEEKEND", modes: ["mp", "dmz"], kind: "Free access",
+        start: "2026-12-18T10:00:00-08:00", end: "2026-12-21T10:00:00-08:00",
+        summary: "Free to play: the first two Campaign missions, a Multiplayer playlist and all of DMZ (PvE included). Good for bringing in a squad.",
+        sources: "timesaver, happygamer, games.gg, gamertagmythras"
+    },
+
+    // ===== EVERY WEEK =====
+    {
+        id: "joint-fire", name: "JOINT FIRE", modes: ["mp", "dmz", "wz"], kind: "Weekly",
+        weekly: { first: "2026-11-21T10:00:00-08:00", hours: 24, label: "Every Friday for 24 hours" }, timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "Earn Joint Fire event XP with a squad: solo 100%, duo 300%, trio or more 500%. Progress carries from one Friday to the next.",
+        counter: { label: "Joint Fire XP earned (thousands)" },
+        rewards: [
+            { at: 150, text: "Move On Targets calling card" },
+            { at: 300, text: "Weapon XP Token (30 min)" },
+            { at: 450, text: "XP Token (1 hr)" },
+            { at: 600, text: "XP Token (30 min)" },
+            { at: 750, text: "Fast-Rope In emblem" },
+            { at: 900, text: "XP Token (1 hr)" },
+            { at: 1050, text: "Teamwork charm" },
+            { at: 1200, text: "Battle Pass XP Token (30 min)" },
+            { at: 1350, text: "Weapon XP Token (1 hr) + \"Squad Work\" Hyeon Burst blueprint for all 9" }
+        ],
+        notes: ["\"Every Friday through Season 1\" (official patch notes, 16 Nov)."],
+        sources: "official patch notes (via patchbot), codcentral, theclick, upblazed, timesaver"
+    },
+
+    // ===== ENDED (shown for 3 weeks) =====
+    {
+        id: "threat-briefing-captain", name: "THREAT BRIEFING: THE CAPTAIN", modes: ["dmz"], kind: "Threat Briefing",
+        start: "2026-11-24T10:00:00-08:00", end: "2026-12-02T10:00:00-08:00", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        summary: "X01: exfil Prototype Helmets (from The Captain and X01 loot). It comes back later and keeps your progress.",
+        counter: { label: "Prototype Helmets exfilled" },
+        rewards: [
+            { at: 1, text: "2x Large Backpack" },
+            { at: 3, text: "2x Self-Revive Kit" },
+            { at: 5, text: "2x Tempered Armor Vest" },
+            { at: 7, text: "Argonaut Armor" },
+            { at: 10, text: "Advanced SERE Kit" }
+        ],
+        sources: "codcentral, metaradar, u4n"
+    },
+    {
+        id: "thanksgiving-duty-roster", name: "THANKSGIVING DUTY ROSTER", modes: ["mp", "dmz", "wz"], kind: "Leaderboard",
+        start: "2026-11-23T10:00:00-08:00", end: "2026-12-02T10:00:00-08:00",
+        summary: "A kills leaderboard. Rewards: 1st Ursine emblem, top 5 \"Bird Call\" Astaroth .57 blueprint, top 10 Ictus Avium sticker, top 15 No More Hibernation calling card, top 30 Bearly Angry loading screen.",
+        sources: "timesaver (in-game countdown), codcentral"
+    }
+];
+
 // Build the weapon lookup: weapons[type][gun][mode] = [camos...]
 const weapons = Object.fromEntries(
     gunTypes.map(type => [
@@ -1866,5 +2068,8 @@ window.MW4_TRACKER_DATA = {
     weapons,
     masteryGate,
     masteryModes,
-    dmzSettings
+    dmzSettings,
+    seasonInfo,
+    events,
+    eventsChecked
 };
