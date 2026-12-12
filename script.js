@@ -3427,7 +3427,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const refMapLabel = (id) => (id === 'all' ? 'All maps' : keyMapLabel(id));
     let refListScroll = null; // where you were in the list, restored by "← All reference"
 
-    const refSearchText = (r) => [r.title, r.summary, r.area, r.floor, ...(r.grids || []), ...(r.notes || []),
+    const refSearchText = (r) => [r.title, r.summary, r.area, r.floor, ...(r.grids || []), ...(r.notes || []), ...(r.steps || []),
+        ...(r.spots || []).map(p => [p.name, p.floor, ...(p.grids || []), ...(p.lines || [])].join(' ')),
         ...(r.codes || []).map(c => `${c.code} ${c.note || ''}`), ...(r.tags || []), refMapLabel(r.map), refCategoryLabel(r.category), state.refNotes[r.id]]
         .filter(Boolean).join(' ').toLowerCase();
     const refMatches = (r, query) => {
@@ -3639,6 +3640,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 codes.appendChild(chip);
             });
             section('CODES', codes, r.codesNote ? el('p', 'boss-note', r.codesNote) : null);
+        }
+        if ((r.steps || []).length) {
+            const ol = el('ol', 'ref-notes ref-steps');
+            r.steps.forEach(n => ol.appendChild(el('li', null, n)));
+            section('HOW TO OPEN IT', ol);
+        }
+        if ((r.spots || []).length) {
+            // Places: where a code can be, each bank branch... each with its grid squares
+            const list = el('div', 'ref-spots');
+            r.spots.forEach(p => {
+                const spot = el('div', 'ref-spot');
+                const top = el('div', 'key-row-top');
+                top.appendChild(el('span', 'key-name', p.name));
+                top.appendChild(gridChips(p.grids));
+                spot.appendChild(top);
+                if (p.floor) spot.appendChild(el('span', 'key-floor', p.floor));
+                (p.lines || []).forEach(line => spot.appendChild(el('p', 'ref-spot-line', line)));
+                if (p.verify) spot.appendChild(el('p', 'key-flag ref-spot-verify', `⚠ ${p.verify}`));
+                list.appendChild(spot);
+            });
+            section(r.spotsTitle || 'WHERE', list);
         }
         if ((r.notes || []).length) {
             const ul = el('ul', 'ref-notes');

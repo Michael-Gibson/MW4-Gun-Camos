@@ -1021,14 +1021,22 @@ const dmzSettings = {
         { id: "executive-arms-auction", name: "Executive Arms Auction", map: "hajin", area: "The Grid", grids: ["G6"], rarity: "epic",
             opens: "The arms auction room", directions: "Top of DBN Headquarters: dark teal door.", source: "Loot" },
         { id: "hanex-guard-station", name: "Hanex Guard Station", map: "hajin", area: "The Grid", grids: ["G6"], rarity: "epic",
-            opens: "A guard room", directions: "Hanex Bank tower, upper floor near the vault (one site: floor 17).", source: "Loot" },
+            opens: "A guard room: 2 weapon lockers, a safe and an equipment case", directions: "Hanex Bank tower, the vault floor (17): the door between the two vault rooms.", source: "Loot" },
         { id: "netshin-it-room", name: "Netshin IT Room", map: "hajin", area: "The Grid", grids: ["G6"], rarity: "epic",
             opens: "An upper-floor server room", directions: "Netshin Tech Complex, 14th floor, east side.", source: "Loot" },
         { id: "roze-highrise-armory", name: "Roze's Highrise Armory", map: "hajin", area: "The Grid", grids: ["G6"], rarity: "legendary",
             opens: "Roze's armory", directions: "Netshin Tech Complex, floor 14, east side (the exact door isn't confirmed yet).", source: "Operation Grid Assault reward; Lt. Roze",
             aka: ["Roze's High-Rise Armory"] },
         { id: "netshin-security-office", name: "Netshin Security Office", map: "hajin", area: "The Grid", grids: ["G6"], rarity: "rare",
-            opens: "A security office (one site: it holds a 6-digit Hanex vault code)", directions: "Netshin Tech Complex.", source: "Loot", verify: "Not on dmzmap; few details." },
+            opens: "The office with the 6-digit code note for the RIGHT Hanex Bank tower vault (the code changes each match)",
+            directions: "Netshin Tech Complex floor 14, server-room side: turn left, left again, first door on the right.",
+            source: "Hotel Lucera (H7) top floor: guest rooms 702 / 703 by the cafeteria, or the Conference Room (not every match)",
+            verify: "Two sites say to go down one floor from the elevator instead, and one run found it on floor 15." },
+        { id: "design-center-directors-office", name: "Design Center Director's Office", map: "hajin", area: "The Grid", grids: ["G7"], rarity: "rare",
+            opens: "The office with the 6-digit code note for the LEFT Hanex Bank tower vault (the code changes each match)",
+            directions: "Hanwoori Design Complex, top floor: the locked office directly under the skylight (one site: floor 7).",
+            source: "Minsok Art School (The Grid): the roof or the floor below (not every match)",
+            verify: "Only 2 sites give its rarity, and one site says the key is random loot instead." },
         { id: "hanwoori-art-records-room", name: "Hanwoori Art Records Room", map: "hajin", area: "The Grid", grids: ["G7"], rarity: "rare",
             opens: "A records room", directions: "Hanwoori Design Complex, ground floor, east side.", source: "Loot" },
         { id: "downtown-branch-lobby-main", name: "Downtown Branch Lobby Main", map: "hajin", area: "The Grid", grids: ["G6"], rarity: "uncommon",
@@ -1137,7 +1145,6 @@ const dmzSettings = {
             opens: "The vault of a Hanex Bank branch", directions: "Hanex Bank branches.", source: "Found inside the bank it opens" },
 
         // ===== HAJIN: unconfirmed (only 1-3 sites list them; doors not all found) =====
-        { id: "design-center-directors-office", name: "Design Center Director's Office", map: "hajin", area: "Unconfirmed", grids: ["G7"], opens: "Unknown", directions: "Hanwoori Design Complex area.", source: "Unknown", verify: "Only 2 sites list it." },
         { id: "hajin-art-center", name: "Hajin Art Center", map: "hajin", area: "Unconfirmed", grids: ["G6"], opens: "Unknown", directions: "The Grid.", source: "Unknown", verify: "Only 3 sites list it, with no details." },
         { id: "casino-ground-floor", name: "Heavenly Luck Casino Ground Floor", map: "hajin", area: "Unconfirmed", grids: ["F4"], opens: "Unknown", directions: "Heavenly Luck Casino.", source: "Unknown", verify: "Only 2 sites list it." },
         { id: "grid-side-access", name: "The Grid Side Access", map: "hajin", area: "Unconfirmed", grids: ["G6"], opens: "Unknown", directions: "The Grid.", source: "Unknown", verify: "Only 2 sites list it." },
@@ -1203,6 +1210,9 @@ const dmzSettings = {
     //   title, summary (one line on the card), map ("hajin" | "x01" | "all"), category (below)
     //   area, floor, grids - where it is (optional)
     //   codes    - [{ code, note }] shown big; codesNote - a line under them
+    //   steps    - how to do it, in order (shown numbered)
+    //   spots    - [{ name, grids, floor, lines: [...], verify }]: places (where a code can be, each
+    //              bank branch...), under spotsTitle (default "WHERE")
     //   notes    - confirmed notes (one per line)
     //   images   - [{ src, caption, alt }]; the files go in reference/<map>/
     //   keys     - related key ids (each key page links back here)
@@ -1235,7 +1245,125 @@ const dmzSettings = {
             keys: ["deep-vault-106", "deep-vault-301", "deep-vault-406"],
             tags: ["keypad", "code", "deep vault", "vault 202", "202", "safe", "guards"],
             source: "gamerant (13 Nov 2026, the list in your screenshot), dmzmap (10 Dec), codcentral (22 Nov), dmztracker (12 Dec), cris.ventures; 4-6 sites agree on each note", checked: "12 Dec 2026",
-            verify: "Whether the code changes between matches is disputed: dmzmap says it's one of these codes and a code that worked can fail next match; codcentral and others call 8569 the main code." }
+            verify: "Whether the code changes between matches is disputed: dmzmap says it's one of these codes and a code that worked can fail next match; codcentral and others call 8569 the main code." },
+        { id: "x01-cargo-bay-keypad", title: "Cargo Bay keypad room", map: "x01", category: "codes", area: "Cargo Bay",
+            floor: "Main Warehouse floor", grids: ["E2"],
+            summary: "A 4-digit keypad door at the north end of the Cargo Bay: the code is new each match, written in red ink in one of 3 spots",
+            codes: [{ code: "????", note: "new every match: read it off the wall" }],
+            codesNote: "Sometimes none of the 3 spots has a code that match: then try again next match.",
+            steps: [
+                "Check the 3 spots below for a 4-digit code written in red ink. No site says how to tell which spot has it, so check them all.",
+                "Go to the north end of the Cargo Bay, up the stairs, and look west: the locked keypad door.",
+                "Enter the code. No key is needed."
+            ],
+            spotsTitle: "WHERE THE CODE CAN BE",
+            spots: [
+                { name: "South bathrooms", lines: ["From the Cargo Bay head south to the bathrooms: on the wall by the urinals (gamerant), \"above the toilets\" (xboxplay)."],
+                    verify: "No site gives a floor or grid square." },
+                { name: "Control Room whiteboard", floor: "Main Warehouse floor", grids: ["G3", "H2"],
+                    lines: ["On the whiteboard. The real Control Room is next to the Power Generators, with the banner \"North Korea Control Room\".",
+                        "Not the office with a red \"Control Room\" sign in the Logistics Tunnel: that one's a decoy (gamerfuzion)."],
+                    verify: "Grid disputed: G3 (dmzmap) or H2 (dmztracker.com)." },
+                { name: "Supply Depot: west office, upstairs", grids: ["F2"],
+                    lines: ["Go upstairs in the Supply Depot into the west office. Open the cupboard on the south wall: the code is inside, in red ink."],
+                    verify: "The Supply Depot is on the Data Center floor of the tac map; which floor its upstairs office shows on isn't published." }
+            ],
+            notes: [
+                "The code is different every match. If none of the 3 spots has one, the game hasn't generated it that match (gamerant, xboxplay).",
+                "Inside: random loot crates. gamerant calls it \"not too impressive\"; cris.ventures says high-tier stash and weapon crates.",
+                "A wrong code: no site says what happens. Write it in YOUR NOTES if you find out."
+            ],
+            tags: ["keypad", "code", "red ink", "cargo bay", "bathroom", "toilets", "urinals", "control room", "whiteboard", "supply depot", "cupboard", "main warehouse"],
+            source: "gamerant (12 Nov 2026), xboxplay.games (12 Nov), fanboydestroy (search snippets only), dmzmap X01 map (9 Dec), dmztracker.com (12 Dec), gamerfuzion, cris.ventures", checked: "12 Dec 2026",
+            verify: "Only 2 sites give the steps (they agree). The door's grid square is disputed: E2 (ours), F2 (dmzmap's area label, cris.ventures) or E1 (dmztracker.com). One site (cris.ventures) says the code comes from a nearby terminal instead." },
+        { id: "hajin-hanex-branch-vaults", title: "Hanex Bank branch vaults", map: "hajin", category: "codes", area: "Hanex Bank branches",
+            grids: ["F4", "G6", "G7", "G8", "I7"],
+            summary: "A card door, then a 4-digit vault keypad: a note in the same bank gives the first 3 digits, guess the last",
+            codes: [{ code: "###?", note: "first 3 digits from the note in the bank, in the order written; guess the last" }],
+            codesNote: "The code changes every match. Most sites say the last digit is 0-9 (three say 1-9). dmzradar alone says it's never one of the first three, so try the other digits first. A wrong code turns the keypad red, the right one green; no lockout is reported.",
+            steps: [
+                "Bring a Car Battery: gas stations (back rooms too), underground garages, UAV trucks, or your Stash. Since Season 1 banks rarely have one inside (dmzmap).",
+                "Find the Bank Branch Vault Access card: it spawns in the same bank, often on the teller counter or behind the teller windows.",
+                "Put the battery in the sparking power panel (often near the stairs, or in the basement garage).",
+                "Swipe the card at the security door (often a red office with a \"No Public Access\" sign), then go down the stairs to the vault.",
+                "Find the note with 3 digits somewhere in the bank and enter them plus a guess for the last digit at the vault keypad."
+            ],
+            spotsTitle: "THE BRANCHES",
+            spots: [
+                { name: "Cheongun Village", grids: ["F4"],
+                    lines: ["South of the main road, east of the roundabout and the clinic.",
+                        "Power panel: take the stairs down to the basement garage, the panel is on the left.",
+                        "Card door: through the back office. The card has been on the floor behind the teller windows, among loose cash (codcentral).",
+                        "Seen in the vault: Cipher Code Ledger, Nuclear Program Files."] },
+                { name: "Wolves Stadium (north)", grids: ["G7"],
+                    lines: ["North-east of the stadium, on the south edge of The Grid (dmzmap, codcentral, showgamer)."] },
+                { name: "Wolves Stadium (south)", grids: ["G8"],
+                    lines: ["Just south of the stadium, next to a gas station and a UAV tower (codcentral, dmzradar)."],
+                    verify: "Some sites list only one Wolves Stadium branch, and showgamer calls this one unconfirmed. One site also puts a vault at F8." },
+                { name: "The Grid (north edge)", grids: ["G6"],
+                    lines: ["Across from NuriGO West. The front glass doors take the Downtown Branch Lobby Main key; its back door has been open (dmzmap)."],
+                    verify: "dmzmap's home page lists only 3 branches, and one site says neither the card nor the battery spawns here." },
+                { name: "North Songdo Wharf", grids: ["I7"],
+                    lines: ["At the north end of the wharf. Gas stations nearby for a battery.",
+                        "Card: on the teller counters (finalboss, dmzmap; it may move between matches)."],
+                    verify: "No site gives the power panel or vault door spots here." }
+            ],
+            notes: [
+                "Where the 3-digit note spawns: somewhere random inside the same bank, a different place each match. No site lists every spot. Seen so far: the lobby desk, the floor near the stairs, the manager's notepad, shelves and tables. Write where you find it in YOUR NOTES.",
+                "⚠ At a Wolves Stadium branch: the power panel is on the wall through the doors behind reception, the card door is to the right of reception, and the card has been on the teller counter. Sites don't agree which of the two Wolves Stadium branches this is (it's \"beside a gas station\", which fits the south one).",
+                "Inside a vault: two or three safes and loose cash, sometimes a Gold Bar or Gold Skull, and documents such as the Cipher Code Ledger. One Wolves Stadium run (codcentral) came to at least $15,600.",
+                "The DMZ Order \"The Vault\" (Orders page 20) needs the Cheongun or a Wolves Stadium branch.",
+                "Not the same as the Hanex Bank tower in The Grid (G6): that has two 6-digit vaults on floor 17 (its own page)."
+            ],
+            keys: ["bank-branch-vault-access", "downtown-branch-lobby-main"],
+            tags: ["hanex", "bank", "branch", "vault", "keypad", "code", "note", "car battery", "battery", "power panel", "fuse box", "cheongun", "wolves stadium", "songdo", "wharf", "the grid", "nurigo", "gas station", "safe", "gold"],
+            source: "dmzmap (22 Nov, 25 Nov, 4 Dec), codcentral (11 Nov), dmztracker.gg (22 Nov), gamerant (29 Oct, 20 Nov), finalboss (11 Nov), nomaddmzhub (7 Nov), dmzcodex (7 Nov), dmzradar, dmzinteractivemap (16 Nov), showgamer (21 Nov), buymmog (21 Nov), gamersextra (9 Nov), games.gg, mw4field, dexerto (25 Oct)", checked: "12 Dec 2026",
+            verify: "Sites list 3 to 5 branches, so the list isn't settled; no site lists every note spot; the last digit is 0-9 on most sites but 1-9 on three." },
+        { id: "hajin-hanex-tower-vaults", title: "Hanex Bank tower vaults", map: "hajin", category: "codes", area: "The Grid",
+            floor: "Hanex Bank tower, floor 17", grids: ["G6"],
+            summary: "Two vaults with 6-digit codes from notes in two locked offices; inside, notes 1/2 + 2/2 make a code for a rooftop supply drop",
+            codes: [
+                { code: "######", note: "LEFT vault: the note in the Design Center Director's Office" },
+                { code: "######", note: "RIGHT vault: the note in the Netshin Security Office" },
+                { code: "### ###", note: "Split Authorization Code: note 1/2, then note 2/2" }
+            ],
+            codesNote: "The vault codes change each match (two runs on gamerfuzion got different codes). Keep any leading zero in the split code.",
+            steps: [
+                "Get the Design Center Director's Office key and the Netshin Security Office key (one key opens one vault's code).",
+                "Open the office and read the \"Vault Access Code\" note on the desk.",
+                "Hanex Bank tower: elevator to the top, out to the roof, down the stairs past the \"18\" sign, through the green double doors, one more flight down to floor 17.",
+                "Left vault: the Design Center code. Right vault: the Netshin code. 5 safes between them, plus cash.",
+                "In the vaults are notes 1/2 and 2/2, 3 digits each. Enter 1/2 then 2/2 at the computer by the helipad on the DBN Headquarters roof (across the street): a plane flies over and drops a supply crate."
+            ],
+            spotsTitle: "WHERE THE NOTES AND KEYS ARE",
+            spots: [
+                { name: "Design Center Director's Office (left vault's note)", grids: ["G7"],
+                    lines: ["Hanwoori Design Complex, top floor: the locked office directly under the skylight; dmzmap takes the elevator.",
+                        "The note is on the desk."],
+                    verify: "One site says floor 7, by the staircase on your left from the main doors." },
+                { name: "…its key: Minsok Art School",
+                    lines: ["The Grid. Go in by the lower entrance and take the zipline up; search the roof and the floor below. Seen on a desk, once next to a laptop. Not every match."],
+                    verify: "No grid square published for the school, and one site says the key is random loot instead." },
+                { name: "Netshin Security Office (right vault's note)", grids: ["G6"],
+                    lines: ["Netshin Tech Complex floor 14, server-room side: turn left, left again, first door on the right.",
+                        "The note is the only thing inside."],
+                    verify: "Two sites say to go down one floor from the elevator, and one run found it on floor 15." },
+                { name: "…its key: Hotel Lucera", grids: ["H7"],
+                    lines: ["Top floor: guest rooms 702 / 703 by the cafeteria (703: on the bed or the kitchen table), or the Conference Room past the elevators. Not every match."] },
+                { name: "The vaults", grids: ["G6"], floor: "Hanex Bank tower, floor 17",
+                    lines: ["Left vault: 2 safes; right vault: 3 (gamerfuzion). The Hanex Guard Station door is between them."] },
+                { name: "Rooftop computer (split code)", grids: ["G6"],
+                    lines: ["DBN Headquarters roof, by the helipad."] }
+            ],
+            notes: [
+                "Loot seen in the vaults: a $25,000 Gold Bar, Nuclear Program Files, an Encrypted Archive, Ballistic Flight Logs, Regional Combat Notes; another run had a Sanctioned Assassination List and an Air Base Access Card.",
+                "The supply drop is called Legendary on 4 sites; one run's crate was \"mostly smelling salts\", and dmzcodex says there's no confirmed special reward.",
+                "Hanex Guard Station (Epic key): the door between the vault rooms; 2 weapon lockers, a safe and an equipment case. Not part of the code chain."
+            ],
+            keys: ["design-center-directors-office", "netshin-security-office", "hanex-guard-station"],
+            tags: ["hanex", "bank", "tower", "vault", "floor 17", "6-digit", "code", "note", "split authorization", "supply drop", "dbn", "helipad", "hanwoori", "minsok", "art school", "netshin", "hotel lucera", "703", "gold bar"],
+            source: "dmzmap grid-vaults (22 Nov 2026), gamerant (20 Nov, 12 Nov), showgamer (21 Nov), buymmog (21 Nov), gamerfuzion (two runs), dmzcodex, hajindmzkeys (10 Nov), dmzinteractivemap (16 Nov), finalboss (11 Nov), tcno videos (30 Oct, 1 Nov), dexerto (24 Oct)", checked: "12 Dec 2026",
+            verify: "Whether the rooftop split code changes each match isn't confirmed (one run got 490351). Where the Design Center key drops is disputed (one site: random loot)." }
     ],
 
     // ---- MAP (DMZ Loadout > MAP) ----

@@ -3232,6 +3232,19 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 }
 .ref-code-note { font-size: 0.75rem; color: var(--amber); }
 .ref-notes { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--text); line-height: 1.45; }
+.ref-steps li::marker { color: var(--amber); font-weight: 700; }
+.ref-spots { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.ref-spot {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    background: var(--panel-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+.ref-spot-line { margin: 0; color: var(--text); line-height: 1.4; font-size: 0.9rem; }
+.ref-spot-verify { margin: 2px 0 0; font-size: 0.78rem; line-height: 1.35; }
 .ref-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .ref-my-notes { width: 100%; box-sizing: border-box; resize: vertical; min-height: 80px; font-family: var(--font-body); }
 .ref-saved { margin-left: 10px; font-size: 0.7rem; color: var(--accent); letter-spacing: 0.08em; }

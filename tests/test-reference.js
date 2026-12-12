@@ -177,7 +177,62 @@ const check = (label, ok, detail = '') => {
     }
 
     // ---------------------------------------------------------------
-    console.log('\n8. Phone');
+    console.log('\n8. Cargo Bay and Hanex Bank pages (steps and places)');
+    const cargo = refs.find(r => r.id === 'x01-cargo-bay-keypad');
+    const branch = refs.find(r => r.id === 'hajin-hanex-branch-vaults');
+    const tower = refs.find(r => r.id === 'hajin-hanex-tower-vaults');
+    check('Cargo Bay keypad: X01, 3 places the code can be (bathrooms, Control Room, Supply Depot), ⚠ grid dispute',
+        cargo && cargo.map === 'x01' && cargo.spots.map(p => p.name.split(/[ :]/)[0]).join() === 'South,Control,Supply' && /E2.*F2.*E1/.test(cargo.verify));
+    check('Hanex branches: 5 branches with their grids (F4, G7, G8, G6, I7)', branch && branch.spots.map(p => p.grids.join()).join() === 'F4,G7,G8,G6,I7'
+        && branch.spots.every(p => p.lines.length));
+    check('…where the note can spawn is noted (and that no site lists every spot)', branch && branch.notes.some(n => /lobby desk/.test(n) && /No site lists every spot/.test(n)));
+    check('…the 0-9 / 1-9 last-digit dispute is flagged', branch && /0-9/.test(branch.codesNote) && /1-9/.test(branch.verify));
+    check('Hanex tower: left and right vault codes plus the split code; both offices and their keys', tower && tower.codes.length === 3
+        && /LEFT.*Design Center/.test(tower.codes[0].note) && /RIGHT.*Netshin/.test(tower.codes[1].note)
+        && ['Minsok', 'Hotel Lucera', 'floor 17'].every(w => tower.spots.some(p => (p.name + p.lines.join() + (p.floor || '')).includes(w))));
+    const keyBy = (id) => data.keys.find(k => k.id === id);
+    check('Key fixes: Netshin Security Office (floor 14, Hotel Lucera, right vault) and Design Center (The Grid, rare, Minsok, left vault)',
+        /floor 14/.test(keyBy('netshin-security-office').directions) && /Hotel Lucera/.test(keyBy('netshin-security-office').source) && /RIGHT/.test(keyBy('netshin-security-office').opens)
+        && keyBy('design-center-directors-office').area === 'The Grid' && keyBy('design-center-directors-office').rarity === 'rare'
+        && /Minsok/.test(keyBy('design-center-directors-office').source) && /LEFT/.test(keyBy('design-center-directors-office').opens));
+    check('Every place has a name and at least one line', refs.every(r => (r.spots || []).every(p => p.name && (p.lines || []).length)));
+
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await open(ref({ refId: 'hajin-hanex-branch-vaults' }));
+    check('The branch page opens', (await h2()) === 'Hanex Bank branch vaults');
+    check('HOW TO OPEN IT: the 5 steps, numbered', await page.locator('ol.ref-steps li').count() === 5
+        && await page.locator('.key-section', { has: page.locator('ol.ref-steps') }).locator('.camo-section').textContent() === 'HOW TO OPEN IT');
+    const spots = page.locator('.ref-spot');
+    check('THE BRANCHES: 5 places, each with its grid chips', await spots.count() === 5
+        && (await spots.first().locator('.key-name').textContent()) === 'Cheongun Village' && (await spots.first().locator('.key-grid').textContent()) === 'F4');
+    check('…the unsettled ones carry a ⚠ line', await page.locator('.ref-spot-verify').count() === branch.spots.filter(p => p.verify).length);
+    check('The CODES chip shows ###? (guess the last digit)', (await page.locator('.ref-code-value').first().textContent()) === '###?');
+    await page.screenshot({ path: path.join(outDir, 'reference-hanex-branches.png'), fullPage: false });
+    await page.locator('.key-section', { has: spots.first() }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(outDir, 'reference-hanex-branches-places.png'), fullPage: false });
+
+    await open(ref({ refId: null, refSearch: '' }));
+    await page.locator('.ref-search').fill('cheongun battery');
+    check('Search finds words in the steps and places ("cheongun battery")', await cards().count() === 1 && await page.locator('.ref-card[data-ref="hajin-hanex-branch-vaults"]').count() === 1);
+    await page.locator('.ref-search').fill('minsok');
+    check('…and in a place\'s lines ("minsok": the tower page)', await cards().count() === 1 && await page.locator('.ref-card[data-ref="hajin-hanex-tower-vaults"]').count() === 1);
+    await page.locator('.ref-search').fill('');
+    await page.screenshot({ path: path.join(outDir, 'reference-list-4.png'), fullPage: false });
+
+    await open(ref({ refId: 'x01-cargo-bay-keypad' }));
+    check('Cargo Bay page: WHERE THE CODE CAN BE with 3 places', await page.locator('.ref-spot').count() === 3
+        && await page.locator('.key-section', { has: page.locator('.ref-spots') }).locator('.camo-section').textContent() === 'WHERE THE CODE CAN BE');
+    await page.screenshot({ path: path.join(outDir, 'reference-cargo-bay.png'), fullPage: true });
+
+    await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'keys', keyId: 'design-center-directors-office' } });
+    const towerLink = page.locator('.ref-link', { hasText: 'Hanex Bank tower vaults' });
+    check('The Design Center key page links to the tower vaults page', await towerLink.count() === 1);
+    await towerLink.click();
+    check('…which opens it, with 6 places', (await h2()) === 'Hanex Bank tower vaults' && await page.locator('.ref-spot').count() === 6);
+    await page.screenshot({ path: path.join(outDir, 'reference-hanex-tower.png'), fullPage: true });
+
+    // ---------------------------------------------------------------
+    console.log('\n9. Phone');
     await page.setViewportSize({ width: 390, height: 844 });
     await open(ref({ refId: 'x01-room-202-codes' }));
     check('Phone: no sideways page scroll on a page', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
