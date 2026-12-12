@@ -21,14 +21,31 @@ Show their findings to the owner. Flag anything single-sourced or unconfirmed in
 4. Report, then **wait for the owner's go-ahead**.
 5. On go-ahead, run the usual cycle: move the Unreleased entries under today's date, commit, `git push -u origin <branch>`, `git checkout main`, `git pull`, `git merge <branch>`, `git push`, delete the branch locally and on GitHub, and confirm `main` matches `origin/main`.
 
-## Picking up where we left off
+## Starting a session (every logon)
 
 The owner wants the context restored every time they reopen this folder. At the start of each session:
-1. Read the `mw4-tracker-current-state` memory note (the session handoff).
-2. Check `git status` and `git branch`.
-3. Briefly tell the owner where things stand: what's in progress, what's waiting on them, and any pending findings.
+1. Read the memory notes: `mw4-tracker-current-state` (the session handoff), `mw4-todo-list` (feature to-dos, including the map plan) and `mw4-pending-data-fixes` (data that should change, and things to check in game).
+2. Check `git status`, `git branch` and `git stash list`.
+3. Tell the owner where things stand: what's in progress, what's waiting on them, and any pending findings.
+4. **List everything in the notes that hasn't been covered yet**, so nothing is forgotten:
+   - the to-do items;
+   - the data that should change;
+   - the in-game checks waiting on the owner;
+   - unanswered questions.
 
-Keep that note updated as work moves on: a new branch started, a change waiting for approval, something merged, new scout or research findings, open questions. Finished work is recorded in the README changelog and git history, so the note only needs the current state.
+   Keep it short and grouped, and say which item is next.
+
+Keep the notes updated as work moves on: a new branch started, a change waiting for approval, something merged, new scout or research findings, open questions. Finished work is recorded in the README changelog and git history, so the notes only need the current state and what's left to do.
+
+## Ending a session (every logoff)
+
+When the owner says they're logging off or done for now (e.g. "logging off", "that's it for today", "bye"):
+1. **Make sure everything is noted down for next time.** Update the memory notes with the current state, new findings, requests, to-dos and open questions from this session, so the next session's list is complete.
+2. **Check git** (`git status`, `git branch`, `git stash list`) for anything not committed or not merged:
+   - **Work that's finished and tested** but not committed or merged: say what it is and **ask whether to commit it** (the usual go-ahead cycle in step 5 of the routine).
+   - **Work that isn't finished:** **ask whether to save the branch**: commit it as work in progress and push the branch, without merging. Note in the handoff what's left to do on it.
+   - Never commit, push or merge without the owner's answer.
+3. End with a short summary: what got done, what's saved for next time, and what's waiting on the owner.
 
 ## Notes
 

@@ -181,6 +181,10 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-12
 
+- **CLAUDE.md: session routine.**
+  - At every logon Claude lists everything in its notes that hasn't been covered: to-dos, data to change, in-game checks and open questions.
+  - At every logoff it makes sure everything is noted for next time. It also checks git and asks whether to commit finished work or save the branch of unfinished work (nothing is committed without your answer).
+
 - **New DMZ > REFERENCE section** (7th in the DMZ sidebar): pictures and confirmed notes for things inside DMZ. It has a searchable list with an ALL / HAJIN / X01 filter, and each page shows its codes in large type, confirmed notes, pictures you can open full size, related keys, sources and a ⚠ line for anything disputed.
 - **First page: X01 Room 202 door codes**, built on your screenshot (gamerant's list).
   - The codes 1602, 4927, 392? and 856?, with which ones have opened the door (1602, 3922, 3925, 8568, 8569).
