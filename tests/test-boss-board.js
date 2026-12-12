@@ -53,6 +53,17 @@ const check = (label, ok, detail = '') => {
     check('Hajin: 10 Lieutenants + 3 Commanders; X01: 3 Lieutenants + 2 Commanders', JSON.stringify(byGroup) === JSON.stringify(ROSTER), JSON.stringify(byGroup));
     check('Unique ids; every boss has a location and drops', new Set(d.bosses.map(b => b.id)).size === 18 && d.bosses.every(b => b.location && (b.drops || []).length));
     check('Commanders have no dog tag; Lieutenants do', d.bosses.every(b => (b.rank === 'commander') === (b.dogTag === null)));
+    // Season 1 Reloaded (12 Dec 2026): Threat Briefings
+    const boss = (id) => d.bosses.find(b => b.id === id);
+    const ds = boss('deathstalker'), cap = boss('captain');
+    check('Deathstalker: no more "one missile" SAM note; flares + RPG-8 instead', !ds.findNotes.join(' ').includes('one missile')
+        && /flares/.test(ds.findNotes[0]) && /RPG-8/.test(ds.findNotes[0]));
+    check('Deathstalker: Threat Briefing (3-15 Dec) with all 5 core rewards, Agentic Targeting Core drop', ds.findNotes.some(n => n.includes('3-15 Dec')
+        && ['1 = 2x Fulton Drop Marker', '3 = 2x Medkit', '5 = 3-Plate Ballistic Gel Vest', '7 = 2x Medium Secure Backpack', '10 = Advanced SERE Kit'].every(r => n.includes(r)))
+        && ds.drops.some(x => x.name === 'Agentic Targeting Core' && x.rarity === 'ultra'));
+    check('Deathstalker location: around G6 / H6 (no I7)', ds.location.includes('G6 / H6') && !ds.location.includes('I7'));
+    check('The Captain: briefing no longer says "until 2 Dec"; lists all 5 helmet rewards', !cap.findNotes.join(' ').includes('until 2 Dec')
+        && cap.findNotes.some(n => n.includes('last ran 24 Nov - 2 Dec') && n.includes('7 = Argonaut Armor') && n.includes('1 = 2x Large Backpack')));
 
     // ---------------------------------------------------------------
     console.log('\n2. The board');

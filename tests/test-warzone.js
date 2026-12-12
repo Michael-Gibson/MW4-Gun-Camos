@@ -31,7 +31,7 @@ const SPECIAL = {
     'PPSH-41': ['Get 2 kills within 10 seconds 5 times', 'Get 10 longshot kills against players', 'Get 45 player kills while ADS'],
     'VEL 46': ['Get 25 player kills while ADS', 'Get 10 player kills while prone', 'Get 10 headshots against players'],
     'REZI 12': ['Get 10 point blank kills against players', 'Get 5 longshot kills against players', 'Get 20 player kills while jumping'],
-    'JAK 12': null,
+    'JAK 12': ['Get 15 player kills while jumping', 'Get 15 kills while not moving against players', 'Get 20 player kills while sliding (one site says jumping)'],
     'WARLORD': ['Get 10 player kills while moving', 'Get 2 kills within 10 seconds 5 times', 'Get 25 player kills while prone'],
     'FINN LMG': ['Get 10 point blank kills against players', 'Get 2 kills without reloading 5 times against players', 'Get 15 longshot kills against players'],
     'TYPE 73': ['Get 10 mounted kills against players', 'Get 2 kills within 10 seconds 5 times', 'Get 20 headshot kills against players'],
@@ -51,7 +51,7 @@ const SPECIAL = {
     'JOKR': ['Get 2 kills within 10 seconds 3 times', 'Get 5 longshot kills against players', 'Destroy 15 killstreaks or vehicles'],
     'PM-40 ANVIL': ['Get 10 direct shot kills against players', 'Get 2 kills without reloading 3 times against players', 'Get 20 player kills while moving'],
     'FSS CARBON EDGE 1095': ['Get 15 player kills while jumping', 'Get 15 player kills using the heavy melee finisher', 'Get 2 kills within 5 seconds 15 times against players'],
-    'ZLR TALONHAWK': null
+    'ZLR TALONHAWK': ['Get 15 player kills while jumping', 'Get 15 player kills using the heavy melee finisher', 'Get 2 kills within 5 seconds 15 times against players']
 };
 const CLASS = { // [platinum, harmonic]; Gold is the same for every class
     'ASSAULT RIFLES': ['Get 25 headshots against players', 'Get 2 player kills within 10 seconds 15 times'],
@@ -129,7 +129,7 @@ const check = (label, ok, detail = '') => {
     }
     check('All 37 guns × 15 camos show the right Warzone text', !wrong.length, wrong.slice(0, 4).join('\n      '));
     const released = Object.values(types).flat().filter(g => SPECIAL[g]).length;
-    check(`${released} released guns have all 3 Special Warzone challenges; JAK 12 and Talonhawk blank`, released === 35);
+    check(`${released} guns have all 3 Special Warzone challenges (incl. JAK 12 and ZLR Talonhawk)`, released === 37);
 
     // ---------------------------------------------------------------
     console.log('\n3. Spot checks and placeholders');

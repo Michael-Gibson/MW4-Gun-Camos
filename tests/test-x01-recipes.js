@@ -65,7 +65,26 @@ const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringi
     console.log('\n1. Data file');
     const d = await page.evaluate(() => window.MW4_TRACKER_DATA.dmzSettings);
     const catalogItem = (cat, name) => (d.recipeCatalog[cat] || []).find(i => i.name === name);
-    check('New "X01 PRINTER" category, last in the list', d.recipeCategories[d.recipeCategories.length - 1] === 'X01 PRINTER');
+    check('Printer tabs end X01 PRINTER, INGREDIENTS, SPECIAL', d.recipeCategories.slice(-3).join() === 'X01 PRINTER,INGREDIENTS,SPECIAL', d.recipeCategories.join());
+    // Ingredients tab (audit 12 Dec 2026): 6 Uncommon (20 + 20 base) and 8 Epic (100 base + 3 of a Rare)
+    const ING = {
+        'Biomaterials': ['uncommon', { Synthetics: 20, Chemicals: 20 }], 'Control Unit': ['uncommon', { Electronics: 20, Metals: 20 }],
+        'Detonators': ['uncommon', { Electronics: 20, Chemicals: 20 }], 'Electronic Sensors': ['uncommon', { Synthetics: 20, Electronics: 20 }],
+        'Reactive Metals': ['uncommon', { Chemicals: 20, Metals: 20 }], 'Rigid Synthetics': ['uncommon', { Synthetics: 20, Metals: 20 }],
+        'Alloyed Plating': ['epic', { Metals: 100, 'Structural Alloy': 3 }], 'Ballistic Fabric': ['epic', { Synthetics: 100, 'High-Tenacity Fibers': 3 }],
+        'Comms Module': ['epic', { Electronics: 100, CPU: 3 }], 'Nylon Laminate': ['epic', { Synthetics: 100, 'Nylon Cloth': 3 }],
+        'Power Regulator': ['epic', { Electronics: 100, 'Printed Circuit Board': 3 }], 'Stabilized Reagents': ['epic', { Chemicals: 100, 'Binding Catalyst': 3 }],
+        'Turned Components': ['epic', { Metals: 100, 'Stock Rod': 3 }], 'Volatile Explosives': ['epic', { Chemicals: 100, 'Nitro Compounds': 3 }]
+    };
+    const ingWrong = Object.entries(ING).filter(([n, [rar, rec]]) => !catalogItem('INGREDIENTS', n) || catalogItem('INGREDIENTS', n).rarity !== rar || !same(d.craftingRecipes[n] || {}, rec)).map(([n]) => n);
+    check('INGREDIENTS tab: all 14 recipes, right rarity and cost', d.recipeCatalog['INGREDIENTS'].length === 14 && !ingWrong.length, ingWrong.join(', '));
+    // Special tab (Season 1 Reloaded): Seasonal Contraband only, all Legendary
+    const SPECIAL = { 'Self-Revive Kit (Special)': 2, 'Revive Pistol (Special)': 3, 'Large Backpack (Special)': 5, '3-Plate Armor Vest (Special)': 5, 'Advanced UAV (Special)': 5, 'Parachute (Special)': 8 };
+    const spWrong = Object.entries(SPECIAL).filter(([n, c]) => !catalogItem('SPECIAL', n) || catalogItem('SPECIAL', n).rarity !== 'legendary'
+        || !same(d.craftingRecipes[n] || {}, { 'Seasonal Contraband': c }) || !/check the printer/.test(catalogItem('SPECIAL', n).note)).map(([n]) => n);
+    check('SPECIAL tab: 6 Seasonal Contraband recipes, Legendary, flagged "check the printer"', d.recipeCatalog['SPECIAL'].length === 6 && !spWrong.length, spWrong.join(', '));
+    check('The regular Self-Revive Kit recipe is unchanged', same(d.craftingRecipes['Self-Revive Kit'], { Biomaterials: 5, 'Binding Catalyst': 3, 'Stabilized Reagents': 1 }));
+    check('Seasonal Contraband is a Rare material', (d.materialCatalog.SEASONAL || []).some(m => m.name === 'Seasonal Contraband' && m.rarity === 'rare'));
     const x01Wrong = Object.entries(X01).filter(([n, [rar, rec]]) => !catalogItem('X01 PRINTER', n) || catalogItem('X01 PRINTER', n).rarity !== rar || !same(d.craftingRecipes[n] || {}, rec)).map(([n]) => n);
     check('All 9 X01 printer recipes: right rarity and cost', d.recipeCatalog['X01 PRINTER'].length === 9 && !x01Wrong.length, x01Wrong.join(', '));
     const fobWrong = Object.entries(FOB).filter(([n, [cat, rar, rec]]) => !catalogItem(cat, n) || catalogItem(cat, n).rarity !== rar || !same(d.craftingRecipes[n] || {}, rec)).map(([n]) => n);
@@ -84,7 +103,7 @@ const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringi
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'blueprints' } }); // fresh: everything seeded
     const fresh = await saved();
     // An older save: every recipe seeded before this update, a couple ticked, one deleted
-    const oldIds = fresh.seededRecipes.filter(id => !/X01 PRINTER::|CONSUMABLE BOX|MEDICAL BOX|HAZMAT BOX|SURVIVOR BOX|UTILITY BOX|STAFF EMERGENCY/.test(id));
+    const oldIds = fresh.seededRecipes.filter(id => !/X01 PRINTER::|INGREDIENTS::|SPECIAL::|CONSUMABLE BOX|MEDICAL BOX|HAZMAT BOX|SURVIVOR BOX|UTILITY BOX|STAFF EMERGENCY/.test(id));
     const oldGear = fresh.gear.filter(g => oldIds.includes(`${g.category}::${g.name}`.toUpperCase()) && g.name !== 'DDOS')
         .map(g => (g.name === 'PAIN KILLERS' ? { ...g, obtained: true } : g));
     await open({ gear: oldGear, seededRecipes: oldIds, catalogVersion: 2, ui: { mode: 'loadout', view: 'detail', dmzView: 'blueprints' } });
@@ -92,7 +111,10 @@ const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringi
     const has = (cat, name) => sv.gear.some(g => g.category === cat && g.name.toUpperCase() === name.toUpperCase());
     check('All 9 X01 printer recipes were added', Object.keys(X01).every(n => has('X01 PRINTER', n)));
     check('All 6 new FOB recipes were added', Object.entries(FOB).every(([n, [cat]]) => has(cat, n)));
-    check('New ones start as NEED (not obtained)', sv.gear.filter(g => g.category === 'X01 PRINTER').every(g => !g.obtained));
+    check('INGREDIENTS (14) and SPECIAL (6) recipes were added to an older save', sv.gear.filter(g => g.category === 'INGREDIENTS').length === 14
+        && sv.gear.filter(g => g.category === 'SPECIAL').length === 6);
+    check('New ones start as NEED (not obtained)', sv.gear.filter(g => ['X01 PRINTER', 'INGREDIENTS', 'SPECIAL'].includes(g.category)).every(g => !g.obtained));
+    check('The regular Self-Revive Kit is still one entry in CONSUMABLES', sv.gear.filter(g => g.category === 'CONSUMABLES' && g.name === 'SELF-REVIVE KIT').length === 1);
     check('Your ticks are kept (Pain Killers obtained)', sv.gear.find(g => g.name === 'PAIN KILLERS').obtained === true);
     check('A recipe you deleted stays deleted (DDOS)', !sv.gear.some(g => g.name === 'DDOS'));
 
@@ -119,6 +141,14 @@ const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringi
     check('Ticking works (X01 PRINTER 1/9)', (await x01Heading.locator('.recipe-count').textContent()) === '1/9');
     await x01Heading.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(outDir, 'x01-blueprints.png') });
+    const spHeading = page.locator('.recipe-heading', { hasText: /^SPECIAL/ });
+    const ingHeading = page.locator('.recipe-heading', { hasText: /^INGREDIENTS/ });
+    check('"INGREDIENTS" section with 0/14 and "SPECIAL" section with 0/6', (await ingHeading.locator('.recipe-count').textContent()) === '0/14'
+        && (await spHeading.locator('.recipe-count').textContent()) === '0/6');
+    const spNote = await spHeading.evaluate(h => [...h.nextElementSibling.querySelectorAll('.bp-card-note')].map(n => n.textContent));
+    check('Special cards say their Seasonal Contraband cost', spNote.length === 6 && spNote.every(n => /^Special tab: \d Seasonal Contraband/.test(n)), spNote.join(' | '));
+    await spHeading.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(outDir, 'special-blueprints.png') });
     await card('Consumable Box').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(outDir, 'x01-field-upgrades.png') });
 

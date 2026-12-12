@@ -29,7 +29,7 @@ const EXPECTED = {
     'PPSH-41': [11, 17, 23, 31, 38, 44, 51, 57],
     'VEL 46': [9, 15, 22, 28, 33, 40, 47, 54],
     'REZI 12': [11, 18, 26, 30, 38, 42, 47, 54],
-    'JAK 12': null,
+    'JAK 12': [10, 17, 24, 31, 38, 44, 51, 57],
     'WARLORD': [13, 19, 25, 30, 37, 43, 49, 55],
     'FINN LMG': [12, 18, 24, 31, 37, 42, 48, 53],
     'TYPE 73': [12, 19, 26, 34, 41, 48, 55, 61],
@@ -49,7 +49,7 @@ const EXPECTED = {
     'JOKR': [6, 11, 16, 21, 26, 31, 36, 41],
     'PM-40 ANVIL': [6, 11, 16, 21, 26, 31, 36, 41],
     'FSS CARBON EDGE 1095': [6, 11, 16, 21, 26, 31, 36, 41],
-    'ZLR TALONHAWK': null
+    'ZLR TALONHAWK': [6, 11, 16, 21, 26, 31, 36, 41]
 };
 const NOT_CONFIRMED = 'Unlock level not confirmed yet (level up this weapon)';
 
@@ -102,8 +102,7 @@ const check = (label, ok, detail = '') => {
     }
     check('All 37 guns × MP and DMZ views: 8 rows each, right level in order', !wrong.length, wrong.slice(0, 5).join('\n      '));
     const full = data.guns.filter(g => EXPECTED[g] && EXPECTED[g].every(Boolean)).length;
-    check(`${full} guns have every level filled in (incl. Cronen Osprey and CSG-35, from the game); JAK 12 and ZLR Talonhawk not yet`,
-        full === 35 && EXPECTED['JAK 12'] === null && EXPECTED['ZLR TALONHAWK'] === null);
+    check(`${full} guns have every level filled in (incl. the Season 1 Reloaded JAK 12 and ZLR Talonhawk)`, full === 37);
 
     // ---------------------------------------------------------------
     console.log('\n3. Spot checks');
@@ -117,7 +116,11 @@ const check = (label, ok, detail = '') => {
     check('X-58 NYX is no longer scrambled (9 … 47)', rows[0][1] === 'Reach weapon level 9' && rows[3][1] === 'Reach weapon level 25' && rows[7][1] === 'Reach weapon level 47');
     await open({ ui: { mode: 'track', view: 'detail', gun: 'JAK 12', trackMode: 'mp' } });
     rows = await militaryTexts();
-    check('JAK 12 says the level isn\'t confirmed yet', rows.every(r => r[1] === NOT_CONFIRMED));
+    check('JAK 12 (Season 1 Reloaded): 10, 17, 24, 31, 38, 44, 51, 57', [10, 17, 24, 31, 38, 44, 51, 57].every((lv, i) => rows[i][1] === `Reach weapon level ${lv}`));
+    await page.screenshot({ path: path.join(outDir, 'military-jak12.png') });
+    await open({ ui: { mode: 'track', view: 'detail', gun: 'ZLR TALONHAWK', trackMode: 'mp' } });
+    rows = await militaryTexts();
+    check('ZLR Talonhawk (Season 1 Reloaded): 6 … 41 in steps of 5', [6, 11, 16, 21, 26, 31, 36, 41].every((lv, i) => rows[i][1] === `Reach weapon level ${lv}`));
     await open({ ui: { mode: 'track', view: 'detail', gun: 'CSG-35', trackMode: 'mp' } });
     rows = await militaryTexts();
     check('CSG-35: all 8 from the game (11 … 39, Military 8 = 39 not the old 62)',

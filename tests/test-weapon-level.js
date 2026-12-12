@@ -219,8 +219,8 @@ const check = (label, ok, detail = '') => {
     check('DMZ view shows the same card and level', (await value()) === 'LV 40 · Not prestiged');
     await open(track('JAK 12'));
     await setLevel('NO', 30);
-    check('JAK 12 not prestiged: nothing ticked, hint says levels aren\'t published',
-        !(await ticked(mil(1))) && (await hint()).startsWith("Military unlock levels for this weapon aren't published yet"), await hint());
+    check('JAK 12 (Season 1 Reloaded) at level 30: Military 1-3 ticked (10/17/24), Military 4 (31) not',
+        await ticked(mil(1)) && await ticked(mil(3)) && !(await ticked(mil(4))));
     await setLevel('PRESTIGE 1', 2);
     check('JAK 12 prestiged: all 8 Military ticked anyway', (await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(n => ticked(mil(n))))).every(Boolean));
     await open({ levels: { 'M4': { stage: 0, level: 40 } }, ui: { mode: 'mastery' } });

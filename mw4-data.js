@@ -29,7 +29,8 @@ const gunTypes = [
 // In the in-game order (DMZ Gunsmith weapon list; checked 27 Nov 2026 from in-game
 // screenshots of the Assault Rifle and Launcher lists plus 6 guides that follow the
 // game's order). The order is fixed, not by unlock level, and Season 1 guns are added at
-// the end of their class. JAK 12 and ZLR TALONHAWK (unreleased) are placed last for now.
+// the end of their class. JAK 12 and ZLR TALONHAWK (Season 1 Reloaded event weapons, 2 Dec 2026)
+// are placed last for now (their in-game position isn't checked yet).
 // Progress is saved by these names: to rename a gun, add it to weaponRenames below.
 const weaponsByType = {
     "ASSAULT RIFLES": ["HAN 86", "M4", "HYEON BURST", "KASTOV 762", "PATRIOT XMR", "ODEN", "AXION", "CRONEN SQUALL", "CRONEN OSPREY"],
@@ -136,7 +137,7 @@ const militaryLevels = {
     "VEL 46":               [9, 15, 22, 28, 33, 40, 47, 54],
     // SHOTGUNS
     "REZI 12":              [11, 18, 26, 30, 38, 42, 47, 54],
-    "JAK 12":               [0, 0, 0, 0, 0, 0, 0, 0],           // unreleased event weapon
+    "JAK 12":               [10, 17, 24, 31, 38, 44, 51, 57],   // Season 1 Reloaded; max level 60. 6 sites agree (12 Dec 2026)
     "WARLORD":              [13, 19, 25, 30, 37, 43, 49, 55],
     // LMGS
     "FINN LMG":             [12, 18, 24, 31, 37, 42, 48, 53],
@@ -162,7 +163,7 @@ const militaryLevels = {
     "PM-40 ANVIL":          [6, 11, 16, 21, 26, 31, 36, 41],
     // MELEE
     "FSS CARBON EDGE 1095": [6, 11, 16, 21, 26, 31, 36, 41],
-    "ZLR TALONHAWK":        [0, 0, 0, 0, 0, 0, 0, 0]            // unreleased event weapon
+    "ZLR TALONHAWK":        [6, 11, 16, 21, 26, 31, 36, 41]     // Season 1 Reloaded; max level 46. 4 sites incl. codcentral in-game text (12 Dec 2026)
 };
 
 const buildMilitary = (gun) => Array.from({ length: 8 }, (_, i) => {
@@ -194,7 +195,9 @@ const buildMilitary = (gun) => Array.from({ length: 8 }, (_, i) => {
 //   Sheet only, not cross-checked (verify in game if you can): ODEN,
 //   MOJAVE .357, the launchers, FSS CARBON EDGE 1095, and sp2/sp3 of
 //   WZ.55 STRIGA, ISO NIGHTSHADE, KRAIT P68, MAR-9 sp3, FINN LMG sp3, .50 GS sp3.
-//   JAK 12 and ZLR TALONHAWK: unreleased, so not published yet.
+//   ZLR TALONHAWK: codcentral's in-game text only ("Reach Weapon Level 16 / 31 / 46", 6 Dec 2026).
+//   JAK 12: not published. codcentral's in-game text says "Earn 20 / 40 / 60 more weapon unlocks",
+//   but level = N + 1 would make the last one 61 on a gun that caps at 60, so check it in game.
 const specialLevels = {
     // ASSAULT RIFLES
     "HAN 86":               [25, 46, 72],   // official
@@ -215,7 +218,7 @@ const specialLevels = {
     "VEL 46":               [20, 40, 60],
     // SHOTGUNS
     "REZI 12":              [22, 42, 60],
-    "JAK 12":               [0, 0, 0],      // unreleased event weapon
+    "JAK 12":               [0, 0, 0],      // not published yet (see above): check in game
     "WARLORD":              [21, 41, 60],
     // LMGS
     "FINN LMG":             [18, 39, 60],
@@ -241,7 +244,7 @@ const specialLevels = {
     "PM-40 ANVIL":          [16, 31, 46],
     // MELEE
     "FSS CARBON EDGE 1095": [16, 31, 46],
-    "ZLR TALONHAWK":        [0, 0, 0]       // unreleased event weapon
+    "ZLR TALONHAWK":        [16, 31, 46]    // codcentral in-game text only (same ladder as the FSS)
 };
 
 // Three weapon-specific camos per gun, in in-game order.
@@ -331,6 +334,15 @@ const specialCamos = {
         ["STRUCK OIL", ch("20 point blank kills", "75 point blank kills")],
         ["BRUSHSTROKE", ch("10 longshot kills", "50 longshot kills")],
         ["WHITE PINE", ch("40 kills while jumping", "100 kills while jumping")]
+    ],
+    // Season 1 Reloaded event weapon (War on Christmas Event Pass, 2 Dec 2026). Sources (12 Dec 2026):
+    // codmunity, codcentral (in-game DMZ text), gamerant, gamelevate, timesaver, warzoneloadout.
+    // LOWTAC is disputed: MP 40 on 6 sites, 50 in the official guide written before release;
+    // DMZ "jumping" per codcentral's in-game capture + codmunity, "sliding" per 3 other sites.
+    "JAK 12": [
+        ["LANDFALL", ch("20 kills while jumping", "75 kills while jumping")],
+        ["HIGH WOODS", ch("30 kills while not moving", "150 kills while not moving")],
+        ["LOWTAC", ch("40 kills while sliding (the official guide said 50 before release)", "100 kills while jumping (3 sites say sliding)")]
     ],
     "WARLORD": [
         ["REDSHIFT", ch("20 kills while moving", "75 kills while moving")],
@@ -434,6 +446,14 @@ const specialCamos = {
         ["RASTER LITE", ch("25 kills while jumping", "100 kills while jumping")],
         ["STOCKPILE", ch("25 kills with a heavy melee finisher", "75 kills with a heavy melee finisher")],
         ["DEATHBED", ch("2 kills within 5 seconds 25 times", "2 kills within 5 seconds 50 times")]
+    ],
+    // Season 1 Reloaded event weapon (War on Christmas Event Pass, 2 Dec 2026). Sources (12 Dec 2026):
+    // codmunity, codcentral (in-game DMZ text), gamerant, warzoneloadout. PEAT MP: 25 on 3 sites,
+    // 30 in the official guide written before release.
+    "ZLR TALONHAWK": [
+        ["CHEMICAL REMIX", ch("25 kills while jumping", "100 kills while jumping")],
+        ["PEAT", ch("25 kills with a heavy melee finisher (the official guide said 30 before release)", "75 kills with a heavy melee finisher")],
+        ["REEF WASH", ch("2 kills within 5 seconds 25 times", "2 kills within 5 seconds 50 times")]
     ]
 };
 
@@ -465,6 +485,8 @@ const specialWarzone = {
     "VEL 46": ["25 player kills while ADS", "10 player kills while prone", "10 headshots against players"],
     // SHOTGUNS
     "REZI 12": ["10 point blank kills against players", "5 longshot kills against players", "20 player kills while jumping"],
+    // JAK 12 LOWTAC: 3 sites say sliding, codmunity says jumping (some players report "jumping" in game)
+    "JAK 12": ["15 player kills while jumping", "15 kills while not moving against players", "20 player kills while sliding (one site says jumping)"],
     "WARLORD": ["10 player kills while moving", "2 kills within 10 seconds 5 times", "25 player kills while prone"],
     // LMGS
     // FINN LMG Green Tiger: codmunity + bosslobbies say "without reloading"; gamerant says "2 kills within 10 seconds 5 times" (verify)
@@ -490,7 +512,8 @@ const specialWarzone = {
     "JOKR": ["2 kills within 10 seconds 3 times", "5 longshot kills against players", "DESTROY:15 killstreaks or vehicles"],
     "PM-40 ANVIL": ["10 direct shot kills against players", "2 kills without reloading 3 times against players", "20 player kills while moving"],
     // MELEE
-    "FSS CARBON EDGE 1095": ["15 player kills while jumping", "15 player kills using the heavy melee finisher", "2 kills within 5 seconds 15 times against players"]
+    "FSS CARBON EDGE 1095": ["15 player kills while jumping", "15 player kills using the heavy melee finisher", "2 kills within 5 seconds 15 times against players"],
+    "ZLR TALONHAWK": ["15 player kills while jumping", "15 player kills using the heavy melee finisher", "2 kills within 5 seconds 15 times against players"] // codmunity + gamerant
 };
 // "DESTROY:..." = a Destroy challenge (shown as "Destroy ..." instead of "Get ...")
 const wzText = (t) => (t.startsWith("DESTROY:") ? `Destroy ${t.slice(8)}` : `Get ${t}`);
@@ -741,7 +764,9 @@ const dmzSettings = {
         "FIELD UPGRADES",
         "FIRE SUPPORT",
         "GEAR",
-        "X01 PRINTER" // recipes only the 3D Printer inside X01 can make (Season 1, Nov 2026)
+        "X01 PRINTER", // recipes only the 3D Printer inside X01 can make (Season 1, Nov 2026)
+        "INGREDIENTS", // print ingredients: needs the Uncommon / Epic Ingredient Printing upgrades
+        "SPECIAL" // Season 1 Reloaded (Dec 2026): paid with Seasonal Contraband only
     ],
 
     // Starter recipes from your 3D Printer screenshots (Nov 2026). Each is added to the
@@ -877,6 +902,37 @@ const dmzSettings = {
             { name: "Military Composites", rarity: "legendary", note: "X01 printer only. Prints this Legendary ingredient" },
             { name: "Nano-Structured Alloy", rarity: "legendary", note: "X01 printer only. Prints this Legendary ingredient" },
             { name: "Prototype RF Module", rarity: "legendary", note: "X01 printer only. Prints this Legendary ingredient" }
+        ],
+        // The printer's Ingredients tab. Sources (audit 12 Dec 2026): dmzmap, dmztracker.com,
+        // metaradar.gg, gamingpromax, gamerant, dmzcodex (+ codcentral for some); all agree except
+        // Detonators (dmzcodex: Electronics + Metals).
+        "INGREDIENTS": [
+            { name: "Biomaterials", rarity: "uncommon", note: "Needs the Uncommon Ingredient Printing upgrade" },
+            { name: "Control Unit", rarity: "uncommon", note: "Needs the Uncommon Ingredient Printing upgrade" },
+            { name: "Detonators", rarity: "uncommon", note: "Needs the Uncommon Ingredient Printing upgrade" },
+            { name: "Electronic Sensors", rarity: "uncommon", note: "Needs the Uncommon Ingredient Printing upgrade" },
+            { name: "Reactive Metals", rarity: "uncommon", note: "Needs the Uncommon Ingredient Printing upgrade" },
+            { name: "Rigid Synthetics", rarity: "uncommon", note: "Needs the Uncommon Ingredient Printing upgrade" },
+            { name: "Alloyed Plating", rarity: "epic", note: "Needs the Epic Ingredient Printing upgrade" },
+            { name: "Ballistic Fabric", rarity: "epic", note: "Needs the Epic Ingredient Printing upgrade" },
+            { name: "Comms Module", rarity: "epic", note: "Needs the Epic Ingredient Printing upgrade" },
+            { name: "Nylon Laminate", rarity: "epic", note: "Needs the Epic Ingredient Printing upgrade" },
+            { name: "Power Regulator", rarity: "epic", note: "Needs the Epic Ingredient Printing upgrade" },
+            { name: "Stabilized Reagents", rarity: "epic", note: "Needs the Epic Ingredient Printing upgrade" },
+            { name: "Turned Components", rarity: "epic", note: "Needs the Epic Ingredient Printing upgrade" },
+            { name: "Volatile Explosives", rarity: "epic", note: "Needs the Epic Ingredient Printing upgrade" }
+        ],
+        // Season 1 Reloaded: the printer's Special tab, paid only with Seasonal Contraband (a Rare
+        // valuable found in DMZ from 11 Dec 2026). Sources: codcentral (4 Dec, screenshots) and
+        // dmzcodex (11 Dec), which says to check the amounts on your printer. dmzmap and
+        // dmztracker don't list the tab yet. "(Special)" keeps them apart from the regular recipes.
+        "SPECIAL": [
+            { name: "Self-Revive Kit (Special)", rarity: "legendary", note: "Special tab: 2 Seasonal Contraband (2 sites, check the printer)" },
+            { name: "Revive Pistol (Special)", rarity: "legendary", note: "Special tab: 3 Seasonal Contraband (2 sites, check the printer)" },
+            { name: "Large Backpack (Special)", rarity: "legendary", note: "Special tab: 5 Seasonal Contraband (2 sites, check the printer)" },
+            { name: "3-Plate Armor Vest (Special)", rarity: "legendary", note: "Special tab: 5 Seasonal Contraband (2 sites, check the printer)" },
+            { name: "Advanced UAV (Special)", rarity: "legendary", note: "Special tab: 5 Seasonal Contraband (2 sites, check the printer)" },
+            { name: "Parachute (Special)", rarity: "legendary", note: "Special tab: 8 Seasonal Contraband (2 sites, check the printer)" }
         ]
     },
 
@@ -1352,14 +1408,17 @@ const dmzSettings = {
         },
         {
             id: "deathstalker", name: "DEATHSTALKER", rank: "commander", group: "hajin-commanders",
-            location: "In the air over The Grid, NuriGO Mall, DBN HQ and Songdo Wharf (around H6 / I7)",
+            // 12 Dec 2026: dmzcodex gives G6 (DBN HQ) and H6 (NuriGO Mall); no site gives I7 any more.
+            location: "In the air over the east of the map: The Grid / DBN HQ, NuriGO Mall, Songdo Wharf (around G6 / H6). Also seen over Cheongun, The Citadel, Imjin Farmland and Deadtown",
             findNotes: [
-                "A helicopter-sized drone with two MG turrets. Take a SAM site (one missile) or use launchers.",
-                "Comes back about 8 minutes after it's destroyed (one site). Its loot can be pinged since 16 Nov."
+                "A helicopter-sized drone with two MG turrets. It drops flares against homing missiles (SAM sites, SAM Airburst Turret, JOKR), so a captured SAM site may need several. Launchers work: one site says a single RPG-8 hit, about 10 JOKR shots.",
+                "Comes back about 7-8 minutes after it's destroyed (2 sites). Its loot can be pinged since 16 Nov.",
+                "Threat Briefing: Deathstalker (3-15 Dec 2026): every wreck has at least one Agentic Targeting Core in a Helicopter Piece container; the whole squad gets credit. Exfil cores for: 1 = 2x Fulton Drop Marker, 3 = 2x Medkit, 5 = 3-Plate Ballistic Gel Vest (some sites say 2), 7 = 2x Medium Secure Backpack, 10 = Advanced SERE Kit."
             ],
             dogTag: null,
             drops: [
                 { name: "Prototype RF Module", type: "signature", rarity: "legendary", note: "in one of the \"helicopter piece\" wreck containers (not every wreck)" },
+                { name: "Agentic Targeting Core", type: "signature", rarity: "ultra", note: "during the Threat Briefing only (3-15 Dec 2026); at least one per wreck" },
                 { name: "Experimental Compounds", type: "possible", rarity: "legendary" }
             ]
         },
@@ -1435,13 +1494,13 @@ const dmzSettings = {
             findNotes: [
                 "Minigun juggernaut with about six elite guards. You can hear his loud music from a distance.",
                 "A stuck Drill Charge stuns him (about 6 needed), or about 8 Thermites; Shock Stick hits make his armor glitch.",
-                "Threat Briefing (until 2 Dec): he drops Prototype Helmets; 7 extracted = Argonaut Armor."
+                "Threat Briefing: The Captain (last ran 24 Nov - 2 Dec 2026; it comes back and keeps your progress, no date yet): Prototype Helmets drop from him and in X01 loot. Exfil helmets for: 1 = 2x Large Backpack, 3 = 2x Self-Revive Kit, 5 = 2x Tempered Armor Vest, 7 = Argonaut Armor, 10 = Advanced SERE Kit."
             ],
             dogTag: null,
             drops: [
                 { name: "Deep Vault 301 (keycard)", type: "signature", rarity: "legendary", note: "8 of 8 kills; not used up. Opens Blix's Deep Vault" },
                 { name: "Specter Fabric Sample", type: "signature", rarity: "legendary", note: "2 of 8 kills" },
-                { name: "Prototype Helmet", type: "signature", note: "during the Threat Briefing only" },
+                { name: "Prototype Helmet", type: "signature", note: "during his Threat Briefing only (not live now)" },
                 { name: "2-Plate Ballistic Gel Vest", type: "possible", rarity: "epic", note: "4 of 8" },
                 { name: "Medium Backpack", type: "possible", rarity: "rare", note: "2 of 8" },
                 { name: "Reactive Metals, Detonators, Weak Night Vision Goggles", type: "possible" }
@@ -1503,20 +1562,21 @@ const dmzSettings = {
         ],
         "Stash Item Upgrade": [
             { cash: 10000, items: { "Rigid Synthetics": 10, "Electronic Sensors": 10 }, gives: "+18 item slots" },
-            { cash: 50000, items: { "Detonators": 20, "Nylon Cloth": 10, "Power Regulator": 5 }, gives: "More item slots", verify: "Slot count not confirmed" },
+            { cash: 50000, items: { "Detonators": 20, "Nylon Cloth": 10, "Power Regulator": 5 }, gives: "+18 item slots" },
             { cash: 100000, items: { "Binding Catalyst": 20, "Stock Rod": 20, "Alloyed Plating": 10 }, gives: "+18 item slots" },
             { cash: 0, items: { "Gold Skull": 5, "Alloyed Plating": 30, "Turned Components": 30, "Experimental Compounds": 10 }, gives: "+18 item slots", verify: "No cash per one site; others don't list cash" }
         ],
         "Stash Weapon Upgrade": [
             { cash: 50000, items: { "Reactive Metals": 20, "Stock Rod": 10, "Comms Module": 5 }, gives: "+6 weapon slots" },
             { cash: 100000, items: { "Structural Alloy": 20, "High-Tenacity Fibers": 20, "Turned Components": 10 }, gives: "+6 weapon slots" },
-            { cash: 0, items: { "Gold Bar": 5, "Stabilized Reagents": 30, "Volatile Explosives": 30, "Nano-Structured Alloy": 10 }, gives: "+6 weapon slots", verify: "No cash per one site; others don't list cash" }
+            { cash: 0, items: { "Gold Bar": 5, "Stabilized Reagents": 30, "Volatile Explosives": 30, "Nano-Structured Alloy": 10 }, gives: "+6 weapon slots", verify: "No cash per 2 sites (dmztracker.gg, metaradar.gg); others don't list cash" }
         ],
         "MIA Recovery Discount": [
             { cash: 0, items: { "Regional Combat Notes": 5, "Control Unit": 10, "Rigid Synthetics": 10 }, gives: "Rescues 5% cheaper" },
-            { cash: 0, items: { "Nuclear Program Files": 5, "Degraded Execution Footage": 5, "Binding Catalyst": 10, "Nitro Compounds": 10 }, gives: "Rescues 5% cheaper", verify: "No cash per one site; others don't list cash" },
+            { cash: 0, items: { "Nuclear Program Files": 5, "Degraded Execution Footage": 5, "Binding Catalyst": 10, "Nitro Compounds": 10 }, gives: "Rescues 5% cheaper", verify: "No cash per 2 sites (dmztracker.gg, metaradar.gg); others don't list cash" },
             // Tier III: no cash confirmed in game (27 Nov 2026)
             { cash: 0, items: { "W.M.D. Manifest": 5, "Foreign Intelligence Targets": 5, "Power Regulator": 10, "Comms Module": 10 }, gives: "Rescues 5% cheaper" },
+            // Tier IV: only metaradar says no cash ("reported"); still unconfirmed (12 Dec 2026)
             { cash: null, items: { "Sanctioned Assassination List": 5, "Ballistic Fabric": 30, "Nylon Laminate": 30, "Prototype RF Module": 10 }, gives: "Rescues 5% cheaper" }
         ],
         "Gunsmith Upgrade": [
@@ -1524,7 +1584,7 @@ const dmzSettings = {
             { cash: 100000, items: { "Nitro Compounds": 20, "Comms Module": 10, "Military Composites": 10 }, gives: "Gunsmith 5% cheaper" }
         ],
         "Vendor Item Upgrade": [
-            { cash: 0, items: { "Electronic Sensors": 20, "CPU": 10, "Printed Circuit Board": 10, "Prototype RF Module": 2 }, gives: "More items for sale", verify: "No cash per one site; others don't list cash" },
+            { cash: 0, items: { "Electronic Sensors": 20, "CPU": 10, "Printed Circuit Board": 10, "Prototype RF Module": 2 }, gives: "More items for sale", verify: "No cash per 2 sites (dmztracker.gg, metaradar.gg); others don't list cash" },
             // Tier II: no cash confirmed in game (27 Nov 2026)
             { cash: 0, items: { "Control Unit": 20, "High-Tenacity Fibers": 10, "Nylon Cloth": 10, "Nano-Structured Alloy": 2 }, gives: "More items for sale" }
         ],
@@ -1536,12 +1596,12 @@ const dmzSettings = {
             { cash: 500000, items: { "Degraded Execution Footage": 10 }, gives: "Bank holds $5,000,000" },
             { cash: 500000, items: { "Nuclear Program Files": 10, "Encrypted Archive": 10 }, gives: "Bank holds $10,000,000" },
             { cash: 500000, items: { "W.M.D. Manifest": 10 }, gives: "Bank holds $25,000,000" },
-            { cash: 500000, items: { "Foreign Intelligence Targets": 10, "Cipher Code Ledger": 10 }, gives: "Bank holds $50,000,000", verify: "Community-reported (3 sites)" },
-            { cash: 500000, items: { "Sanctioned Assassination List": 10 }, gives: "Bank holds $100,000,000", verify: "Community-reported (3 sites)" },
-            { cash: 500000, items: { "Gold Bar": 10 }, gives: "Bank holds $250,000,000", verify: "Community-reported (2 sites)" },
-            { cash: 500000, items: { "Gold Skull": 10 }, gives: "Bank holds $500,000,000", verify: "Community-reported (2 sites)" },
-            { cash: null, items: { "Gold Bar": 20, "Gold Skull": 20, "Irradiated Container": 3, "Fulton Drop Marker": 3 }, gives: "Bank holds $1,000,000,000", verify: "Only one site lists this tier" },
-            { cash: null, items: { "Reactor DRC Locker": 1, "Shopping DRC Locker": 1, "Air Base DRC Weapons Locker": 1, "Door Breacher Charge": 5 }, gives: "Bank holds $2,000,000,000", verify: "Only one site lists this tier" }
+            { cash: 500000, items: { "Foreign Intelligence Targets": 10, "Cipher Code Ledger": 10 }, gives: "Bank holds $50,000,000", verify: "Community-reported (4 sites; one copies another)" },
+            { cash: 500000, items: { "Sanctioned Assassination List": 10 }, gives: "Bank holds $100,000,000", verify: "Community-reported (4 sites; one copies another)" },
+            { cash: 500000, items: { "Gold Bar": 10 }, gives: "Bank holds $250,000,000", verify: "Community-reported (4 sites; one copies another)" },
+            { cash: 500000, items: { "Gold Skull": 10 }, gives: "Bank holds $500,000,000", verify: "Community-reported (4 sites; one copies another)" },
+            { cash: null, items: { "Gold Bar": 20, "Gold Skull": 20, "Irradiated Container": 3, "Fulton Drop Marker": 3 }, gives: "Bank holds $1,000,000,000", verify: "4 sites list the items; none gives the cash cost" },
+            { cash: null, items: { "Reactor DRC Locker": 1, "Shopping DRC Locker": 1, "Air Base DRC Weapons Locker": 1, "Door Breacher Charge": 5 }, gives: "Bank holds $2,000,000,000", verify: "4 sites list the items; none gives the cash cost" }
         ],
         "Uncommon Ingredient Printing": [
             { cash: 50000, items: { "Biomaterials": 20, "High-Tenacity Fibers": 10, "Comms Module": 5 }, gives: "Print Uncommon ingredients" }
@@ -1603,6 +1663,11 @@ const dmzSettings = {
             { name: "Reactive Metals", rarity: "uncommon" },
             { name: "Detonators", rarity: "uncommon" },
             { name: "Control Unit", rarity: "uncommon" }
+        ],
+        // Season 1 Reloaded (Dec 2026): a Rare valuable ($2,500) spent on the printer's Special tab.
+        // Found in lockers, rifle cases and safes (codcentral; dmzcodex)
+        "SEASONAL": [
+            { name: "Seasonal Contraband", rarity: "rare" }
         ]
     },
 
@@ -1704,12 +1769,12 @@ const dmzSettings = {
         "Trip Wire":            { "Chemicals": 15, "Metals": 15 },
         "Throwing Knife":       { "Chemicals": 25, "Metals": 25 },
 
-        // ---- gamingpromax.com only (replaced codmunity's incomplete versions): check in game ----
+        // ---- First from gamingpromax.com; 5+ sites agree (audit 12 Dec 2026) ----
         "Door Breacher Charge": { "Experimental Compounds": 1, "Stock Rod": 5, "Volatile Explosives": 3 },
         "Armor Box":            { "Metals": 30, "Reactive Metals": 3 },
         "Disposable Parachute": { "Chemicals": 30, "Rigid Synthetics": 3 },
 
-        // ---- From codmunity.gg (not checked in game yet) ----
+        // ---- From codmunity.gg; 5+ sites agree (audit 12 Dec 2026), not checked in game ----
         // Consumables
         "Energy Drink":         { "Chemicals": 10, "Metals": 10 },
         "Bandage":              { "Synthetics": 15, "Chemicals": 15 },
@@ -1717,7 +1782,7 @@ const dmzSettings = {
         "Sedative Inhaler":     { "Synthetics": 15, "Chemicals": 15 },
         "Radiation Blockers":   { "Chemicals": 30, "Biomaterials": 3 }, // was Electronics 15 + Chemicals 15 (codmunity); 2 newer sites agree
         "Medkit":               { "Chemicals": 30, "Binding Catalyst": 1, "Biomaterials": 5 },
-        "Self-Revive Kit":      { "Biomaterials": 5, "Binding Catalyst": 3, "Stabilized Reagents": 1 }, // Stabilized Reagents added: 2 newer sites (verify)
+        "Self-Revive Kit":      { "Biomaterials": 5, "Binding Catalyst": 3, "Stabilized Reagents": 1 }, // 6 of 7 sites (12 Dec 2026); gamerant (25 Oct) says 5 Binding Catalyst
         // Plate carriers
         "1-Plate Armor Vest":   { "Synthetics": 25, "Metals": 25 },
         "2-Plate Armor Vest":   { "Synthetics": 50, "Reactive Metals": 5 },
@@ -1728,7 +1793,31 @@ const dmzSettings = {
         "Small Secure Backpack":     { "Metals": 50, "Rigid Synthetics": 10, "Structural Alloy": 3 },
         "Secure Scavenger Backpack": { "Military Composites": 2, "Nylon Laminate": 4, "Reactive Metals": 10 },
         // Field upgrades
-        "Revive Pistol":        { "Power Regulator": 2, "Binding Catalyst": 3, "Detonators": 5 }
+        "Revive Pistol":        { "Power Regulator": 2, "Binding Catalyst": 3, "Detonators": 5 },
+
+        // ---- Ingredients tab (audit 12 Dec 2026, 5-6 sites; see recipeCatalog) ----
+        "Biomaterials":         { "Synthetics": 20, "Chemicals": 20 },
+        "Control Unit":         { "Electronics": 20, "Metals": 20 },
+        "Detonators":           { "Electronics": 20, "Chemicals": 20 }, // dmzcodex: Electronics + Metals
+        "Electronic Sensors":   { "Synthetics": 20, "Electronics": 20 },
+        "Reactive Metals":      { "Chemicals": 20, "Metals": 20 },
+        "Rigid Synthetics":     { "Synthetics": 20, "Metals": 20 },
+        "Alloyed Plating":      { "Metals": 100, "Structural Alloy": 3 },
+        "Ballistic Fabric":     { "Synthetics": 100, "High-Tenacity Fibers": 3 },
+        "Comms Module":         { "Electronics": 100, "CPU": 3 },
+        "Nylon Laminate":       { "Synthetics": 100, "Nylon Cloth": 3 },
+        "Power Regulator":      { "Electronics": 100, "Printed Circuit Board": 3 },
+        "Stabilized Reagents":  { "Chemicals": 100, "Binding Catalyst": 3 },
+        "Turned Components":    { "Metals": 100, "Stock Rod": 3 },
+        "Volatile Explosives":  { "Chemicals": 100, "Nitro Compounds": 3 },
+
+        // ---- Special tab, Season 1 Reloaded (codcentral + dmzcodex; check the printer) ----
+        "Self-Revive Kit (Special)":    { "Seasonal Contraband": 2 },
+        "Revive Pistol (Special)":      { "Seasonal Contraband": 3 },
+        "Large Backpack (Special)":     { "Seasonal Contraband": 5 },
+        "3-Plate Armor Vest (Special)": { "Seasonal Contraband": 5 },
+        "Advanced UAV (Special)":       { "Seasonal Contraband": 5 },
+        "Parachute (Special)":          { "Seasonal Contraband": 8 }
     },
 
     // If you rename a material above, map OLD -> NEW here so tracked counts follow it.

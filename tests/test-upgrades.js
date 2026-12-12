@@ -96,12 +96,14 @@ const roman = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'
         && (await card('MIA RECOVERY DISCOUNT').locator('.upg-cash').getAttribute('class')).includes('none'));
     check('MIA III confirmed in game: NO CASH with no ⚠ warning', await card('MIA RECOVERY DISCOUNT').locator('.upg-verify').count() === 0);
     await card('MIA RECOVERY DISCOUNT').getByRole('button', { name: '−' }).click();
-    check('MIA II (not confirmed) still shows NO CASH with its ⚠ note', (await headOf('MIA RECOVERY DISCOUNT')) === 'NEXT: TIER II'
+    check('MIA II (not confirmed in game) shows NO CASH with its ⚠ note: now 2 sites', (await headOf('MIA RECOVERY DISCOUNT')) === 'NEXT: TIER II'
         && (await card('MIA RECOVERY DISCOUNT').locator('.upg-cash').textContent()) === 'NO CASH'
-        && (await card('MIA RECOVERY DISCOUNT').locator('.upg-verify').textContent()).includes('No cash per one site'));
+        && (await card('MIA RECOVERY DISCOUNT').locator('.upg-verify').textContent()).includes('No cash per 2 sites'));
     await card('MIA RECOVERY DISCOUNT').getByRole('button', { name: '+' }).click();
     check('Back to MIA III', (await headOf('MIA RECOVERY DISCOUNT')) === 'NEXT: TIER III');
-    check('Uncertain tiers show a ⚠ note', (await card('STASH ITEM UPGRADE').locator('.upg-verify').textContent()).includes('Slot count not confirmed'));
+    check('Stash Item II: "+18 item slots" (3 sites), no ⚠ note any more', (await headOf('STASH ITEM UPGRADE')) === 'NEXT: TIER II'
+        && (await card('STASH ITEM UPGRADE').locator('.upg-gives').textContent()) === '+18 item slots'
+        && await card('STASH ITEM UPGRADE').locator('.upg-verify').count() === 0);
     check('Gunsmith II no longer flagged (3 sites agree on $100,000)', await card('GUNSMITH UPGRADE').locator('.upg-verify').count() === 0
         && (await chipsOf('GUNSMITH UPGRADE'))[0] === '$100,000');
     check('Built count shows "4 OF 13 BUILT"', (await card('BANK UPGRADE').locator('.upgrade-status').textContent()) === '4 OF 13 BUILT');
@@ -160,7 +162,7 @@ const roman = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'
     check('Fulton Drop Marker is tagged CRAFT in its rarity (ultra)', (await fulton.locator('.upg-tag').textContent()) === 'CRAFT'
         && (await fulton.getAttribute('class')).includes('craft') && (await fulton.getAttribute('class')).includes('rarity-ultra'));
     check('Irradiated Container is tagged RAID', (await card('BANK UPGRADE').locator('.upg-chip', { hasText: 'IRRADIATED CONTAINER' }).locator('.upg-tag').textContent()) === 'RAID');
-    check('XII flagged as one site only', (await card('BANK UPGRADE').locator('.upg-verify').textContent()).includes('Only one site'));
+    check('XII flagged: 4 sites list the items, none gives the cash', (await card('BANK UPGRADE').locator('.upg-verify').textContent()).includes('none gives the cash cost'));
     await card('BANK UPGRADE').getByRole('button', { name: '+' }).click();
     check('XIII: 3 DRC lockers (RAID) + 5 Door Breacher Charge (CRAFT)', (await headOf('BANK UPGRADE')) === 'NEXT: TIER XIII'
         && await card('BANK UPGRADE').locator('.upg-chip.raid').count() === 3

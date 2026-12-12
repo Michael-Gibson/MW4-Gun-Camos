@@ -17,7 +17,7 @@ const suites = [
     ['test-weapon-order.js', 'In-game weapon order + renamed guns'],
     ['test-sticky-header.js', 'Pinned headers (gun pages + DMZ Loadout)'],
     ['test-notes.js', 'Notes & Materials: layout, shopping list, messages, sorting'],
-    ['test-x01-recipes.js', 'Season 1 X01 3D Printer recipes'],
+    ['test-x01-recipes.js', 'Season 1 3D Printer recipes (X01, Ingredients, Special)'],
     ['test-upgrades.js', '3D Printer upgrades + costs'],
     ['test-boss-board.js', 'Boss Board (Hajin + X01 bosses, counters)'],
     ['test-keys.js', 'Key finder (search + key pages)'],

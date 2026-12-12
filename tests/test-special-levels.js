@@ -18,14 +18,14 @@ const EXPECTED = {
     'ODEN': [25, 44, 65], 'HYEON BURST': [23, 46, 68],
     'WZ.55 STRIGA': [20, 41, 60], 'X-58 NYX': [17, 35, 53], 'CSG-35': [16, 29, 43],
     'ISO NIGHTSHADE': [22, 44, 64], 'PPSH-41': [20, 41, 62], 'VEL 46': [20, 40, 60],
-    'REZI 12': [22, 42, 60], 'JAK 12': null, 'WARLORD': [21, 41, 60],
+    'REZI 12': [22, 42, 60], 'JAK 12': [0, 0, 0], 'WARLORD': [21, 41, 60],
     'FINN LMG': [18, 39, 60], 'TYPE 73': [23, 45, 65], 'APOC-338': [14, 35, 55],
     'MAR-9': [26, 49, 73], 'ORIS 8.6': [26, 48, 69], 'MOSIN-NAGANT': [24, 46, 68],
     'SIGNAL 50': [28, 52, 74], 'KG-7 VULCAN': [22, 47, 75],
     'ASTAROTH .57': [20, 37, 54], 'SANG 9MM': [13, 25, 38], 'KRAIT P68': [13, 25, 38],
     '.50 GS': [18, 34, 50], 'MOJAVE .357': [16, 30, 44],
     'RPG-8': [16, 31, 46], 'PILA': [16, 31, 46], 'JOKR': [16, 31, 46], 'PM-40 ANVIL': [16, 31, 46],
-    'FSS CARBON EDGE 1095': [16, 31, 46], 'ZLR TALONHAWK': null
+    'FSS CARBON EDGE 1095': [16, 31, 46], 'ZLR TALONHAWK': [16, 31, 46]
 };
 const NOT_CONFIRMED = 'Unlock level not confirmed yet';
 const NOT_PUBLISHED = 'Not published yet for this weapon';
@@ -89,7 +89,7 @@ const check = (label, ok, detail = '') => {
     }
     check('All 37 guns × MP and DMZ views: 3 Specials each, right level in order', !wrong.length, wrong.slice(0, 5).join('\n      '));
     const full = data.guns.filter(g => EXPECTED[g] && EXPECTED[g].every(Boolean)).length;
-    check(`${full} guns have all 3 levels (every released gun); JAK 12 and Talonhawk not released`, full === 35);
+    check(`${full} guns have all 3 levels; only the JAK 12's aren't published (its camos are)`, full === 36 && EXPECTED['JAK 12'].every(l => l === 0));
 
     // ---------------------------------------------------------------
     console.log('\n3. Spot checks');
@@ -131,7 +131,16 @@ const check = (label, ok, detail = '') => {
     await page.screenshot({ path: path.join(outDir, 'special-osprey.png') });
     await open({ ui: { mode: 'track', view: 'detail', gun: 'JAK 12', trackMode: 'mp' } });
     rows = await specialRows();
-    check('JAK 12 (unreleased) still says "Not published yet for this weapon"', rows.every(r => r[1] === NOT_PUBLISHED));
+    check('JAK 12: Landfall, High Woods, Lowtac, each "Unlock level not confirmed yet"', rows.map(r => r.join(' ')).join(' / ') ===
+        'LANDFALL Unlock level not confirmed yet / HIGH WOODS Unlock level not confirmed yet / LOWTAC Unlock level not confirmed yet');
+    await scrollToSpecial();
+    await page.screenshot({ path: path.join(outDir, 'special-jak12.png') });
+    await open({ ui: { mode: 'track', view: 'detail', gun: 'ZLR TALONHAWK', trackMode: 'dmz' } });
+    rows = await specialRows();
+    check('ZLR Talonhawk: Chemical Remix 16, Peat 31, Reef Wash 46', rows.map(r => r.join(' ')).join(' / ') ===
+        'CHEMICAL REMIX Opens at weapon level 16 / PEAT Opens at weapon level 31 / REEF WASH Opens at weapon level 46');
+    check('No gun says "Not published yet for this weapon" any more (every gun has 3 named Specials)',
+        data.guns.every(g => EXPECTED[g]) && !wrong.some(w => w.includes(NOT_PUBLISHED)));
 
     // ---------------------------------------------------------------
     console.log('\n4. Saved progress is untouched');

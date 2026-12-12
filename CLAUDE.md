@@ -8,6 +8,7 @@ The owner wants these project agents (in `.claude/agents/`) used every time we w
 
 - **mw4-update-scout:** run it at the start of a session, in the background, but **at most once a day**: skip it if it already ran that day (the last check date is kept in the `update-scout-once-a-day` memory note). Run it again after a known game update, even on the same day. It checks for new MW4 changes (patches, seasons, weapons, camos, DMZ) against `mw4-data.js`. Share what it finds and offer to add it.
 - **mw4-researcher:** use it for any MW4 fact that goes into `mw4-data.js` (challenges, costs, weapons). It cross-checks several sources. Don't add game data from memory.
+- **mw4-dmz-auditor:** run it after a season, mid-season update or patch, or when the owner asks, to check every 3D Printer recipe (ingredients, rarity, unlock) and every printer upgrade tier (cash, items, what it gives) in `mw4-data.js`. The owner wants these kept up to date.
 - **mw4-feature-scout:** run it when planning what to build next, or at the end of a piece of work, to suggest features that would help players track MW4 progress.
 
 Show their findings to the owner. Flag anything single-sourced or unconfirmed in the data (`verify` notes, "$ ?") instead of guessing.
