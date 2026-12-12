@@ -74,7 +74,7 @@ const check = (label, ok, detail = '') => {
     await page.locator('#tabsContainer .loadout-toggle', { hasText: /^DMZ$/ }).click();
     check('DMZ tab: the sections are shown and the weapon list is hidden', await visible('#dmzNav') && !(await visible('.left-panel')));
     const labels = await page.locator('#dmzNav .side-nav-label').allTextContents();
-    check('6 sections in order', labels.join() === 'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP', labels.join());
+    check('7 sections in order', labels.join() === 'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP,REFERENCE', labels.join());
     const tops = await navItems().evaluateAll(bs => bs.map(b => Math.round(b.getBoundingClientRect().top)));
     check('…stacked one under the other', tops.every((t, i) => i === 0 || t > tops[i - 1]));
     const nav = await rect('#dmzNav'), panel = await rect('#rightPanel');
@@ -158,7 +158,7 @@ const check = (label, ok, detail = '') => {
     const toggle = page.locator('#dmzNav .side-nav-toggle');
     check('A fold button (« ) sits next to the DMZ title, sidebar open', await toggle.isVisible() && (await toggle.textContent()) === '«'
         && await toggle.getAttribute('aria-expanded') === 'true');
-    check('Every section has an icon', await page.locator('#dmzNav .side-nav-item svg.side-nav-icon').count() === 6);
+    check('Every section has an icon', await page.locator('#dmzNav .side-nav-item svg.side-nav-icon').count() === 7);
     const wideNav = await rect('#dmzNav'), mapBefore = await rect('.map-view');
     const apiBefore = await page.evaluate(() => document.querySelector('.map-view').mapApi.state());
     await toggle.click();

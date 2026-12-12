@@ -183,6 +183,11 @@ document.addEventListener('DOMContentLoaded', () => {
             .map(([g, p]) => [g, [Math.round(p[0]), Math.round(p[1])]]))])
         .filter(([, v]) => Object.keys(v).length));
 
+    // REFERENCE: refNotes[referenceId] = your own notes on that page (text)
+    const normRefNotes = (m) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {})
+        .filter(([, v]) => typeof v === 'string' && v.trim())
+        .map(([id, v]) => [id, v.slice(0, 5000)]));
+
     // EVENTS: events[eventId] = { count: reward counter, camos: { [camoId]: true } }
     const normEvents = (m) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {})
         .filter(([, v]) => v && typeof v === 'object')
@@ -199,6 +204,7 @@ document.addEventListener('DOMContentLoaded', () => {
         levels: {},  // levels[gun] = current weapon level (ticks Military camos up to it)
         bosses: {},  // bosses[bossId] = { tags, kills }: Boss Board counters you update yourself
         keyPins: {}, // keyPins[keyId] = { F4: [x, y] }: MAP pins you moved onto the door
+        refNotes: {}, // refNotes[referenceId] = your own notes on a REFERENCE page
         events: {},  // events[eventId] = { count, camos }: EVENTS reward counters and event camo ticks
         dmz: {},   // dmz[gun] = { manuals: 0-3, blueprints: [{ name, claimed, rarity }] }
         gear: [],    // 3D Printer recipes: [{ category, name, rarity, obtained }]
@@ -221,6 +227,9 @@ document.addEventListener('DOMContentLoaded', () => {
             keyId: null,            // KEYS: the key page that's open (null = the list)
             keySearch: '',          // KEYS: what's typed in the search bar
             keyMap: 'all',          // KEYS: 'all' | 'hajin' | 'x01'
+            refId: null,            // REFERENCE: the page that's open (null = the list)
+            refSearch: '',          // REFERENCE: what's typed in the search bar
+            refMap: 'all',          // REFERENCE: 'all' | 'hajin' | 'x01'
             mapKey: null,           // MAP: the key pinned on the map (null = none)
             mapAllKeys: false,      // MAP: show a dot for every key
             mapView: null,          // MAP: where you were, { cx, cy, s } (centre in map px, zoom)
@@ -250,6 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 levels: normLevels(parsed.levels),
                 bosses: normBosses(parsed.bosses),
                 keyPins: normKeyPins(parsed.keyPins),
+                refNotes: normRefNotes(parsed.refNotes),
                 events: normEvents(parsed.events),
                 dmz:parsed.dmz || {},
                 gear: Array.isArray(parsed.gear) ? parsed.gear : [],
@@ -507,7 +517,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!['all', 'active', 'done'].includes(state.ui.challengeFilter)) state.ui.challengeFilter = 'all';
     if (!validModes.includes(state.ui.mode)) state.ui.mode = 'track';
     if (!['detail', 'stats'].includes(state.ui.view)) state.ui.view = 'detail';
-    if (!['weapons', 'blueprints', 'notes', 'bosses', 'keys', 'map'].includes(state.ui.dmzView)) state.ui.dmzView = 'weapons';
+    if (!['weapons', 'blueprints', 'notes', 'bosses', 'keys', 'map', 'reference'].includes(state.ui.dmzView)) state.ui.dmzView = 'weapons';
     if (state.ui.keyId && !(dmzSettings.keys || []).some(k => k.id === state.ui.keyId)) state.ui.keyId = null;
     // MAP: only a key with a grid square on a map we have can be pinned
     if (state.ui.mapKey && !(dmzSettings.keys || []).some(k => k.id === state.ui.mapKey && (dmzSettings.maps || {})[k.map] && (k.grids || []).length)) state.ui.mapKey = null;
@@ -517,6 +527,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const mv = state.ui.mapView;
     if (!mv || typeof mv !== 'object' || !['cx', 'cy', 's'].every(p => typeof mv[p] === 'number' && Number.isFinite(mv[p])) || mv.s <= 0) state.ui.mapView = null;
     if (!['all', 'hajin', 'x01'].includes(state.ui.keyMap)) state.ui.keyMap = 'all';
+    if (!['all', 'hajin', 'x01'].includes(state.ui.refMap)) state.ui.refMap = 'all';
+    if (typeof state.ui.refSearch !== 'string') state.ui.refSearch = '';
+    if (state.ui.refId && !(dmzSettings.references || []).some(r => r.id === state.ui.refId)) state.ui.refId = null;
     if (typeof state.ui.keySearch !== 'string') state.ui.keySearch = '';
     if (state.ui.bossId && !(dmzSettings.bosses || []).some(b => b.id === state.ui.bossId)) state.ui.bossId = null;
     if (!['all', 'need', 'obtained'].includes(state.ui.bpFilter)) state.ui.bpFilter = 'all';
@@ -1532,7 +1545,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ----- The DMZ screen's sections, in the sidebar on its left (#dmzNav) -----
     const DMZ_VIEWS = [
         ['weapons', 'WEAPONS & MANUALS'], ['blueprints', 'BLUEPRINTS & RECIPES'], ['notes', 'NOTES & MATERIALS'],
-        ['bosses', 'BOSS BOARD'], ['keys', 'KEYS'], ['map', 'MAP']
+        ['bosses', 'BOSS BOARD'], ['keys', 'KEYS'], ['map', 'MAP'], ['reference', 'REFERENCE']
     ];
     const dmzNav = document.getElementById('dmzNav');
 
@@ -1543,7 +1556,8 @@ document.addEventListener('DOMContentLoaded', () => {
         notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h7"/>',
         bosses: '<path d="M12 3a7 7 0 0 0-7 7v4l2 2v4h10v-4l2-2v-4a7 7 0 0 0-7-7z"/><path d="M9 11h.01M15 11h.01" stroke-width="3"/><path d="M10 20v-2M14 20v-2"/>',
         keys: '<circle cx="8" cy="16" r="4"/><path d="M11 13l9-9M16 8l3 3M14 10l2 2"/>',
-        map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>'
+        map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+        reference: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'
     };
     const dmzIcon = (view) => {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1568,6 +1582,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (view === 'keys') return `${keyList().length} keys`;
         if (view === 'map') return 'Hajin · key pins';
+        if (view === 'reference') {
+            const n = refList().length;
+            return `${n} ${n === 1 ? 'page' : 'pages'} · pictures, codes`;
+        }
         return '';
     };
 
@@ -1613,6 +1631,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 state.ui.dmzGun = null;
                 state.ui.bossId = null;
                 state.ui.keyId = null;
+                state.ui.refId = null;
                 mapMoveMode = false;
                 loadoutListScroll = null;
                 saveState();
@@ -3389,7 +3408,285 @@ document.addEventListener('DOMContentLoaded', () => {
         section('HOW TO GET THE KEY', el('p', 'boss-text', k.source),
             el('p', 'boss-note', `Uses: ${k.uses || 'single use: the key is gone once the door opens'}.`));
         if ((k.aka || []).length) section('ALSO CALLED', el('p', 'boss-text', k.aka.join(' · ')));
+        const refs = refList().filter(r => (r.keys || []).includes(k.id));
+        if (refs.length) {
+            const links = el('div', 'ref-links');
+            refs.forEach(r => links.appendChild(refLinkButton(r)));
+            section('REFERENCE', links);
+        }
         if (k.verify) rightPanel.appendChild(el('p', 'boss-verify', `⚠ ${k.verify}`));
+    };
+
+    // =========================
+    // RIGHT PANEL: REFERENCE (pictures and confirmed notes for things in DMZ)
+    // =========================
+    // Pages live in mw4-data.js (dmzSettings.referenceCategories + references); their pictures in
+    // reference/<map>/. Your own notes on a page are yours: state.refNotes[id].
+    const refList = () => dmzSettings.references || [];
+    const refCategoryLabel = (id) => ((dmzSettings.referenceCategories || []).find(c => c.id === id) || {}).label || 'Other';
+    const refMapLabel = (id) => (id === 'all' ? 'All maps' : keyMapLabel(id));
+    let refListScroll = null; // where you were in the list, restored by "← All reference"
+
+    const refSearchText = (r) => [r.title, r.summary, r.area, r.floor, ...(r.grids || []), ...(r.notes || []),
+        ...(r.codes || []).map(c => `${c.code} ${c.note || ''}`), ...(r.tags || []), refMapLabel(r.map), refCategoryLabel(r.category), state.refNotes[r.id]]
+        .filter(Boolean).join(' ').toLowerCase();
+    const refMatches = (r, query) => {
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        return !words.length || words.every(w => refSearchText(r).includes(w));
+    };
+
+    const openRef = (id) => {
+        refListScroll = { panel: rightPanel.scrollTop, page: window.scrollY };
+        state.ui.dmzView = 'reference';
+        state.ui.refId = id;
+        state.ui.keyId = null;
+        saveState();
+        render();
+    };
+    // A button that opens a reference page (used on key pages)
+    const refLinkButton = (r) => {
+        const b = el('button', 'ghost-button ref-link', `📷 ${r.title}`);
+        b.type = 'button';
+        b.addEventListener('click', () => openRef(r.id));
+        return b;
+    };
+
+    // A picture, full window. Click anywhere, ✕ or Esc to close.
+    const openLightbox = (img) => {
+        const shade = el('div', 'ref-lightbox');
+        shade.setAttribute('role', 'dialog');
+        shade.setAttribute('aria-modal', 'true');
+        shade.setAttribute('aria-label', img.alt || img.caption || 'Picture');
+        const pic = new Image();
+        pic.src = img.src;
+        pic.alt = img.alt || '';
+        pic.className = 'ref-lightbox-img';
+        shade.appendChild(pic);
+        if (img.caption) shade.appendChild(el('p', 'ref-lightbox-caption', img.caption));
+        const close = el('button', 'ghost-button ref-lightbox-close', '✕');
+        close.type = 'button';
+        close.setAttribute('aria-label', 'Close the picture');
+        shade.appendChild(close);
+        const opener = document.activeElement;
+        const done = () => {
+            shade.remove();
+            document.removeEventListener('keydown', onKey, true);
+            if (opener && opener.isConnected) opener.focus();
+        };
+        const onKey = (e) => {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(); }
+        };
+        shade.addEventListener('click', done);
+        document.addEventListener('keydown', onKey, true);
+        document.body.appendChild(shade);
+        close.focus();
+    };
+
+    // A picture you can click to see full size. On a list card (ref-thumb) it's just a picture:
+    // clicking the card opens the page.
+    const refPicture = (img, cls) => {
+        const fig = el('figure', `ref-figure ${cls || ''}`.trim());
+        if (cls === 'ref-thumb') {
+            const pic = new Image();
+            pic.src = img.src;
+            pic.alt = '';
+            pic.loading = 'lazy';
+            pic.className = 'ref-image';
+            pic.addEventListener('error', () => fig.classList.add('ref-image-missing'));
+            const frame = el('div', 'ref-image-btn');
+            frame.appendChild(pic);
+            fig.appendChild(frame);
+            return fig;
+        }
+        const btn = el('button', 'ref-image-btn');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `Show bigger: ${img.alt || img.caption || 'picture'}`);
+        const pic = new Image();
+        pic.src = img.src;
+        pic.alt = img.alt || '';
+        pic.loading = 'lazy';
+        pic.className = 'ref-image';
+        pic.addEventListener('error', () => fig.classList.add('ref-image-missing'));
+        btn.appendChild(pic);
+        btn.addEventListener('click', (e) => { e.stopPropagation(); openLightbox(img); });
+        fig.appendChild(btn);
+        if (img.caption) fig.appendChild(el('figcaption', 'ref-caption', img.caption));
+        return fig;
+    };
+
+    const renderRefList = () => {
+        rightPanel.innerHTML = '';
+        const header = buildDmzHeader();
+        header.appendChild(el('p', 'panel-subtitle', 'Pictures and confirmed notes for things inside DMZ, for a quick look while you play. Click a page to open it.'));
+        rightPanel.appendChild(header);
+
+        const bar = el('div', 'key-search-bar');
+        const search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'text-input key-search ref-search';
+        search.placeholder = 'Search reference (e.g. Room 202, code, X01, vault)';
+        search.setAttribute('aria-label', 'Search reference');
+        search.value = state.ui.refSearch;
+        bar.appendChild(search);
+        bar.appendChild(buildSegmented([['all', 'ALL'], ['hajin', 'HAJIN'], ['x01', 'X01']], state.ui.refMap, (picked) => {
+            state.ui.refMap = picked;
+            saveState();
+            renderRefList();
+            const again = rightPanel.querySelector('.ref-search');
+            if (again) again.focus();
+        }, 'key-map-toggle ref-map-toggle'));
+        header.appendChild(bar);
+        const count = el('p', 'key-count');
+        header.appendChild(count);
+
+        const listEl = el('div', 'ref-results');
+        rightPanel.appendChild(listEl);
+        const drawList = () => {
+            listEl.innerHTML = '';
+            const inMap = refList().filter(r => state.ui.refMap === 'all' || r.map === state.ui.refMap || r.map === 'all');
+            const shown = inMap.filter(r => refMatches(r, state.ui.refSearch));
+            const word = (n) => `${n} ${n === 1 ? 'page' : 'pages'}`;
+            count.textContent = state.ui.refSearch.trim() ? `${shown.length} of ${word(inMap.length)} match "${state.ui.refSearch.trim()}"` : word(inMap.length);
+            if (!shown.length) {
+                listEl.appendChild(el('p', 'bp-empty', inMap.length ? 'Nothing matches that. Try a room, a place, a code or a map.' : 'No reference pages for this map yet.'));
+                return;
+            }
+            // Grouped by category, in the order of referenceCategories
+            const order = (dmzSettings.referenceCategories || []).map(c => c.id);
+            const cats = [...new Set(shown.map(r => r.category))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+            cats.forEach(cat => {
+                const items = shown.filter(r => r.category === cat);
+                const heading = el('h3', 'camo-section key-group-heading', refCategoryLabel(cat));
+                heading.appendChild(el('span', 'recipe-count', `${items.length}`));
+                listEl.appendChild(heading);
+                const grid = el('div', 'ref-grid');
+                items.forEach(r => {
+                    const card = el('div', 'ref-card');
+                    card.tabIndex = 0;
+                    card.setAttribute('role', 'button');
+                    card.setAttribute('aria-label', `${r.title}: open`);
+                    card.dataset.ref = r.id;
+                    if ((r.images || []).length) card.appendChild(refPicture(r.images[0], 'ref-thumb'));
+                    const body = el('div', 'ref-card-body');
+                    const top = el('div', 'key-row-top');
+                    top.appendChild(el('span', 'key-name', r.title));
+                    top.appendChild(gridChips(r.grids));
+                    body.appendChild(top);
+                    if (r.summary) body.appendChild(el('p', 'key-row-opens', r.summary));
+                    const meta = el('div', 'key-row-meta');
+                    meta.appendChild(el('span', 'key-floor', [refMapLabel(r.map), r.area].filter(Boolean).join(' · ')));
+                    if ((r.images || []).length) meta.appendChild(el('span', 'ref-count', `${r.images.length} ${r.images.length === 1 ? 'picture' : 'pictures'}`));
+                    if (state.refNotes[r.id]) meta.appendChild(el('span', 'ref-count', 'your notes'));
+                    if (r.verify) meta.appendChild(el('span', 'key-flag', '⚠ not fully confirmed'));
+                    body.appendChild(meta);
+                    card.appendChild(body);
+                    card.addEventListener('click', () => openRef(r.id));
+                    card.addEventListener('keydown', (e) => {
+                        if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openRef(r.id); }
+                    });
+                    grid.appendChild(card);
+                });
+                listEl.appendChild(grid);
+            });
+        };
+        search.addEventListener('input', () => {
+            state.ui.refSearch = search.value;
+            saveState();
+            drawList();
+        });
+        drawList();
+    };
+
+    const renderRefDetail = (refId) => {
+        rightPanel.innerHTML = '';
+        const r = refList().find(x => x.id === refId);
+        if (!r) return renderRefList();
+
+        const header = el('div', 'right-panel-header pinned-header dmz-gun-header');
+        const back = el('button', 'ghost-button back-button', '← All reference');
+        back.addEventListener('click', () => {
+            state.ui.refId = null;
+            saveState();
+            const spot = refListScroll;
+            refListScroll = null;
+            render();
+            if (spot) {
+                rightPanel.scrollTop = spot.panel;
+                window.scrollTo(0, spot.page);
+            }
+        });
+        header.appendChild(back);
+        const titleRow = el('div', 'title-row');
+        titleRow.appendChild(el('h2', null, r.title));
+        titleRow.appendChild(gridChips(r.grids));
+        header.appendChild(titleRow);
+        header.appendChild(el('p', 'panel-subtitle', [refMapLabel(r.map), r.area, r.floor, refCategoryLabel(r.category)].filter(Boolean).join(' · ')));
+        rightPanel.appendChild(header);
+
+        const section = (title, ...nodes) => {
+            const s = el('div', 'dmz-section key-section');
+            s.appendChild(el('h3', 'camo-section', title));
+            nodes.filter(Boolean).forEach(n => s.appendChild(n));
+            rightPanel.appendChild(s);
+            return s;
+        };
+        if ((r.codes || []).length) {
+            const codes = el('div', 'ref-codes');
+            r.codes.forEach(c => {
+                const chip = el('div', 'ref-code');
+                chip.appendChild(el('span', 'ref-code-value', c.code));
+                if (c.note) chip.appendChild(el('span', 'ref-code-note', c.note));
+                codes.appendChild(chip);
+            });
+            section('CODES', codes, r.codesNote ? el('p', 'boss-note', r.codesNote) : null);
+        }
+        if ((r.notes || []).length) {
+            const ul = el('ul', 'ref-notes');
+            r.notes.forEach(n => ul.appendChild(el('li', null, n)));
+            section('CONFIRMED NOTES', ul);
+        }
+        if ((r.images || []).length) {
+            const pics = el('div', 'ref-pictures');
+            r.images.forEach(img => pics.appendChild(refPicture(img)));
+            section((r.images.length > 1 ? 'PICTURES' : 'PICTURE'), pics, el('p', 'boss-note', 'Click a picture to see it full size.'));
+        }
+        const keys = (r.keys || []).map(id => keyList().find(k => k.id === id)).filter(Boolean);
+        if (keys.length) {
+            const links = el('div', 'ref-links');
+            keys.forEach(k => {
+                const b = el('button', 'ghost-button ref-link', `🔑 ${k.name}`);
+                b.type = 'button';
+                b.addEventListener('click', () => {
+                    state.ui.dmzView = 'keys';
+                    state.ui.keyId = k.id;
+                    state.ui.refId = null;
+                    saveState();
+                    render();
+                });
+                links.appendChild(b);
+            });
+            section('RELATED KEYS', links);
+        }
+        // Your own notes: saved as you type
+        const mine = document.createElement('textarea');
+        mine.className = 'text-input ref-my-notes';
+        mine.rows = 4;
+        mine.placeholder = 'Add what you find in game (which digit worked, what was inside...)';
+        mine.setAttribute('aria-label', `Your notes on ${r.title}`);
+        mine.value = state.refNotes[r.id] || '';
+        const savedTag = el('span', 'ref-saved', state.refNotes[r.id] ? 'SAVED' : '');
+        mine.addEventListener('input', () => {
+            const v = mine.value.slice(0, 5000);
+            if (v.trim()) state.refNotes[r.id] = v;
+            else delete state.refNotes[r.id];
+            saveState();
+            savedTag.textContent = v.trim() ? 'SAVED' : '';
+        });
+        const mineSection = section('YOUR NOTES', mine);
+        mineSection.querySelector('.camo-section').appendChild(savedTag);
+        const src = [r.source ? `Source: ${r.source}` : '', r.checked ? `checked ${r.checked}` : ''].filter(Boolean).join(' · ');
+        if (src) rightPanel.appendChild(el('p', 'boss-note ref-source', src + '.'));
+        if (r.verify) rightPanel.appendChild(el('p', 'boss-verify', `⚠ ${r.verify}`));
     };
 
     // =========================
@@ -4604,6 +4901,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 else renderKeyFinder();
             }
             else if (state.ui.dmzView === 'map') renderMapView();
+            else if (state.ui.dmzView === 'reference') {
+                if (state.ui.refId) renderRefDetail(state.ui.refId);
+                else renderRefList();
+            }
             else renderDmzOverview();
         } else {
             if (!state.ui.gun) state.ui.gun = allGuns[0] || null;

@@ -3169,3 +3169,87 @@ body.map-expanded #gunListContainer { margin-top: 0; }
     .side-nav-item.active { border-bottom-color: var(--accent); }
     .side-nav-meta { display: none; }
 }
+
+/* ===== DMZ > REFERENCE: pictures and confirmed notes ===== */
+.ref-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.ref-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent-dim);
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ref-card:hover,
+.ref-card:focus-visible { border-color: var(--accent); box-shadow: 0 0 10px var(--accent-glow); outline: none; }
+.ref-card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.ref-count { font-size: 0.72rem; color: var(--text-dim); }
+.ref-figure { margin: 0; }
+.ref-image-btn {
+    display: block;
+    width: 100%;
+    padding: 0;
+    background: #0a0e0c;
+    border: none;
+    cursor: zoom-in;
+}
+.ref-image { display: block; width: 100%; height: auto; }
+.ref-thumb .ref-image-btn { height: 130px; overflow: hidden; border-bottom: 1px solid var(--line); cursor: pointer; }
+.ref-thumb .ref-image { height: 130px; object-fit: cover; object-position: top; }
+.ref-image-missing .ref-image-btn::after { content: 'Picture missing'; display: block; padding: 20px; color: var(--text-faint); font-size: 0.8rem; }
+.ref-image-missing .ref-image { display: none; }
+.ref-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.ref-pictures .ref-image-btn { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.ref-caption { margin-top: 6px; font-size: 0.8rem; color: var(--text-dim); }
+
+.ref-codes { display: flex; flex-wrap: wrap; gap: 10px; }
+.ref-code {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 110px;
+    padding: 10px 16px;
+    background: var(--panel-3);
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--amber);
+    border-radius: var(--radius);
+}
+.ref-code-value {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--text);
+    line-height: 1.1;
+}
+.ref-code-note { font-size: 0.75rem; color: var(--amber); }
+.ref-notes { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--text); line-height: 1.45; }
+.ref-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.ref-my-notes { width: 100%; box-sizing: border-box; resize: vertical; min-height: 80px; font-family: var(--font-body); }
+.ref-saved { margin-left: 10px; font-size: 0.7rem; color: var(--accent); letter-spacing: 0.08em; }
+.ref-source { margin-top: 14px; }
+
+.ref-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    background: rgba(4, 7, 5, 0.92);
+    cursor: zoom-out;
+}
+.ref-lightbox-img { max-width: 95vw; max-height: 86vh; object-fit: contain; border-radius: 6px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.7); }
+.ref-lightbox-caption { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
+.ref-lightbox-close { position: absolute; top: 14px; right: 16px; font-size: 1rem; }

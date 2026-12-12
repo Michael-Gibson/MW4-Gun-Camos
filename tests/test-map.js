@@ -83,7 +83,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null } });
     await page.locator('#dmzNav .side-nav-label', { hasText: /^MAP$/ }).click();
     check('MAP is the 6th DMZ section', (await page.locator('#dmzNav .side-nav-label').allTextContents()).join() ===
-        'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP' && (await saved()).ui.dmzView === 'map');
+        'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP,REFERENCE' && (await saved()).ui.dmzView === 'map');
     await page.waitForTimeout(600);
     let st = await view();
     check('Opens showing the whole map', near(st.s, st.fit, 1e-6) && st.vh >= 500, JSON.stringify(st));

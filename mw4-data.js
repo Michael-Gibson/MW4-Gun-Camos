@@ -1197,6 +1197,47 @@ const dmzSettings = {
             source: "X01 Orders page 5 task", uses: "Orders item" }
     ],
 
+    // ---- REFERENCE (DMZ > REFERENCE): pictures and confirmed notes for things inside DMZ ----
+    // For a quick look on a second screen mid-raid. Each page:
+    //   id       - stable id (the page and your own notes on it are saved by it: don't rename)
+    //   title, summary (one line on the card), map ("hajin" | "x01" | "all"), category (below)
+    //   area, floor, grids - where it is (optional)
+    //   codes    - [{ code, note }] shown big; codesNote - a line under them
+    //   notes    - confirmed notes (one per line)
+    //   images   - [{ src, caption, alt }]; the files go in reference/<map>/
+    //   keys     - related key ids (each key page links back here)
+    //   tags     - extra search words; source, checked, verify - as for keys
+    referenceCategories: [
+        { id: "codes", label: "DOOR CODES" },
+        { id: "rooms", label: "ROOMS & LOOT" },
+        { id: "tips", label: "TIPS" }
+    ],
+    references: [
+        { id: "x01-room-202-codes", title: "Room 202 door codes", map: "x01", category: "codes", area: "Deep Vault",
+            floor: "Data Center floor (Deep Vault level 2)", grids: ["C2"],
+            summary: "A 4-digit keypad door inside the Deep Vault: 1602, 4927, 392?, 856? (8569 opened it in tested runs)",
+            codes: [
+                { code: "1602", note: "has opened the door (dmzmap)" },
+                { code: "4927", note: "reported, not tested" },
+                { code: "392?", note: "last digit random: 3922 and 3925 have worked" },
+                { code: "856?", note: "last digit random: 8568 and 8569 have worked" }
+            ],
+            codesNote: "Start with 856?: the guards say \"eight, five, six\" and forget the last digit, so try 0-9. A wrong code turns the keypad red, the right one blue.",
+            notes: [
+                "No key for this door: it's a keypad (\"Enter Access Code\"). You need to get through the round Deep Vault gate first, with Deep Vault 106, 301 or 406 (or a gate someone already opened).",
+                "Where: Deep Vault level 2. Take the stairwell to the landing with a big 2 painted on it, then go past Room 203 to the door with 202 on the wall. Grid C2.",
+                "The code: two guards in the small security room just before the Deep Vault gate talk about it. Turn on subtitles. They stop talking once they're alerted or shot.",
+                "Codes that have opened it: 1602, 3922, 3925, 8568 and 8569 (dmzmap, 10 Dec). 8569 worked in codcentral's and dmztracker's tested runs.",
+                "Inside: 2 safes and 2 chemical storage lockers, plus 2 EMT bags; sometimes an Ultra or Legendary item on a shelf. The safes have paid out an Encrypted Archive and Infantry Invasion Plans, and one run had a $25,000 Gold Bar.",
+                "No try limit or alarm for wrong codes is reported (sites don't mention one)."
+            ],
+            images: [{ src: "reference/x01/room-202-door-codes.jpg", caption: "Your screenshot of gamerant's Vault 202 code list (13 Nov 2026)", alt: "List of codes: 1602, 4927, 392 with a random last digit, 856 with a random last digit" }],
+            keys: ["deep-vault-106", "deep-vault-301", "deep-vault-406"],
+            tags: ["keypad", "code", "deep vault", "vault 202", "202", "safe", "guards"],
+            source: "gamerant (13 Nov 2026, the list in your screenshot), dmzmap (10 Dec), codcentral (22 Nov), dmztracker (12 Dec), cris.ventures; 4-6 sites agree on each note", checked: "12 Dec 2026",
+            verify: "Whether the code changes between matches is disputed: dmzmap says it's one of these codes and a code that worked can fail next match; codcentral and others call 8569 the main code." }
+    ],
+
     // ---- MAP (DMZ Loadout > MAP) ----
     // Hajin, stitched from the owner's own in-game map screenshots (30 Nov 2026) with match
     // icons cleaned off. The image is in maps/hajin/ as zoom-level tiles; rebuild them with

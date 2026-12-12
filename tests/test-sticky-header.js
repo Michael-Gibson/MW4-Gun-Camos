@@ -178,7 +178,7 @@ const check = (label, ok, detail = '') => {
     check('Title row at the top of the panel', Math.abs(pr.top - pr.panelTop) <= 2 && pr.onTop, JSON.stringify(pr));
     check('Phone: the DMZ sections sit in one row above the page', await page.locator('#dmzNav').evaluate(n => {
         const tops = [...n.querySelectorAll('.side-nav-item')].map(b => Math.round(b.getBoundingClientRect().top));
-        return tops.length === 6 && new Set(tops).size === 1 && n.getBoundingClientRect().bottom <= document.getElementById('rightPanel').getBoundingClientRect().top;
+        return tops.length === 7 && new Set(tops).size === 1 && n.getBoundingClientRect().bottom <= document.getElementById('rightPanel').getBoundingClientRect().top;
     }));
     check('No sideways scrolling', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     await page.screenshot({ path: path.join(outDir, 'sticky-dmz-phone.png') });
