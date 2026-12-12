@@ -13,7 +13,7 @@ const suites = [
     ['test-military.js', 'Military camo unlock levels (all guns)'],
     ['test-special-levels.js', 'Special camo unlock levels (all guns)'],
     ['test-weapon-level.js', 'SET LEVEL menu (level + prestige auto-ticks)'],
-    ['test-warzone.js', 'Warzone view (all guns, shared ticks)'],
+    ['test-warzone.js', 'Warzone + ALL views (all guns, shared ticks)'],
     ['test-weapon-order.js', 'In-game weapon order + renamed guns'],
     ['test-nav.js', 'Navigation (header tabs, DMZ sections, map EXPAND)'],
     ['test-sticky-header.js', 'Pinned headers (gun pages + DMZ)'],

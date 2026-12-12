@@ -1,6 +1,6 @@
-// Headless browser test: the WARZONE view on the Camo Track.
+// Headless browser test: the WARZONE and ALL views on the Camo Track.
 // Every released gun shows Warzone text for its Special and Completionist camos, and
-// ticks are shared with Multiplayer and DMZ.
+// ticks are shared with Multiplayer and DMZ. The ALL view shows every mode's challenge side by side.
 // usage: npm test (all suites) or: node tests/test-warzone.js
 const { chromium } = require('playwright-core');
 const path = require('path');
@@ -94,7 +94,7 @@ const check = (label, ok, detail = '') => {
     // ---------------------------------------------------------------
     console.log('\n1. The toggle');
     await open(track('M4', 'mp'));
-    check('Toggle has MULTIPLAYER / DMZ / WARZONE', (await page.locator('.view-toggle .segment').allTextContents()).join() === 'MULTIPLAYER,DMZ,WARZONE');
+    check('Toggle has ALL / MULTIPLAYER / DMZ / WARZONE', (await page.locator('.view-toggle .segment').allTextContents()).join() === 'ALL,MULTIPLAYER,DMZ,WARZONE');
     await viewBtn('WARZONE').click();
     check('WARZONE: subtitle "WARZONE camo track", button active', /^WARZONE camo track$/i.test(await page.locator('.panel-subtitle').first().textContent())
         && await viewBtn('WARZONE').evaluate(e => e.classList.contains('active')));
@@ -175,20 +175,65 @@ const check = (label, ok, detail = '') => {
     check('Gold lock line works in Warzone (2/11)', (await row('GOLD').locator('.camo-lock').first().textContent()).includes('2/11'));
 
     // ---------------------------------------------------------------
-    console.log('\n5. Other pages');
+    console.log('\n5. The ALL view: every mode side by side');
+    await open({ camos: { track: { M4: { sp1: true } } }, ...track('M4', 'mp') });
+    await viewBtn('ALL').click();
+    check('ALL: button active, saved (trackMode "all"), subtitle says side by side', await viewBtn('ALL').evaluate(e => e.classList.contains('active'))
+        && (await saved()).ui.trackMode === 'all' && /side by side/i.test(await page.locator('.panel-subtitle').first().textContent()));
+    check('Every camo once (15 rows), footer "1/15 camos completed"', await page.locator('.camo-row').count() === 15
+        && /^1\/15 camos completed$/i.test(await page.locator('.progress-text').textContent()));
+    const modeLines = async (name) => row(name).locator('.camo-mode-line').evaluateAll(ls => ls.map(l => [l.querySelector('.camo-mode-label').textContent, l.querySelector('.camo-mode-text').textContent]));
+    const myriad = await modeLines('MYRIAD');
+    check('Myriad: three lines, MP 20 / DMZ 75 / WZ 10 point blank kills', JSON.stringify(myriad) === JSON.stringify([
+        ['MP', 'Get 20 point blank kills'], ['DMZ', 'Get 75 point blank kills'], ['WZ', 'Get 10 point blank kills against players']]), JSON.stringify(myriad));
+    const mil = await modeLines('MILITARY 1');
+    check('Military 1: the same text in every mode shows once, as "MP · DMZ · WZ"', mil.length === 1 && mil[0][0] === 'MP · DMZ · WZ' && /^Reach weapon level \d+$/.test(mil[0][1]), JSON.stringify(mil));
+    const s50 = await page.evaluate(() => {
+        const by = Object.assign({}, ...Object.values(window.MW4_TRACKER_DATA.weapons));
+        return by['SIGNAL 50'].track.find(c => c.id === 'platinum').challenge;
+    });
+    await open(track('SIGNAL 50', 'all'));
+    const plat = await modeLines('PLATINUM');
+    const wantPlat = [];
+    ['mp', 'dmz', 'wz'].forEach(m => { const g = wantPlat.find(x => x[1] === s50[m]); if (g) g[0] += ' · ' + { mp: 'MP', dmz: 'DMZ', wz: 'WZ' }[m]; else wantPlat.push([{ mp: 'MP', dmz: 'DMZ', wz: 'WZ' }[m], s50[m]]); });
+    check('Signal 50 Platinum: each mode\'s text (DMZ 200 prone), matching the data', JSON.stringify(plat) === JSON.stringify(wantPlat) && plat.some(l => l[1] === 'Get 200 enemy kills while prone'), JSON.stringify(plat));
+    await open({ camos: { track: { M4: { sp1: true } } }, ...track('M4', 'all') });
+    check('Ticks are shared: Myriad ticked in MULTIPLAYER (sp1) shows ticked in ALL', await row('MYRIAD').locator('input[type=checkbox]').isChecked());
+    await row('GOLD').locator('input[type=checkbox]').check();
+    check('Ticking in ALL saves under the same id (gold) and shows in WARZONE', (await saved()).camos.track.M4.gold === true
+        && await (async () => { await viewBtn('WARZONE').click(); return row('GOLD').locator('input[type=checkbox]').isChecked(); })());
+    await open(track('M4', 'all'));
+    check('Lock and level lines still show in ALL (Gold lock line)', (await row('GOLD').locator('.camo-lock').count()) >= 1);
+    await row('MYRIAD').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(outDir, 'all-modes-m4.png') });
+    await open({ ui: { mode: 'track', view: 'detail', gun: 'M4', trackMode: 'nonsense' } });
+    check('An unknown saved view falls back to MULTIPLAYER', (await saved()).ui.trackMode === 'mp');
+
+    // ---------------------------------------------------------------
+    console.log('\n6. Other pages');
     await open({ levels: { M4: { stage: 0, level: 40 } }, ...track('M4', 'wz') });
     check('SET LEVEL card works in Warzone (Myriad ✓ OPEN)', (await row('MYRIAD').locator('.level-lock').textContent()) === '✓ OPEN · weapon level reached');
     await open({ ui: { mode: 'track', view: 'stats', trackMode: 'wz' } });
     check('Stats page opens with Warzone picked, no errors', await page.locator('.right-panel, #rightPanel').first().isVisible() && !errors.length);
 
     // ---------------------------------------------------------------
-    console.log('\n6. Phone width');
+    console.log('\n7. Phone width');
     await page.setViewportSize({ width: 390, height: 844 });
     await open(track('KG-7 VULCAN', 'wz'));
-    check('All 3 view buttons visible', await viewBtn('WARZONE').isVisible() && await viewBtn('MULTIPLAYER').isVisible());
+    check('All 4 view buttons visible', await viewBtn('ALL').isVisible() && await viewBtn('WARZONE').isVisible() && await viewBtn('MULTIPLAYER').isVisible());
     check('No sideways scrolling', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     await viewBtn('WARZONE').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(outDir, 'warzone-phone.png') });
+    await open(track('M4', 'all'));
+    const fits = await page.locator('.view-toggle').evaluate(t => {
+        const box = t.getBoundingClientRect(), panel = document.getElementById('rightPanel').getBoundingClientRect();
+        return [...t.querySelectorAll('.segment')].every(b => { const r = b.getBoundingClientRect(); return r.right <= box.right + 0.5 && r.left >= box.left - 0.5; })
+            && box.right <= panel.right + 0.5 && t.scrollWidth <= t.clientWidth + 1;
+    });
+    check('Phone: all 4 view buttons fit inside the header, none cut off', fits);
+    check('Phone, ALL view: no sideways scrolling', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await row('MYRIAD').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(outDir, 'all-modes-phone.png') });
 
     console.log('\nJS errors on the page: ' + (errors.length ? '\n  ' + errors.join('\n  ') : 'none'));
     console.log(`\n${pass} passed, ${fail} failed`);

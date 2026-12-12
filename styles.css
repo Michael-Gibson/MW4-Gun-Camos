@@ -1082,6 +1082,22 @@ button { font-family: inherit; }
 }
 
 .view-toggle { margin-left: auto; }
+.camo-modes { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+.camo-mode-line { display: flex; gap: 8px; align-items: baseline; margin: 0; }
+.camo-mode-label {
+    flex: 0 0 auto;
+    min-width: 34px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+}
+.camo-mode-text { flex: 1 1 auto; }
+/* Phones: the four Camo Track views (ALL / MULTIPLAYER / DMZ / WARZONE) share one full-width row */
+@media (max-width: 800px) {
+    .view-toggle { display: flex; width: 100%; margin-left: 0; box-sizing: border-box; }
+    .view-toggle .segment { flex: 1 1 auto; padding: 6px 6px; font-size: 0.76rem; letter-spacing: 0.03em; }
+}
 
 .segment {
     padding: 6px 14px;

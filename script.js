@@ -14,6 +14,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const modeLabels = appData.modeLabels || {};
     const trackViews = appData.trackViews || { mp: 'MULTIPLAYER', dmz: 'DMZ' };
     const trackViewKeys = Object.keys(trackViews);
+    // 'all' = the ALL view on the Camo Track: every camo once, with each mode's challenge side by side
+    const TRACK_ALL = 'all';
+    const trackModeShort = { mp: 'MP', dmz: 'DMZ', wz: 'WZ' };
+    const trackViewLabel = (v) => (v === TRACK_ALL ? 'ALL MODES' : trackViews[v]);
     const dmzSettings = {
         manualsForCamo: 3,
         lootCamoName: 'LOOT CAMO',
@@ -81,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ('mp', 'dmz' or 'wz') to get only the camos shown in that view.
     const getEntries = (mode, gunName, view) => {
         const entries = getGunCamos(mode, gunName).map((camo, i) => ({ camo, key: camo.id || String(i) }));
-        if (mode === 'track' && view) return entries.filter(e => (e.camo.modes || trackViewKeys).includes(view));
+        if (mode === 'track' && view && view !== TRACK_ALL) return entries.filter(e => (e.camo.modes || trackViewKeys).includes(view));
         return entries;
     };
 
@@ -236,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
             mapExpanded: false,     // MAP: EXPAND hides the header and DMZ sections so the map fills the window
             dmzNavCollapsed: false, // DMZ: the sections sidebar is folded down to its icons
             dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map'
-            trackMode: null,        // 'mp' | 'dmz' | 'wz': camo track view, shared by every gun
+            trackMode: null,        // 'mp' | 'dmz' | 'wz' | 'all': camo track view, shared by every gun
             bpType: UPGRADE_TYPE,   // last type picked in the blueprint form
             bpFilter: 'all',        // 'all' | 'need' | 'obtained'
             openTypes: [0]
@@ -537,7 +541,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.ui.dmzGun && !weaponLookup[state.ui.dmzGun]) state.ui.dmzGun = null;
     if (!Array.isArray(state.ui.openTypes)) state.ui.openTypes = [0];
     // The MP/DMZ toggle used to be saved per gun; it's one setting for all guns now.
-    if (!trackViewKeys.includes(state.ui.trackMode)) {
+    if (state.ui.trackMode !== TRACK_ALL && !trackViewKeys.includes(state.ui.trackMode)) {
         const old = state.ui.trackView && typeof state.ui.trackView === 'object' ? state.ui.trackView : {};
         const lastPicked = state.ui.gun && old[state.ui.gun];
         state.ui.trackMode = trackViewKeys.includes(lastPicked) ? lastPicked : trackViewKeys[0];
@@ -666,7 +670,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Same MP/DMZ view for every gun
     const getTrackView = () => {
         const v = state.ui.trackMode;
-        return trackViewKeys.includes(v) ? v : trackViewKeys[0];
+        return v === TRACK_ALL || trackViewKeys.includes(v) ? v : trackViewKeys[0];
     };
 
     // Ordered list of tier milestones for a mode, e.g. ['gold','platinum','harmonic','divergence']
@@ -1296,6 +1300,28 @@ document.addEventListener('DOMContentLoaded', () => {
         return box;
     };
 
+
+    // ALL view: one line per challenge, modes with the same text grouped ("MP · DMZ · WZ")
+    const buildModeChallenges = (camo) => {
+        const groups = [];
+        (camo.modes || trackViewKeys).forEach(m => {
+            const text = getChallenge(camo, m);
+            if (!text) return;
+            const same = groups.find(g => g.text === text);
+            if (same) same.modes.push(m);
+            else groups.push({ text, modes: [m] });
+        });
+        if (!groups.length) return null;
+        const wrap = el('div', 'camo-modes');
+        groups.forEach(g => {
+            const line = el('p', 'camo-challenge camo-mode-line');
+            line.appendChild(el('span', 'camo-mode-label', g.modes.map(m => trackModeShort[m] || m.toUpperCase()).join(' · ')));
+            line.appendChild(el('span', 'camo-mode-text', g.text));
+            wrap.appendChild(line);
+        });
+        return wrap;
+    };
+
     const renderCamoPanel = (gunName) => {
         rightPanel.innerHTML = '';
         const mode = state.ui.mode;
@@ -1320,7 +1346,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // MP / DMZ / WARZONE toggle on the camo track (one setting for every gun)
         if (isTrack) {
             const toggle = buildSegmented(
-                trackViewKeys.map(k => [k, trackViews[k]]),
+                [[TRACK_ALL, 'ALL'], ...trackViewKeys.map(k => [k, trackViews[k]])],
                 view,
                 (picked) => {
                     // Keep your place: the panel scrolls on wide screens, the page on phones
@@ -1338,7 +1364,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         header.appendChild(titleRow);
 
-        const subtitle = isTrack ? `${trackViews[view]} camo track` : `${modeLabels[mode]} camos`;
+        const subtitle = !isTrack ? `${modeLabels[mode]} camos`
+            : view === TRACK_ALL ? 'All modes: Multiplayer, DMZ and Warzone challenges side by side' : `${trackViews[view]} camo track`;
         header.appendChild(el('p', 'panel-subtitle', subtitle));
         // If every camo is shared, say it once instead of tagging every row
         const allShared = isTrack && getGunCamos(mode, gunName).every(c => (c.modes || []).length > 1);
@@ -1376,8 +1403,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 nameLine.appendChild(el('span', 'shared-tag', 'SHARED'));
             }
             info.appendChild(nameLine);
-            const challenge = getChallenge(camo, view);
-            if (challenge) info.appendChild(el('p', 'camo-challenge', challenge));
+            if (view === TRACK_ALL) {
+                const modesEl = buildModeChallenges(camo);
+                if (modesEl) info.appendChild(modesEl);
+            } else {
+                const challenge = getChallenge(camo, view);
+                if (challenge) info.appendChild(el('p', 'camo-challenge', challenge));
+            }
             if (camo.unlock) info.appendChild(el('p', 'camo-unlock', camo.unlock));
 
             // Military / Special / Prestige: open, or what's still needed (once a level is set)
@@ -1446,7 +1478,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const done = countDone(mode, gunName, entries);
             const total = entries.length;
             progressText.textContent = isTrack
-                ? `${done}/${total} ${trackViews[view]} camos completed`
+                ? `${done}/${total} ${view === TRACK_ALL ? '' : `${trackViews[view]} `}camos completed`
                 : `${done}/${total} camos completed`;
             progressFill.style.width = total ? `${(done / total) * 100}%` : '0%';
 
