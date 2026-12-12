@@ -192,12 +192,18 @@ const buildMilitary = (gun) => Array.from({ length: 8 }, (_, i) => {
 //   Checked in game by the owner (27 Nov 2026): CRONEN OSPREY, CSG-35, KASTOV 762,
 //   AXION, MOSIN-NAGANT, APOC-338, ORIS 8.6. The sheet was 1 too high on Mosin sp1 and on all
 //   three APOC-338 and Oris 8.6 Specials, so sheet-only values can be off by one.
-//   Sheet only, not cross-checked (verify in game if you can): ODEN,
-//   MOJAVE .357, the launchers, FSS CARBON EDGE 1095, and sp2/sp3 of
-//   WZ.55 STRIGA, ISO NIGHTSHADE, KRAIT P68, MAR-9 sp3, FINN LMG sp3, .50 GS sp3.
-//   ZLR TALONHAWK: codcentral's in-game text only ("Reach Weapon Level 16 / 31 / 46", 6 Dec 2026).
-//   JAK 12: not published. codcentral's in-game text says "Earn 20 / 40 / 60 more weapon unlocks",
-//   but level = N + 1 would make the last one 61 on a gun that caps at 60, so check it in game.
+//   Confirmed by codcentral's in-game text (re-checked 12 Dec 2026): the four launchers and
+//   FSS CARBON EDGE 1095 ("Reach Weapon Level 16 / 31 / 46", also their official max level),
+//   and from "Earn N more" countdowns sp1 of WZ.55 STRIGA (20), ISO NIGHTSHADE (22),
+//   KRAIT P68 (13) and MAR-9 (26, plus sp2 49).
+//   Not cross-checked yet (verify in game if you can): ODEN (25 / 44 likely by one guide's
+//   countdowns), MOJAVE .357 (max level 44; countdowns 15 / 29 / 43 = levels 16 / 30 / 44),
+//   sp2/sp3 of WZ.55 STRIGA, ISO NIGHTSHADE and KRAIT P68, MAR-9 sp3.
+//   Likely wrong (12 Dec 2026): FINN LMG sp3 60 is above its official max level 59, and the
+//   .50 GS's official max is 37 (codcentral: Specials 13 / 25 / 37). Check in game.
+//   Checked in game by the owner (12 Dec 2026): JAK 12 (12 / 21 / 30, which no site had: codcentral's
+//   "Earn 20 / 40 / 60 more weapon unlocks" countdown doesn't follow level = N + 1 here) and
+//   ZLR TALONHAWK (16 / 31 / 46, as codcentral's in-game text said).
 const specialLevels = {
     // ASSAULT RIFLES
     "HAN 86":               [25, 46, 72],   // official
@@ -210,22 +216,22 @@ const specialLevels = {
     "ODEN":                 [25, 44, 65],
     "HYEON BURST":          [23, 46, 68],
     // SMGS
-    "WZ.55 STRIGA":         [20, 41, 60],
+    "WZ.55 STRIGA":         [20, 41, 60],   // sp1 confirmed (codcentral countdown)
     "X-58 NYX":             [17, 35, 53],
     "CSG-35":               [16, 29, 43],   // Season 1; checked in game
-    "ISO NIGHTSHADE":       [22, 44, 64],
+    "ISO NIGHTSHADE":       [22, 44, 64],   // sp1 confirmed (codcentral countdown)
     "PPSH-41":              [20, 41, 62],
     "VEL 46":               [20, 40, 60],
     // SHOTGUNS
     "REZI 12":              [22, 42, 60],
-    "JAK 12":               [0, 0, 0],      // not published yet (see above): check in game
+    "JAK 12":               [12, 21, 30],   // checked in game (12 Dec 2026)
     "WARLORD":              [21, 41, 60],
     // LMGS
-    "FINN LMG":             [18, 39, 60],
+    "FINN LMG":             [18, 39, 60],   // sp3 60 > official max 59: likely wrong, check in game
     "TYPE 73":              [23, 45, 65],
     "APOC-338":             [14, 35, 55],   // checked in game (the sheet said 15/36/56)
     // MARKSMAN RIFLES
-    "MAR-9":                [26, 49, 73],
+    "MAR-9":                [26, 49, 73],   // sp1 + sp2 confirmed (codcentral countdowns)
     "ORIS 8.6":             [26, 48, 69],   // checked in game (the sheet said 27/49/70)
     "MOSIN-NAGANT":         [24, 46, 68],   // checked in game (the sheet said 25 for sp1)
     // SNIPER RIFLES
@@ -234,17 +240,17 @@ const specialLevels = {
     "ASTAROTH .57":         [20, 37, 54],
     // PISTOLS
     "SANG 9MM":             [13, 25, 38],   // official
-    "KRAIT P68":            [13, 25, 38],
-    ".50 GS":               [18, 34, 50],
+    "KRAIT P68":            [13, 25, 38],   // sp1 confirmed (codcentral countdown)
+    ".50 GS":               [18, 34, 50],   // official max is 37: likely 13/25/37 (codcentral), check in game
     "MOJAVE .357":          [16, 30, 44],
-    // LAUNCHERS
+    // LAUNCHERS (confirmed: codcentral's in-game text + official max 46)
     "RPG-8":                [16, 31, 46],
     "PILA":                 [16, 31, 46],
     "JOKR":                 [16, 31, 46],
     "PM-40 ANVIL":          [16, 31, 46],
     // MELEE
-    "FSS CARBON EDGE 1095": [16, 31, 46],
-    "ZLR TALONHAWK":        [16, 31, 46]    // codcentral in-game text only (same ladder as the FSS)
+    "FSS CARBON EDGE 1095": [16, 31, 46],   // confirmed (codcentral's in-game text)
+    "ZLR TALONHAWK":        [16, 31, 46]    // checked in game (12 Dec 2026); same ladder as the FSS
 };
 
 // Three weapon-specific camos per gun, in in-game order.
@@ -262,7 +268,7 @@ const specialCamos = {
         ["GREEN", ch("25 kills from behind", "100 kills from behind")]
     ],
     "KASTOV 762": [
-        ["SAMNIM", ch("3 kills without dying 10 times", "5 kills without taking damage 25 times")],
+        ["SAMNIM", ch("3 kills without dying 10 times", "5 kills without taking damage 25 times")], // MP 3 kills: codmunity, gamerant, upblazed (12 Dec 2026)
         ["RASTER AUX", ch("20 longshot kills", "75 longshot kills")],
         ["YELLOW", ch("30 hipfire kills", "100 hipfire kills")]
     ],
@@ -337,12 +343,12 @@ const specialCamos = {
     ],
     // Season 1 Reloaded event weapon (War on Christmas Event Pass, 2 Dec 2026). Sources (12 Dec 2026):
     // codmunity, codcentral (in-game DMZ text), gamerant, gamelevate, timesaver, warzoneloadout.
-    // LOWTAC is disputed: MP 40 on 6 sites, 50 in the official guide written before release;
-    // DMZ "jumping" per codcentral's in-game capture + codmunity, "sliding" per 3 other sites.
+    // LOWTAC checked in game by the owner (12 Dec 2026): MP 40 sliding kills (the official guide written
+    // before release said 50), DMZ "100 enemy kills while jumping" (3 sites said sliding).
     "JAK 12": [
         ["LANDFALL", ch("20 kills while jumping", "75 kills while jumping")],
         ["HIGH WOODS", ch("30 kills while not moving", "150 kills while not moving")],
-        ["LOWTAC", ch("40 kills while sliding (the official guide said 50 before release)", "100 kills while jumping (3 sites say sliding)")]
+        ["LOWTAC", ch("40 kills while sliding", "100 kills while jumping")]
     ],
     "WARLORD": [
         ["REDSHIFT", ch("20 kills while moving", "75 kills while moving")],
@@ -448,11 +454,11 @@ const specialCamos = {
         ["DEATHBED", ch("2 kills within 5 seconds 25 times", "2 kills within 5 seconds 50 times")]
     ],
     // Season 1 Reloaded event weapon (War on Christmas Event Pass, 2 Dec 2026). Sources (12 Dec 2026):
-    // codmunity, codcentral (in-game DMZ text), gamerant, warzoneloadout. PEAT MP: 25 on 3 sites,
-    // 30 in the official guide written before release.
+    // codmunity, codcentral (in-game DMZ text), gamerant, warzoneloadout. PEAT MP: 25, checked in game by
+    // the owner (12 Dec 2026); the official guide written before release said 30.
     "ZLR TALONHAWK": [
         ["CHEMICAL REMIX", ch("25 kills while jumping", "100 kills while jumping")],
-        ["PEAT", ch("25 kills with a heavy melee finisher (the official guide said 30 before release)", "75 kills with a heavy melee finisher")],
+        ["PEAT", ch("25 kills with a heavy melee finisher", "75 kills with a heavy melee finisher")],
         ["REEF WASH", ch("2 kills within 5 seconds 25 times", "2 kills within 5 seconds 50 times")]
     ]
 };
@@ -485,11 +491,11 @@ const specialWarzone = {
     "VEL 46": ["25 player kills while ADS", "10 player kills while prone", "10 headshots against players"],
     // SHOTGUNS
     "REZI 12": ["10 point blank kills against players", "5 longshot kills against players", "20 player kills while jumping"],
-    // JAK 12 LOWTAC: 3 sites say sliding, codmunity says jumping (some players report "jumping" in game)
+    // JAK 12 LOWTAC: 3 sites say sliding, codmunity says jumping (DMZ is "jumping" in game, so Warzone may be too)
     "JAK 12": ["15 player kills while jumping", "15 kills while not moving against players", "20 player kills while sliding (one site says jumping)"],
     "WARLORD": ["10 player kills while moving", "2 kills within 10 seconds 5 times", "25 player kills while prone"],
     // LMGS
-    // FINN LMG Green Tiger: codmunity + bosslobbies say "without reloading"; gamerant says "2 kills within 10 seconds 5 times" (verify)
+    // FINN LMG Green Tiger: "without reloading" on codmunity, bosslobbies and metaradar (12 Dec 2026); gamerant's "2 kills within 10 seconds" looks like a paste error
     "FINN LMG": ["10 point blank kills against players", "2 kills without reloading 5 times against players", "15 longshot kills against players"],
     "TYPE 73": ["10 mounted kills against players", "2 kills within 10 seconds 5 times", "20 headshot kills against players"],
     "APOC-338": ["10 hipfire kills against players", "10 longshot kills against players", "45 player kills while prone"],
@@ -522,7 +528,8 @@ const wzText = (t) => (t.startsWith("DESTROY:") ? `Destroy ${t.slice(8)}` : `Get
 // Unlock rules are the same as MP/DMZ. Gold is "8 player kills in a single match" for
 // every class (launchers too). Divergence has no Warzone challenge (account-wide unlock).
 // Sources (27 Nov 2026): codmunity, bosslobbies, gamerant, metaradar (+ timesaver for
-// launchers); 3-5 agree on each. Pistol Harmonic Break: 20 on 3 sites, 10 on gamerant (verify).
+// launchers); 3-5 agree on each. Pistol Harmonic Break: 20 on 6 sources incl. skipgrind (re-checked
+// 12 Dec 2026); gamerant alone says 10.
 const classWarzone = {
     "ASSAULT RIFLES":  { platinum: "25 headshots against players", harmonic: "2 player kills within 10 seconds 15 times" },
     "SMGS":            { platinum: "15 player kills from behind", harmonic: "25 hipfire kills against players" },
@@ -628,8 +635,19 @@ const classChallenges = {
     }
 };
 
-const buildCompletionist = (type) => {
+// Per-gun exceptions to the class text above: only the modes that differ.
+// SIGNAL 50 DMZ: 200 / 200 on codcentral, codmunity, metaradar and upblazed (bosslobbies says 150);
+// the KG-7 VULCAN and ASTAROTH .57 stay at 150 (codcentral, upblazed). Checked 12 Dec 2026.
+const gunCompletionist = {
+    "SIGNAL 50": {
+        platinum: { dmz: "Get 200 enemy kills while prone" },
+        harmonic: { dmz: "Get 200 one shot kills against enemies" }
+    }
+};
+
+const buildCompletionist = (type, gun) => {
     const label = classLabels[type] || "class";
+    const over = gunCompletionist[gun] || {};
     const c = classChallenges[type] || {};
     const empty = { mp: "", dmz: "" };
     const goldNeeded = c.goldNeeded || 0;
@@ -647,13 +665,13 @@ const buildCompletionist = (type) => {
         },
         {
             id: "platinum", name: "PLATINUM", tier: "platinum",
-            challenge: withWz(c.platinum || empty, wz.platinum),
+            challenge: withWz({ ...(c.platinum || empty), ...(over.platinum || {}) }, wz.platinum),
             unlock: `Opens after ${goldNeeded} Gold camo${goldNeeded === 1 ? "" : "s"} on ${label} weapons`,
             gate: { kind: "classGold", need: goldNeeded, label }
         },
         {
             id: "harmonic", name: "HARMONIC BREAK", tier: "harmonic",
-            challenge: withWz(c.harmonic || empty, wz.harmonic),
+            challenge: withWz({ ...(c.harmonic || empty), ...(over.harmonic || {}) }, wz.harmonic),
             unlock: `Opens after ${platinumNeededForHarmonic} Platinum camos on any weapons (account-wide)`,
             gate: { kind: "platinumTotal", need: platinumNeededForHarmonic }
         },
@@ -671,7 +689,7 @@ const buildCompletionist = (type) => {
 const buildTrack = (gun, type) => [
     ...buildMilitary(gun),
     ...buildSpecial(gun),
-    ...buildCompletionist(type)
+    ...buildCompletionist(type, gun)
 ];
 
 // =========================
@@ -1058,11 +1076,11 @@ const dmzSettings = {
             opens: "A bunker (green metal door with a round knob)", directions: "Rice Mill.", source: "Loot", verify: "Not on dmzmap, dmzcodex or codcentral." },
         { id: "haejeok-radio-station", name: "Haejeok Radio Station", map: "hajin", area: "Imjin Farmland / Rice Mill", grids: ["D6"], rarity: "rare",
             opens: "The broadcast room", directions: "Imjin Suburb: white transmitter building under the red radio mast.", source: "Loot" },
-        { id: "iskra-control-room", name: "Iskra's Control Room", map: "hajin", area: "Cheonwang Peak Array", grids: ["F7"], rarity: "legendary",
+        { id: "iskra-control-room", name: "Iskra's Control Room", map: "hajin", area: "Cheonwang Peak Array", grids: ["F7"], rarity: "legendary", // F7 checked in game (12 Dec 2026)
             opens: "Iskra's control room", directions: "Top floor of the Cheonwang Peak Array broadcast building.", source: "Lt. Iskra" },
 
         // ===== HAJIN: Haneul Nuclear Reactor (bring radiation protection) =====
-        { id: "reactor-02-control-room", name: "Reactor 02 Control Room", map: "hajin", area: "Haneul Nuclear Reactor", grids: ["H4"], gridNote: "two sites say I4", rarity: "rare",
+        { id: "reactor-02-control-room", name: "Reactor 02 Control Room", map: "hajin", area: "Haneul Nuclear Reactor", grids: ["H4"], gridNote: "two sites say I4; it's H4 in game (checked 12 Dec 2026)", rarity: "rare",
             opens: "A control room", directions: "Upper catwalk inside Reactor 02. Bring radiation protection.", source: "Loot" },
         { id: "reactor-drc-locker", name: "Reactor DRC Locker", map: "hajin", area: "Haneul Nuclear Reactor", grids: ["H4"], rarity: "ultra",
             opens: "A DRC weapons locker", directions: "In the irradiated pool inside Reactor 02: swim to it. Bring radiation protection.", source: "Operation Fallen Ember reward (one site: also found in a greenhouse industrial locker)" },
@@ -1980,7 +1998,8 @@ const events = [
         camos: [
             { id: "slay-drop", name: "SLAY DROP", group: "WEAPON CAMO", challenge: { wz: "Open 3 Slay Drop Crates in Warzone" } }
         ],
-        verify: "One site says the Slay Drop camo has been available since 3 Dec.",
+        notes: ["In game (12 Dec) Slay Drop is already listed with the event camos, locked: \"Open 3 Slay Drop Crates\". It isn't the Christmas Truce camo (that one is Printed)."],
+        verify: "Sources say the crates are in Warzone; one says they've been around since 3 Dec, others say from 16 Dec.",
         sources: "7+ sites incl. codcentral, gamerant, mmoexp"
     },
     {

@@ -139,6 +139,18 @@ const check = (label, ok, detail = '') => {
     check('MP text unchanged (M4 Myriad "Get 20 point blank kills")', (await row('MYRIAD').locator('.camo-challenge').textContent()) === 'Get 20 point blank kills');
     await open(track('M4', 'dmz'));
     check('DMZ text unchanged (M4 Myriad "Get 75 point blank kills")', (await row('MYRIAD').locator('.camo-challenge').textContent()) === 'Get 75 point blank kills');
+    // Signal 50 DMZ Platinum / Harmonic Break: 200 (per-gun exception), the other snipers keep the class's 150
+    const sniperDmz = await page.evaluate(() => {
+        const by = Object.assign({}, ...Object.values(window.MW4_TRACKER_DATA.weapons));
+        const pick = (g) => by[g].track.filter(c => ['platinum', 'harmonic'].includes(c.id)).map(c => c.challenge);
+        return { s50: pick('SIGNAL 50'), kg7: pick('KG-7 VULCAN'), ast: pick('ASTAROTH .57') };
+    });
+    check('Signal 50 DMZ: Platinum "200 enemy kills while prone", Harmonic Break "200 one shot kills"',
+        sniperDmz.s50[0].dmz === 'Get 200 enemy kills while prone' && sniperDmz.s50[1].dmz === 'Get 200 one shot kills against enemies', JSON.stringify(sniperDmz.s50));
+    check('…its MP and Warzone text stay the class\'s (75 prone / 35 prone)', sniperDmz.s50[0].mp === 'Get 75 player kills while prone' && sniperDmz.s50[0].wz === 'Get 35 player kills while prone');
+    check('KG-7 Vulcan and Astaroth .57 DMZ stay at 150 / 150', [sniperDmz.kg7, sniperDmz.ast].every(t => t[0].dmz === 'Get 150 enemy kills while prone' && t[1].dmz === 'Get 150 one shot kills against enemies'));
+    await open(track('SIGNAL 50', 'dmz'));
+    check('Signal 50 DMZ page shows 200 on PLATINUM', (await row('PLATINUM').locator('.camo-challenge').textContent()) === 'Get 200 enemy kills while prone');
     const placeholder = await page.evaluate((NP) => {
         // A named camo with no Warzone text would say "not published yet"; none should today
         const by = Object.assign({}, ...Object.values(window.MW4_TRACKER_DATA.weapons));

@@ -18,7 +18,7 @@ const EXPECTED = {
     'ODEN': [25, 44, 65], 'HYEON BURST': [23, 46, 68],
     'WZ.55 STRIGA': [20, 41, 60], 'X-58 NYX': [17, 35, 53], 'CSG-35': [16, 29, 43],
     'ISO NIGHTSHADE': [22, 44, 64], 'PPSH-41': [20, 41, 62], 'VEL 46': [20, 40, 60],
-    'REZI 12': [22, 42, 60], 'JAK 12': [0, 0, 0], 'WARLORD': [21, 41, 60],
+    'REZI 12': [22, 42, 60], 'JAK 12': [12, 21, 30], 'WARLORD': [21, 41, 60],
     'FINN LMG': [18, 39, 60], 'TYPE 73': [23, 45, 65], 'APOC-338': [14, 35, 55],
     'MAR-9': [26, 49, 73], 'ORIS 8.6': [26, 48, 69], 'MOSIN-NAGANT': [24, 46, 68],
     'SIGNAL 50': [28, 52, 74], 'KG-7 VULCAN': [22, 47, 75],
@@ -89,7 +89,7 @@ const check = (label, ok, detail = '') => {
     }
     check('All 37 guns × MP and DMZ views: 3 Specials each, right level in order', !wrong.length, wrong.slice(0, 5).join('\n      '));
     const full = data.guns.filter(g => EXPECTED[g] && EXPECTED[g].every(Boolean)).length;
-    check(`${full} guns have all 3 levels; only the JAK 12's aren't published (its camos are)`, full === 36 && EXPECTED['JAK 12'].every(l => l === 0));
+    check(`${full} guns have all 3 levels (every gun, incl. the JAK 12 from the game)`, full === 37);
 
     // ---------------------------------------------------------------
     console.log('\n3. Spot checks');
@@ -131,8 +131,12 @@ const check = (label, ok, detail = '') => {
     await page.screenshot({ path: path.join(outDir, 'special-osprey.png') });
     await open({ ui: { mode: 'track', view: 'detail', gun: 'JAK 12', trackMode: 'mp' } });
     rows = await specialRows();
-    check('JAK 12: Landfall, High Woods, Lowtac, each "Unlock level not confirmed yet"', rows.map(r => r.join(' ')).join(' / ') ===
-        'LANDFALL Unlock level not confirmed yet / HIGH WOODS Unlock level not confirmed yet / LOWTAC Unlock level not confirmed yet');
+    check('JAK 12 (checked in game): Landfall 12, High Woods 21, Lowtac 30', rows.map(r => r.join(' ')).join(' / ') ===
+        'LANDFALL Opens at weapon level 12 / HIGH WOODS Opens at weapon level 21 / LOWTAC Opens at weapon level 30');
+    const lowtac = async () => page.locator('.camo-row', { has: page.locator('.camo-name', { hasText: /^LOWTAC$/ }) }).locator('.camo-challenge').textContent();
+    check('JAK 12 Lowtac MP (in game): "Get 40 kills while sliding"', (await lowtac()) === 'Get 40 kills while sliding', await lowtac());
+    await open({ ui: { mode: 'track', view: 'detail', gun: 'JAK 12', trackMode: 'dmz' } });
+    check('JAK 12 Lowtac DMZ (in game): "Get 100 kills while jumping"', (await lowtac()) === 'Get 100 kills while jumping', await lowtac());
     await scrollToSpecial();
     await page.screenshot({ path: path.join(outDir, 'special-jak12.png') });
     await open({ ui: { mode: 'track', view: 'detail', gun: 'ZLR TALONHAWK', trackMode: 'dmz' } });
