@@ -1,5 +1,5 @@
 // Headless browser test: DMZ > REFERENCE (pictures and confirmed notes for things inside DMZ,
-// starting with the X01 Room 202 door codes): the list, search and map filter, a page with its
+// door codes, keypad rooms and tips): the list, search and map filter, a page with its
 // codes, notes and pictures (full-size view), your own notes, and links with key pages.
 // usage: npm test (all suites) or: node tests/test-reference.js
 const { chromium } = require('playwright-core');
@@ -79,15 +79,15 @@ const check = (label, ok, detail = '') => {
     check('…with the picture as a thumbnail (loaded)', await imgLoaded('.ref-card[data-ref="x01-room-202-codes"] .ref-image'));
     await page.screenshot({ path: path.join(outDir, 'reference-list.png') });
     const search = page.locator('.ref-search');
-    await search.fill('202');
-    check('Search "202" finds it', await cards().count() === 1 && /1 of \d+ pages? match "202"/.test(await page.locator('.key-count').textContent()));
+    await search.fill('vault 202');
+    check('Search "vault 202" finds it', await cards().count() === 1 && /1 of \d+ pages? match "vault 202"/.test(await page.locator('.key-count').textContent()));
     await search.fill('4927');
     check('Search by a code ("4927") finds it', await cards().count() === 1);
     await search.fill('deep vault x01');
     check('Every word has to match ("deep vault x01")', await cards().count() === 1);
-    await search.fill('casino');
+    await search.fill('zzqx');
     check('No match: says so', await cards().count() === 0 && (await page.locator('.ref-results .bp-empty').textContent()).startsWith('Nothing matches'));
-    check('Typing keeps focus in the search box and is saved', await search.evaluate(e => e === document.activeElement) && (await saved()).ui.refSearch === 'casino');
+    check('Typing keeps focus in the search box and is saved', await search.evaluate(e => e === document.activeElement) && (await saved()).ui.refSearch === 'zzqx');
     await search.fill('');
     await page.locator('.ref-map-toggle .segment', { hasText: /^HAJIN$/ }).click();
     const hajinCount = refs.filter(r => r.map === 'hajin' || r.map === 'all').length;
@@ -212,12 +212,12 @@ const check = (label, ok, detail = '') => {
     await page.screenshot({ path: path.join(outDir, 'reference-hanex-branches-places.png'), fullPage: false });
 
     await open(ref({ refId: null, refSearch: '' }));
-    await page.locator('.ref-search').fill('cheongun battery');
-    check('Search finds words in the steps and places ("cheongun battery")', await cards().count() === 1 && await page.locator('.ref-card[data-ref="hajin-hanex-branch-vaults"]').count() === 1);
+    await page.locator('.ref-search').fill('car battery cheongun');
+    check('Search finds words in the steps and places ("car battery cheongun")', await cards().count() === 1 && await page.locator('.ref-card[data-ref="hajin-hanex-branch-vaults"]').count() === 1);
     await page.locator('.ref-search').fill('minsok');
     check('…and in a place\'s lines ("minsok": the tower page)', await cards().count() === 1 && await page.locator('.ref-card[data-ref="hajin-hanex-tower-vaults"]').count() === 1);
     await page.locator('.ref-search').fill('');
-    await page.screenshot({ path: path.join(outDir, 'reference-list-4.png'), fullPage: false });
+    await page.screenshot({ path: path.join(outDir, 'reference-list-search-cleared.png'), fullPage: false });
 
     await open(ref({ refId: 'x01-cargo-bay-keypad' }));
     check('Cargo Bay page: WHERE THE CODE CAN BE with 3 places', await page.locator('.ref-spot').count() === 3
@@ -232,7 +232,76 @@ const check = (label, ok, detail = '') => {
     await page.screenshot({ path: path.join(outDir, 'reference-hanex-tower.png'), fullPage: true });
 
     // ---------------------------------------------------------------
-    console.log('\n9. Phone');
+    console.log('\n9. Code-door pages (casino, Citadel cells, Air Base Armory, NuriGO, Dynamic Ops, campaign codes)');
+    const byId = (id) => refs.find(r => r.id === id);
+    const casino = byId('hajin-casino-security-room'), cells = byId('hajin-citadel-south-wing-cells'), armory = byId('hajin-air-base-armory');
+    const mall = byId('hajin-nurigo-mall-security'), ops = byId('hajin-dynamic-op-keypads'), camp = byId('all-campaign-codes-warning');
+    check('All 6 new pages are there (10 pages in all)', [casino, cells, armory, mall, ops, camp].every(Boolean) && refs.length === 10);
+    check('Casino security room: Hajin F4, no key, code new each match (????), 4 steps, ⚠ only 2 sites', casino && casino.map === 'hajin'
+        && casino.grids.join() === 'F4' && !(casino.keys || []).length && casino.codes[0].code === '????' && casino.steps.length === 4
+        && casino.notes.some(n => /No key opens this room/.test(n)) && /Only 2 written sites/.test(casino.verify));
+    check('Citadel cells: B3, two 2-digit notes (## ##), the South Wing and Secondary Control Room keys, 5 steps ending at that key',
+        cells && cells.grids.join() === 'B3' && cells.codes[0].code === '## ##' && cells.keys.join() === 'citadel-south-wing,citadel-secondary-control-room'
+        && cells.steps.length === 5 && /Secondary Control Room key/.test(cells.steps[4]));
+    check('Air Base Armory: card AND 6-digit code (## ## ##), 3 keys, 4 slip spots, ⚠ B5/B6 and outside-the-mission disputes',
+        armory && armory.codes[0].code === '## ## ##' && armory.keys.join() === 'air-base-access-card,air-base-armory-card,air-base-drc-locker'
+        && armory.spots.length === 4 && /B6/.test(armory.verify) && /outside Operation Iron Citadel/.test(armory.verify)
+        && armory.steps.some(s => /TRANSFER SLIP/.test(s)) && armory.steps.some(s => /You need both/.test(s)));
+    check('NuriGO Mall Security: no grid (⚠ H5/H6), ENTRANCE 36, the Coin Mining Den key', mall && !(mall.grids || []).length
+        && /H5/.test(mall.verify) && /H6/.test(mall.verify) && mall.steps.some(s => /ENTRANCE 36/.test(s)) && mall.keys.join() === 'coin-mining-den');
+    check('Dynamic Op keypads: a TIPS page, "HOW IT WORKS", the 3 ops', ops && ops.category === 'tips' && ops.stepsTitle === 'HOW IT WORKS'
+        && ops.spots.map(p => p.name).join() === "Viral Reckoning,Broken Resupply,Dead Man's Cache");
+    check('Campaign codes warning: every map, TIPS, the Stranded codes and Escape 8410', camp && camp.map === 'all' && camp.category === 'tips'
+        && camp.notes.some(n => /0024/.test(n) && /do nothing in DMZ/.test(n)) && camp.notes.some(n => /8410/.test(n)));
+    const k = (id) => data.keys.find(x => x.id === id);
+    check('Key fix: Citadel South Wing (cells need their own code, SW arm of the Y, ⚠ conquestcapped)',
+        /4-digit keypad code/.test(k('citadel-south-wing').opens) && /south-west arm/.test(k('citadel-south-wing').directions) && /conquestcapped/.test(k('citadel-south-wing').verify));
+    check('Key fix: Secondary Control Room (behind the red side door, ⚠ where the room is)',
+        /red side door/.test(k('citadel-secondary-control-room').source) && /disputed/.test(k('citadel-secondary-control-room').verify));
+    check('Key fix: Air Base Armory Card (needs the Transfer Slip code too, reader name, ⚠ outside the mission)',
+        /Transfer Slips/.test(k('air-base-armory-card').opens) && k('air-base-armory-card').aka.includes('Air Base Armory Access Card')
+        && /outside Operation Iron Citadel/.test(k('air-base-armory-card').verify));
+    check('The Casino Ground Floor key is not linked to the security room', !refs.some(r => (r.keys || []).includes('casino-ground-floor')));
+
+    await open(ref({ refId: null, refSearch: '' }));
+    const tipsHead = page.locator('.ref-results .key-group-heading', { hasText: 'TIPS' });
+    check('The list has a TIPS group with 2 pages', await tipsHead.count() === 1 && (await tipsHead.locator('.recipe-count').textContent()) === '2');
+    await page.screenshot({ path: path.join(outDir, 'reference-list-full.png'), fullPage: true });
+    await page.locator('.ref-search').fill('0024');
+    check('Search "0024" finds the campaign codes warning', await cards().count() === 1 && await page.locator('.ref-card[data-ref="all-campaign-codes-warning"]').count() === 1);
+    await page.locator('.ref-search').fill('transfer slip');
+    check('Search "transfer slip" finds the Air Base Armory page', await cards().count() === 1 && await page.locator('.ref-card[data-ref="hajin-air-base-armory"]').count() === 1);
+    await page.locator('.ref-search').fill('');
+    await page.locator('.ref-map-toggle .segment', { hasText: /^X01$/ }).click();
+    check('X01 shows the campaign warning too (it\'s for every map)', await page.locator('.ref-card[data-ref="all-campaign-codes-warning"]').count() === 1);
+    await page.locator('.ref-map-toggle .segment', { hasText: /^ALL$/ }).click();
+
+    await open(ref({ refId: 'hajin-dynamic-op-keypads' }));
+    check('Dynamic Op page: HOW IT WORKS (3 steps) and THE OPS (3 places)',
+        await page.locator('.key-section', { has: page.locator('ol.ref-steps') }).locator('.camo-section').textContent() === 'HOW IT WORKS'
+        && await page.locator('ol.ref-steps li').count() === 3 && await page.locator('.ref-spot').count() === 3
+        && await page.locator('.key-section', { has: page.locator('.ref-spots') }).locator('.camo-section').textContent() === 'THE OPS');
+    check('…subtitle: Hajin · Changes each match · TIPS', (await page.locator('.pinned-header .panel-subtitle').textContent()) === 'HAJIN · Changes each match · TIPS');
+    await page.screenshot({ path: path.join(outDir, 'reference-dynamic-ops.png'), fullPage: true });
+
+    await open(ref({ refId: 'hajin-nurigo-mall-security' }));
+    check('NuriGO page: no grid chip in the header (grid not published), 5 steps', await page.locator('.pinned-header .key-grid').count() === 0
+        && await page.locator('ol.ref-steps li').count() === 5);
+
+    await open(ref({ refId: 'hajin-air-base-armory' }));
+    check('Armory page: WHERE THE SLIPS HAVE BEEN (4 places, 1 ⚠), 3 related keys', await page.locator('.ref-spot').count() === 4
+        && await page.locator('.ref-spot-verify').count() === 1 && await page.locator('.ref-link').count() === 3);
+    await page.screenshot({ path: path.join(outDir, 'reference-air-base-armory.png'), fullPage: true });
+
+    await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'keys', keyId: 'citadel-south-wing' } });
+    const cellsLink = page.locator('.ref-link', { hasText: 'Citadel South Wing cells' });
+    check('The Citadel South Wing key page links to the cells page', await cellsLink.count() === 1);
+    await cellsLink.click();
+    check('…which opens it, with the code chip ## ##', (await h2()) === 'Citadel South Wing cells' && (await page.locator('.ref-code-value').first().textContent()) === '## ##');
+    await page.screenshot({ path: path.join(outDir, 'reference-citadel-cells.png'), fullPage: true });
+
+    // ---------------------------------------------------------------
+    console.log('\n10. Phone');
     await page.setViewportSize({ width: 390, height: 844 });
     await open(ref({ refId: 'x01-room-202-codes' }));
     check('Phone: no sideways page scroll on a page', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));

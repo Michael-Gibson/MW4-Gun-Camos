@@ -974,10 +974,11 @@ const dmzSettings = {
         { id: "air-base-access-card", name: "Air Base Access Card - Multi Use", map: "hajin", area: "Chang-san Air Base", grids: ["B5"], gridNote: "one site says B6", rarity: "epic",
             opens: "Locked doors around the air base, and the Admin Complex No. 2 server room terminal", directions: "Chang-san Air Base, Admin Complex No. 2", source: "Picked up during Operation Iron Citadel", uses: "Multi use" },
         { id: "air-base-armory-card", name: "Air Base Armory Card - Single Use", map: "hajin", area: "Chang-san Air Base", grids: ["B5"], gridNote: "two sites say B6", rarity: "legendary",
-            opens: "The bunker armory", directions: "Chang-san Air Base bunker", source: "Upgrade the Multi Use card at the Admin Complex No. 2 server room terminal",
-            aka: ["Airbase Armory Keycard - Single Use", "Air Base Armory Keycard (Single Use)"], verify: "Sites spell the name several ways; check the in-game name." },
+            opens: "The bunker armory, together with the 6-digit code from the three Transfer Slips (you need both: see the Air Base Armory page)", directions: "Chang-san Air Base bunker", source: "Upgrade the Multi Use card at the Admin Complex No. 2 server room terminal",
+            aka: ["Airbase Armory Keycard - Single Use", "Air Base Armory Keycard (Single Use)", "Air Base Armory Access Card"],
+            verify: "Whether it works outside Operation Iron Citadel is disputed: codcentral says yes; conquestcapped and gamingpromax say mission only." },
         { id: "air-base-drc-locker", name: "Air Base DRC Weapons Locker", map: "hajin", area: "Chang-san Air Base", grids: ["B6"], rarity: "ultra",
-            opens: "The DRC (Elite) Weapons Locker in the secure armory deep in the bunker", directions: "Deep inside the Chang-san bunker (the Operation Iron Citadel area)", source: "Rare loot" },
+            opens: "The DRC (Elite) Weapons Locker in the secure armory deep in the bunker", directions: "Deep inside the Chang-san bunker (the Operation Iron Citadel area), inside the armory that takes the armory card plus the Transfer Slip code", source: "Rare loot" },
         { id: "supreme-leaders-bunker", name: "Supreme Leader's Bunker Access Card", map: "hajin", area: "Chang-san Air Base", grids: ["B6"], rarity: "legendary",
             opens: "The Supreme Leader's Bunker: private rooms, a locker corridor and a Lieutenant crate",
             directions: "Admin Complex No. 2: take the \"02\" stairwell down to the basement, to the white blast doors with red star crests. The card reader is on the right.",
@@ -994,7 +995,7 @@ const dmzSettings = {
         // ===== HAJIN: Cheongun Village =====
         { id: "counting-room-vault", name: "Counting Room Vault", map: "hajin", area: "Cheongun Village", grids: ["F4"], rarity: "epic",
             opens: "The Heavenly Luck Casino counting room: a weapons room plus a vault with safe-deposit boxes and a safe (Nuclear Program Files, Encrypted Archive and a Gold Skull have been found)",
-            directions: "Heavenly Luck Casino main floor: in the front doors, turn right down the hallway to the staff area behind the gaming floor. Dark wooden door with a keypad and fingerprint reader. The key also opens the inner door (its keypad does nothing).",
+            directions: "Heavenly Luck Casino main floor: in the front doors, turn right down the hallway to the staff area behind the gaming floor. Dark wooden door with a keypad and fingerprint reader. The key also opens the inner door (its keypad does nothing). The casino security room keypad nearby is a different door, with no key (see its page).",
             source: "Operation Silent Ledger reward; also loot (a Rice Mill industrial locker or a Haksan School military locker)" },
         { id: "vault-armory", name: "Vault Armory", map: "hajin", area: "Cheongun Village", grids: ["F4"], rarity: "epic",
             opens: "A caged armory under the casino",
@@ -1110,9 +1111,13 @@ const dmzSettings = {
         { id: "citadel-main-control-room", name: "The Citadel Main Control Room", map: "hajin", area: "14th Political Prison", grids: ["B3"], rarity: "uncommon",
             opens: "The main control room", directions: "Citadel East Wing, by the \"Officers Only\" sign.", source: "The room behind the K9 Core Terminal: feed it four K9 Battery Cores" },
         { id: "citadel-secondary-control-room", name: "The Citadel Secondary Control Room", map: "hajin", area: "14th Political Prison", grids: ["B3"], rarity: "uncommon",
-            opens: "The secondary control room (its cameras open two fences)", directions: "Citadel South Wing, floor 2.", source: "Loot (South Wing)" },
+            opens: "The secondary control room (its cameras open two fences to the northern loot rooms)", directions: "Citadel South Wing, floor 2.",
+            source: "South Wing, past the cells keypad: a lever opens a red side door, and the key is on a desk by two monitors (5 sites; see the South Wing cells page)",
+            verify: "Where the room is is disputed: South Wing floor 2, the landing marked 2 in the middle of the Citadel (dmztracker.com), up the centre stairs two flights to a balcony (quoramarketing), or one floor above the main control room (dmzradar)." },
         { id: "citadel-south-wing", name: "The Citadel South Wing", map: "hajin", area: "14th Political Prison", grids: ["B3"], rarity: "uncommon",
-            opens: "The exterior door of the south wing", directions: "The Citadel.", source: "Loot" },
+            opens: "The exterior door of the south wing. The cells inside take a separate 4-digit keypad code from 2 notes (see the South Wing cells page).",
+            directions: "The Citadel: the street-side exterior door on the south-west arm of the Y-shaped building.", source: "Loot",
+            verify: "One site (conquestcapped) says this key alone gets you past the cells keypad; dmzmap and dmzcodex say it opens only the outer door." },
         { id: "citadel-east-wing", name: "The Citadel East Wing", map: "hajin", area: "14th Political Prison", grids: ["C3"], rarity: "uncommon",
             opens: "The East Wing office", directions: "The Citadel.", source: "Unknown", aka: ["The Citadel East Wing Office"] },
         { id: "prison-encampment-storage", name: "Prison Encampment Storage", map: "hajin", area: "14th Political Prison", grids: ["C3"], rarity: "rare",
@@ -1210,7 +1215,7 @@ const dmzSettings = {
     //   title, summary (one line on the card), map ("hajin" | "x01" | "all"), category (below)
     //   area, floor, grids - where it is (optional)
     //   codes    - [{ code, note }] shown big; codesNote - a line under them
-    //   steps    - how to do it, in order (shown numbered)
+    //   steps    - how to do it, in order (shown numbered), under stepsTitle (default "HOW TO OPEN IT")
     //   spots    - [{ name, grids, floor, lines: [...], verify }]: places (where a code can be, each
     //              bank branch...), under spotsTitle (default "WHERE")
     //   notes    - confirmed notes (one per line)
@@ -1363,7 +1368,146 @@ const dmzSettings = {
             keys: ["design-center-directors-office", "netshin-security-office", "hanex-guard-station"],
             tags: ["hanex", "bank", "tower", "vault", "floor 17", "6-digit", "code", "note", "split authorization", "supply drop", "dbn", "helipad", "hanwoori", "minsok", "art school", "netshin", "hotel lucera", "703", "gold bar"],
             source: "dmzmap grid-vaults (22 Nov 2026), gamerant (20 Nov, 12 Nov), showgamer (21 Nov), buymmog (21 Nov), gamerfuzion (two runs), dmzcodex, hajindmzkeys (10 Nov), dmzinteractivemap (16 Nov), finalboss (11 Nov), tcno videos (30 Oct, 1 Nov), dexerto (24 Oct)", checked: "12 Dec 2026",
-            verify: "Whether the rooftop split code changes each match isn't confirmed (one run got 490351). Where the Design Center key drops is disputed (one site: random loot)." }
+            verify: "Whether the rooftop split code changes each match isn't confirmed (one run got 490351). Where the Design Center key drops is disputed (one site: random loot)." },
+        { id: "hajin-casino-security-room", title: "Casino security room", map: "hajin", category: "codes", area: "Cheongun Village",
+            floor: "Heavenly Luck Casino, main floor", grids: ["F4"],
+            summary: "A 4-digit keypad room on the casino floor with no key: the code is on a small red display on a desk inside, new each match",
+            codes: [{ code: "????", note: "new every match: read it off the red display inside" }],
+            codesNote: "Every code seen so far was different (7133, 6994, 5584, 6086), so don't try old ones.",
+            steps: [
+                "Go in the south main doors under the Heavenly Luck sign, cross the lobby past the concierge desk, then go right through the glass double doors into the cashier hall (codcentral). dmzmap puts the door in the hallway beside the counting room vault.",
+                "Read the code off the small red display on the desk inside: through the window blinds from the hallway (dmzmap's quick way; codcentral says the blinds hide most of it), or on the cameras.",
+                "Cameras: the security station on the upper level (prompt \"Use Security Station - Upper Levels\"). codcentral says it's Camera 08.",
+                "Enter the 4 digits at the keypad on the wall at the far end of the glass front. No key is needed."
+            ],
+            notes: [
+                "No key opens this room (codcentral). The Heavenly Luck Casino Ground Floor key isn't for it.",
+                "Not the counting room vault next to it: that takes the Counting Room Vault key, and its inner keypad and fingerprint reader do nothing (4 sites).",
+                "Inside: filing cabinets, a yellow staff locker, a computer and a wall First Aid Kit. Mostly crafting parts (Binding Catalyst, Nylon Laminate, Biomaterials, Battery, Lightbulb, a Smelling Salts recipe); codcentral puts a run at $2,100 or more.",
+                "A wrong code: no site says what happens. Write it in YOUR NOTES if you find out."
+            ],
+            tags: ["keypad", "code", "casino", "heavenly luck", "security room", "hidden room", "red display", "camera", "camera 08", "security station", "blinds", "cashier", "counting room", "cheongun"],
+            source: "dmzmap (casino guide 1 Dec 2026, door codes 4 Dec), codcentral (27 Nov, updated 4 Dec)", checked: "12 Dec 2026",
+            verify: "Only 2 written sites, and they place the door differently (the hallway by the counting room, or the cashier hall's glass office: maybe the same room). Camera 08, reading it with the power off, and the loot are each from one site." },
+        { id: "hajin-citadel-south-wing-cells", title: "Citadel South Wing cells", map: "hajin", category: "codes", area: "14th Political Prison",
+            floor: "The Citadel, South Wing", grids: ["B3"],
+            summary: "A 4-digit keypad inside the South Wing: two notes in the open cells give 2 digits each; behind it is the Secondary Control Room key",
+            codes: [{ code: "## ##", note: "2 digits from each note: the first pair, then the last pair" }],
+            codesNote: "The code, and which cells hold the notes, change every match. Read each note for whether it's the first or last two digits; if it doesn't say, try the downstairs pair first (a community guess, not a rule).",
+            steps: [
+                "Open the South Wing's outer door with The Citadel South Wing key: the street-side door on the south-west arm of the Y-shaped building.",
+                "Search the open cells for two glowing notes with 2 digits each. One can be in a cell you can't open yet; no way around that is confirmed.",
+                "Put them in order: each note should say whether it's the first or last pair (2 sites). Some guides say the first pair is downstairs and the second upstairs.",
+                "The keypad is under the stairs at the far end of the South Wing, next to the \"Officer's Only\" door. Enter the 4 digits.",
+                "Inside: pull the lever to open the red side door. The Citadel Secondary Control Room key is on a desk by two monitors."
+            ],
+            notes: [
+                "The South Wing key opens only the outer door, and another South Wing key won't open the cells keypad (dmzmap, dmzcodex). One site (conquestcapped) says otherwise.",
+                "Cell loot is generally poor: the prize is the Secondary Control Room key. That room's cameras open two fences to the northern loot rooms.",
+                "Not a code door: the East Wing cells open with 8 K9 Battery Cores.",
+                "Ignore posted \"codes\" such as 53 (a fragment) or 72948531 (8 digits, flagged unverified by its own site): the code is new each match.",
+                "A wrong code: no site says what happens."
+            ],
+            keys: ["citadel-south-wing", "citadel-secondary-control-room"],
+            tags: ["keypad", "code", "citadel", "prison", "14th political prison", "south wing", "cells", "notes", "lever", "red door", "secondary control room", "officer's only", "y-shaped"],
+            source: "dmzmap (4 Dec 2026), dmzcodex (25 Oct, 7 Nov), damnmodz (18 Nov), finalboss (29 Oct), patchcrazy (27 Oct), gamingdeputy (27 Oct), quoramarketing (28 Oct), conquestcapped (28 Oct), codcentral (1 Dec), dmzradar, dexerto (24 Oct), mw4field", checked: "12 Dec 2026",
+            verify: "No site quotes the notes' wording or gives the keypad's floor. The downstairs-first order is a community guess. One site says the South Wing key alone gets you past the keypad." },
+        { id: "hajin-air-base-armory", title: "Air Base Armory (Transfer Slips)", map: "hajin", category: "codes", area: "Chang-san Air Base",
+            floor: "Underground bunker", grids: ["B5"],
+            summary: "Operation Iron Citadel: the bunker armory takes the single-use armory card AND a 6-digit code from three Transfer Slips",
+            codes: [{ code: "## ## ##", note: "First, Second, Third Segment, in that order" }],
+            codesNote: "New every match. Enter the segments in order (First, Second, Third), not the order you found them. The HUD's \"Known Digits\" counter (1/3, 2/3, 3/3) puts them in order for you.",
+            steps: [
+                "During Operation Iron Citadel, get the Air Base Access Card (Multi Use) and upgrade it to the Air Base Armory Card (Single Use) at the Admin Complex No. 2 server room terminal.",
+                "Find the three notes titled \"TRANSFER SLIP – DO NOT FILE\" (\"Item: Armory access code fragment\", \"Authority: Lt. Bale\"). Each is labelled First, Second or Third Segment.",
+                "Go into the Air Base Bunker (THREAT: EXTREME): the big doors in the hillside on the south of the base, in through the Entrance Garage, then follow the corridors down. gamerfuzion: down the stairs and drop down twice; about 3 bots wait at the bottom.",
+                "At the heavy red-trimmed \"OFFICERS ONLY\" vault door, enter the 6 digits at the keypad (\"ENTER ACCESS CODE\") and swipe the card at the reader on the right. You need both."
+            ],
+            spotsTitle: "WHERE THE SLIPS HAVE BEEN",
+            spots: [
+                { name: "Administration: Conference Room",
+                    lines: ["On the central (long) meeting table. Both sites that name it found the First Segment here (dtgre, codcentral)."] },
+                { name: "Medical wing",
+                    lines: ["A desk in the lab near the test tubes (dtgre), or a chair in the waiting room (codcentral): the Second Segment for both. allthings also found \"Second Segment: 28\" on a desk."] },
+                { name: "Control Room workstations",
+                    lines: ["The Third Segment (dtgre, codcentral). allthings and gamerfuzion found one here too."] },
+                { name: "Other spots reported",
+                    lines: ["The Recovery Room reception desk, the Administrative Wing Dining Room (east side) and the downstairs Security Wing (gamerant)."],
+                    verify: "Second-hand: quoted by dmztracker.gg and itechguides; we couldn't read gamerant's page." }
+            ],
+            notes: [
+                "Inside: the Armory Manifest (mission item), munitions crates, weapon lockers (6 or more on gamerant), a footlocker, a rifle case and the DRC Weapons Locker (needs the Air Base DRC Weapons Locker key).",
+                "Seen inside over codcentral's 4 runs: Epic Kastov 762, M4 and Han 86, Rare APOC-338, a 2-plate vest, 3D printer recipes (3-Plate Ballistic Gel Vest, Advanced UAV, Zip Gun), a W.M.D. Manifest ($5,000) and Nuclear Program Files.",
+                "Watch for a Colossus: sites say it waits behind the door or comes down the corridor when it opens; one says not reliably.",
+                "Patch 23 Nov: the keycard step no longer gets stuck when another team picks up the keycard.",
+                "Not the Supreme Leader's Bunker: that's a different door."
+            ],
+            keys: ["air-base-access-card", "air-base-armory-card", "air-base-drc-locker"],
+            tags: ["keypad", "code", "air base", "chang-san", "armory", "bunker", "iron citadel", "transfer slip", "segment", "lt. bale", "bale", "officers only", "colossus", "drc", "6-digit"],
+            source: "allthings (21 Oct 2026), dtgre (24 Oct), itechguides (3 Nov), vgkami (30 Oct, 5 Nov), dmztracker.gg (27 Oct, 23 Nov), dmzmap (22 Nov), codcentral (12 Nov, 17 Nov), conquestcapped, gamerfuzion, gamingroute, mw4dmz.site", checked: "12 Dec 2026",
+            verify: "Grid B5 (dmzmap, itechguides) or B6 (codcentral), and the floor isn't settled. Whether the slips always spawn in the same rooms is disputed (one site says they no longer do), and so is whether the card and code work outside Operation Iron Citadel (codcentral: yes; conquestcapped, gamingpromax: no)." },
+        { id: "hajin-nurigo-mall-security", title: "NuriGO Mall Security (Shopping Hacks)", map: "hajin", category: "codes", area: "NuriGO Mall",
+            floor: "Underground parking, \"ENTRANCE 36\"",
+            summary: "Operation Shopping Hacks: hack a laptop near Lt. Jang-ui's camp for the 4-digit code, then open the keypad door in the underground parking",
+            codes: [{ code: "####", note: "shown in your objective after the laptop hack" }],
+            codesNote: "The objective reads \"Use Code #### to Unlock Mall Security\". New every match (codes seen: 1438, 4937, 3129, 7813).",
+            steps: [
+                "Clear the shops around Lt. Jang-ui's encampment in NuriGO Mall.",
+                "Find the laptop on the counter beside a window (dmzcodex), hold to hack it, and wait for Overlord's analysis.",
+                "Your objective now reads \"Use Code #### to Unlock Mall Security\".",
+                "Go outside and down the underground parking ramp to \"ENTRANCE 36\": the door says \"UNLOCKS VIA KEYPAD – LOCKED\". Enter the code.",
+                "Inside, \"Explore the Security Annex\": restart the portable generator (a timing minigame) and decrypt the laptop note on the workbench."
+            ],
+            notes: [
+                "The code only seems to exist during the mission: no site covers opening this door outside Shopping Hacks.",
+                "A note nearby says the door is locked for \"bot core v2 testing\" (codcentral). One working K9 Battery Core has been found in a container inside (dmztracker.gg only).",
+                "The mission rewards the Coin Mining Den key (NuriGO West). The mall's other keys, Shopping DRC Locker and Jang-ui's Converted Power Room, aren't code doors.",
+                "One route (gamerant, second-hand) mentions a second laptop behind the security room."
+            ],
+            keys: ["coin-mining-den"],
+            tags: ["keypad", "code", "nurigo", "mall", "mall security", "shopping hacks", "laptop", "hack", "jang-ui", "entrance 36", "parking", "garage", "security annex", "generator", "k9 battery core"],
+            source: "allthings (21 Oct 2026), codcentral (updated 16 Nov), dmzmap (22 Nov), gamingroute (24 Oct), dmzcodex (7 Nov), dmztracker.gg (16 Nov)", checked: "12 Dec 2026",
+            verify: "No site gives a grid square (the mall is H6 on dmzmap, the NuriGO police station H5) or the parking level." },
+        { id: "hajin-dynamic-op-keypads", title: "Dynamic Op keypads", map: "hajin", category: "tips", area: "Changes each match",
+            summary: "Most locked keypad doors around Hajin belong to a Dynamic Op: hold the op and the code shows in your objective",
+            codes: [{ code: "####", note: "in your objective once you reach the keypad step" }],
+            codesNote: "Every source agrees the code is random each match, so codes posted online won't work.",
+            stepsTitle: "HOW IT WORKS",
+            steps: [
+                "Take the Dynamic Op: from a Dynamic Op phone in the match, or pick it at Deploy. Without it the code doesn't show (dmzmap).",
+                "Do the op's steps until the objective reads \"Use Code #### to Unlock ...\". For Broken Resupply you find the code in a safe first.",
+                "Go to the marked door (dmzmap: an industrial metal door with a keypad and fingerprint panel, prompt \"ENTER ACCESS CODE\") and enter the code."
+            ],
+            spotsTitle: "THE OPS",
+            spots: [
+                { name: "Viral Reckoning",
+                    lines: ["Kill the HVT carrying an enemy radio to learn where the scientist is, open the keypad door (\"Use Code #### to Unlock Keypad\"), carry the scientist to the chopper, then plant the explosive on the bio-WMD (or exfil for partial credit).",
+                        "Doors seen: Cheongun Outskirts (west Cheongun), DBN HQ, Songdo Wharf (a locker room), Deadtown (one player)."] },
+                { name: "Broken Resupply",
+                    lines: ["Hack the Comms Server, defend it, loot the marked item from the trunk, find the keypad code in the safe, use the code, then plant the bomb on the WMD (red barrels behind the door).",
+                        "Seen: a green safe in a NuriGO West back office; a Compound Charlie safe with a Cheongun Village keypad."] },
+                { name: "Dead Man's Cache",
+                    lines: ["\"Use Code #### to Unlock the HVT's Room\": behind the door a laptop lets you \"Download HVT Cache Location\".",
+                        "Doors seen: Songdo Wharf; Imjin Farmland, a yellow door \"Dr. Sung's Office\" (one site)."],
+                    verify: "dmzcodex's page for this op doesn't mention a keypad." }
+            ],
+            notes: [
+                "Official fix (20 Oct Early Access notes): some ops could put the code safe in a locked space. If you can't reach the safe, that's this old bug.",
+                "One site (dtgre) gives 1957 for Broken Resupply as if it were fixed; every other site says the code changes.",
+                "A wrong code: no site says what happens."
+            ],
+            tags: ["keypad", "code", "dynamic op", "dynamic ops", "viral reckoning", "broken resupply", "dead man's cache", "scientist", "safe", "wmd", "hvt", "objective", "phone", "deploy"],
+            source: "dmzmap (dynamic ops 6 Dec 2026, door codes 4 Dec, Cheongun Outskirts 27 Oct), codcentral (7 Dec), dmzradar, dmzcodex (22 Oct, 1 Nov), dtgre (21, 24 Oct), gamerfuzion, dmztracker.gg (3 Nov), mw4.gg patch notes (21 Oct)", checked: "12 Dec 2026",
+            verify: "Where each op's door is changes: the places listed are only ones players have reported." },
+        { id: "all-campaign-codes-warning", title: "Campaign codes don't work in DMZ", map: "all", category: "tips",
+            summary: "Codes from the campaign mission Stranded (0024, 8609...) are campaign-only: they open nothing in DMZ",
+            notes: [
+                "The Stranded mission's codes are fixed and campaign-only: 0024, 8609, 0078, 0600, 1234, 6789, 0330, 0008. They do nothing in DMZ (dmzradar, mw4field, conquestcapped, mw4dmz.site, gamingroute).",
+                "Other campaign codes, such as the Escape safe's 8410, don't apply either.",
+                "DMZ keypad codes are new every match (X01 Room 202 may be the one exception): get them in the raid, from a note, a display or your objective. The other DOOR CODES pages say where."
+            ],
+            tags: ["campaign", "stranded", "escape", "keypad", "code", "0024", "8609", "0078", "0600", "1234", "6789", "0330", "0008", "8410"],
+            source: "dmzradar, mw4field, conquestcapped, mw4dmz.site, gamingroute (24 Oct 2026)", checked: "12 Dec 2026" }
     ],
 
     // ---- MAP (DMZ Loadout > MAP) ----

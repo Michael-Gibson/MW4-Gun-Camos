@@ -3676,7 +3676,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if ((r.steps || []).length) {
             const ol = el('ol', 'ref-notes ref-steps');
             r.steps.forEach(n => ol.appendChild(el('li', null, n)));
-            section('HOW TO OPEN IT', ol);
+            section(r.stepsTitle || 'HOW TO OPEN IT', ol);
         }
         if ((r.spots || []).length) {
             // Places: where a code can be, each bank branch... each with its grid squares
