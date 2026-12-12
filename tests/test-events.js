@@ -87,7 +87,7 @@ const span = (ms) => {
     const liveCount = evs.filter(e => times(e, now).status === 'live').length;
     await open({ ui: { mode: 'track', view: 'detail' } });
     const tabs = await page.locator('#tabsContainer .toggle-button').evaluateAll(bs => bs.map(b => b.firstChild.textContent.trim()));
-    check('EVENTS tab sits between DMZ LOADOUT and CHALLENGES', tabs.indexOf('EVENTS') === tabs.indexOf('DMZ LOADOUT') + 1 && tabs.indexOf('CHALLENGES') === tabs.indexOf('EVENTS') + 1, tabs.join(','));
+    check('EVENTS tab sits between DMZ and CHALLENGES', tabs.indexOf('EVENTS') === tabs.indexOf('DMZ') + 1 && tabs.indexOf('CHALLENGES') === tabs.indexOf('EVENTS') + 1, tabs.join(','));
     check(`The tab shows how many are live ("${liveCount} LIVE")`, (await page.locator('.events-toggle .tab-badge').textContent()) === `${liveCount} LIVE`);
     await page.locator('#tabsContainer .events-toggle').click();
     check('Clicking it opens EVENTS (saved), weapon list hidden', (await saved()).ui.mode === 'events' && await page.locator('.left-panel').isHidden()

@@ -72,8 +72,9 @@ button { font-family: inherit; }
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 12px 18px;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    padding: 8px 14px;
     background: linear-gradient(180deg, #131a17, #0e1311);
     border: 1px solid var(--line);
     border-bottom: 2px solid var(--accent-dim);
@@ -88,8 +89,9 @@ button { font-family: inherit; }
 }
 
 .brand-mark {
-    width: 14px;
-    height: 34px;
+    width: 12px;
+    height: 28px;
+    flex-shrink: 0;
     background: var(--accent);
     clip-path: polygon(0 0, 100% 15%, 100% 85%, 0 100%);
     box-shadow: 0 0 14px var(--accent-glow);
@@ -98,19 +100,12 @@ button { font-family: inherit; }
 .app-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.9rem;
+    font-size: 1.45rem;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     line-height: 1;
+    white-space: nowrap;
     color: var(--text);
-}
-
-.app-subtitle {
-    margin: 4px 0 0;
-    font-size: 0.78rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-faint);
 }
 
 .header-actions {
@@ -156,19 +151,20 @@ button { font-family: inherit; }
     background: rgba(240, 164, 58, 0.08);
 }
 
-/* ===== TABS ===== */
+/* ===== TABS (in the header bar, between the title and Export / Import / Reset) ===== */
 .tabs-container {
+    flex: 1 1 560px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    margin: 14px 0 8px;
+    gap: 6px;
+    margin: 0;
 }
 
 .toggle-button {
-    padding: 9px 16px;
+    padding: 7px 13px;
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--text-dim);
@@ -220,8 +216,7 @@ button { font-family: inherit; }
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 16px;
-    min-height: 22px;
-    margin-bottom: 12px;
+    margin: 10px 2px 0;
     font-size: 0.78rem;
     color: var(--text-dim);
     letter-spacing: 0.04em;
@@ -262,6 +257,7 @@ button { font-family: inherit; }
     align-items: flex-start;
     gap: 16px;
     min-height: 0;
+    margin-top: 12px;
 }
 
 .left-panel,
@@ -270,7 +266,8 @@ button { font-family: inherit; }
     border: 1px solid var(--line);
     border-radius: 10px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-    max-height: calc(100vh - 190px);
+    /* down to the window's bottom edge: --panel-top is set by script.js (updatePanelTop) */
+    max-height: calc(100vh - var(--panel-top, 150px) - 20px);
     overflow-y: auto;
 }
 
@@ -3021,4 +3018,154 @@ button.toast:hover .toast-view { color: var(--accent); }
 .event-camo-text .event-mode-tag { display: inline-block; min-width: 30px; text-align: center; }
 @media (max-width: 800px) {
     .event-list { grid-template-columns: 1fr; }
+}
+
+/* ===== DMZ SCREEN: its sections down the left (#dmzNav) ===== */
+.legend[hidden],
+.side-nav[hidden] { display: none; }
+
+.side-nav {
+    width: 248px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.side-nav-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 2px 6px 10px;
+    border-bottom: 1px solid var(--line);
+}
+.side-nav-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text);
+}
+.side-nav-toggle {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    font-size: 1.1rem;
+    line-height: 1;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+.side-nav-toggle:hover { color: var(--accent); border-color: var(--accent); }
+.side-nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.side-nav-list { display: flex; flex-direction: column; gap: 3px; }
+.side-nav-item {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 2px;
+    align-items: center;
+    width: 100%;
+    padding: 9px 10px 9px 11px;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-left: 3px solid transparent;
+    border-radius: 0 6px 6px 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.side-nav-label {
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    color: var(--text-dim);
+}
+.side-nav-meta { grid-column: 2; font-size: 0.72rem; color: var(--text-faint); letter-spacing: 0.02em; }
+.side-nav-label { grid-column: 2; }
+.side-nav-icon {
+    grid-row: 1 / span 2;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--text-faint);
+}
+.side-nav-item:hover .side-nav-icon { color: var(--text); }
+.side-nav-item.active .side-nav-icon { color: var(--accent); }
+
+/* Folded down to icons: about 60px wide, the page gets the rest */
+.side-nav.collapsed { width: 60px; padding: 12px 6px; }
+.side-nav.collapsed .side-nav-title,
+.side-nav.collapsed .side-nav-label,
+.side-nav.collapsed .side-nav-meta { display: none; }
+.side-nav.collapsed .side-nav-head { justify-content: center; padding: 0 0 6px; }
+.side-nav.collapsed .side-nav-item { grid-template-columns: 1fr; justify-items: center; padding: 11px 0; }
+.side-nav.collapsed .side-nav-icon { grid-row: auto; width: 22px; height: 22px; }
+.side-nav-item:hover { background: var(--panel-2); border-left-color: var(--accent-dim); }
+.side-nav-item:hover .side-nav-label { color: var(--text); }
+.side-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.side-nav-item.active { background: rgba(143, 220, 90, 0.1); border-left-color: var(--accent); }
+.side-nav-item.active .side-nav-label { color: var(--accent); }
+.side-nav-item.active .side-nav-meta { color: var(--text-dim); }
+
+/* MAP: the key bar sits next to the MAP title */
+.title-row .map-bar { flex: 1; min-width: 280px; margin-top: 0; justify-content: flex-end; }
+.map-btn.map-expand { border-color: var(--accent-dim); color: var(--accent); }
+.map-btn.map-expand.active { color: #0b120d; background: var(--accent); border-color: var(--accent); }
+
+/* MAP > EXPAND: only the map panel is left, so the map fills the window (Esc to leave) */
+body.map-expanded .app-header,
+body.map-expanded .legend,
+body.map-expanded .side-nav,
+body.map-expanded .map-note { display: none; }
+body.map-expanded #gunListContainer { margin-top: 0; }
+
+/* Narrower windows: the tabs get a row of their own under the title */
+@media (max-width: 1320px) {
+    .tabs-container { order: 3; flex-basis: 100%; }
+}
+
+/* Smaller windows: the panels wrap so the DMZ sections can take a row of their own
+   (phones already stack everything in one column) */
+@media (min-width: 801px) and (max-width: 1100px) {
+    #gunListContainer { flex-wrap: wrap; align-content: flex-start; row-gap: 10px; }
+}
+
+@media (max-width: 1100px) {
+    /* Smaller windows and phones: the DMZ sections become a row (swipe along it on a phone)
+       above the page, so the page keeps its full width */
+    .side-nav,
+    .side-nav.collapsed { width: 100%; padding: 6px; }
+    /* no folding here: the row is already slim, and the names stay readable */
+    .side-nav-head,
+    .side-nav-icon { display: none; }
+    .side-nav.collapsed .side-nav-label { display: block; }
+    .side-nav-list { flex-direction: row; overflow-x: auto; gap: 4px; }
+    .side-nav-item {
+        display: block;
+        flex: 0 0 auto;
+        width: auto;
+        padding: 7px 10px;
+        border-left: none;
+        border-bottom: 3px solid transparent;
+        border-radius: 6px 6px 0 0;
+    }
+    .side-nav-item:hover { border-bottom-color: var(--accent-dim); }
+    .side-nav-item.active { border-bottom-color: var(--accent); }
+    .side-nav-meta { display: none; }
 }

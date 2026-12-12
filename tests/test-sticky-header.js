@@ -126,7 +126,7 @@ const check = (label, ok, detail = '') => {
     })));
 
     // ---------------------------------------------------------------
-    console.log('\n4. DMZ Loadout: the header (title, tabs, subtitle, stat tiles) stays at the top too');
+    console.log('\n4. DMZ: the header (section title, subtitle, stat tiles) stays at the top too; the sections stay in the sidebar');
     await page.setViewportSize({ width: 1400, height: 900 });
     const PIN = '.pinned-header';
     const pinnedAfterScroll = async (label, shot, minScroll = 300) => {
@@ -140,22 +140,24 @@ const check = (label, ok, detail = '') => {
     const inPin = async (sel) => (await page.locator(`${PIN} ${sel}`).count()) > 0 && await page.locator(`${PIN} ${sel}`).first().isVisible();
 
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null } });
-    check('Weapons & Manuals: title, tabs, subtitle and the 4 stat tiles are in the pinned header',
-        await inPin('h2') && await inPin('.view-toggle') && await inPin('.panel-subtitle') && await page.locator(`${PIN} .stat-card`).count() === 4);
+    check('Weapons & Manuals: section title, subtitle and the 4 stat tiles are in the pinned header',
+        (await page.locator(`${PIN} h2`).textContent()) === 'WEAPONS & MANUALS' && await inPin('.panel-subtitle') && await page.locator(`${PIN} .stat-card`).count() === 4);
+    check('…and no sub-tab row in it any more (the sections are in the DMZ sidebar)', await page.locator(`${PIN} .view-toggle`).count() === 0 && await page.locator('#dmzNav').isVisible());
     await pinnedAfterScroll('Weapons & Manuals', 'sticky-dmz-weapons.png');
-    await page.locator(`${PIN} .view-toggle .segment`, { hasText: /^BLUEPRINTS & RECIPES$/ }).click();
-    check('…the tabs work from down there (Blueprints opens)', (await page.locator(`${PIN} .panel-subtitle`).textContent()).startsWith('Check off the 3D Printer recipes'));
+    check('…the DMZ sidebar is still on screen after scrolling', await page.locator('#dmzNav').evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+    await page.locator('#dmzNav .side-nav-label', { hasText: /^BLUEPRINTS & RECIPES$/ }).click();
+    check('…the sidebar works from down there (Blueprints opens)', (await page.locator(`${PIN} .panel-subtitle`).textContent()).startsWith('Check off the 3D Printer recipes'));
 
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'blueprints', dmzGun: null } });
-    check('Blueprints: title, tabs, subtitle, 2 stat tiles and the Show filter are pinned',
-        await inPin('.view-toggle') && await page.locator(`${PIN} .stat-card`).count() === 2 && await inPin('.bp-filter-row'));
+    check('Blueprints: title, subtitle, 2 stat tiles and the Show filter are pinned',
+        await inPin('h2') && await page.locator(`${PIN} .stat-card`).count() === 2 && await inPin('.bp-filter-row'));
     check('Blueprints: the add-recipe form is gone', await page.locator('#rightPanel .bp-add-form').count() === 0);
     await pinnedAfterScroll('Blueprints & Recipes', 'sticky-dmz-blueprints.png');
     await page.locator(`${PIN} .bp-filter-row .segment`, { hasText: /^OBTAINED$/ }).click();
     check('…the Show filter works from down there', (await saved()).ui.bpFilter === 'obtained');
 
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'notes', dmzGun: null } });
-    check('Notes & Materials: title, tabs and subtitle are pinned', await inPin('h2') && await inPin('.view-toggle') && await inPin('.panel-subtitle'));
+    check('Notes & Materials: title and subtitle are pinned', (await page.locator(`${PIN} h2`).textContent()) === 'NOTES & MATERIALS' && await inPin('.panel-subtitle'));
     await pinnedAfterScroll('Notes & Materials', 'sticky-dmz-notes.png');
 
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: 'M4' } });
@@ -166,14 +168,18 @@ const check = (label, ok, detail = '') => {
     check('…"← All weapons" works from down there', await page.locator('.dmz-card').count() > 30);
     await page.setViewportSize({ width: 1400, height: 900 });
 
-    console.log('\n5. DMZ Loadout on a phone: only the title + tabs row is pinned');
+    console.log('\n5. DMZ on a phone: only the title row is pinned; the sections are a row above the page');
     await page.setViewportSize({ width: 390, height: 844 });
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'blueprints', dmzGun: null } });
     await page.locator('#rightPanel').scrollIntoViewIfNeeded();
     await scrollPanelToBottom();
     await page.waitForTimeout(150);
     const pr = await barState(`${PIN} > .title-row`);
-    check('Title + tabs row at the top of the panel', Math.abs(pr.top - pr.panelTop) <= 2 && pr.onTop, JSON.stringify(pr));
+    check('Title row at the top of the panel', Math.abs(pr.top - pr.panelTop) <= 2 && pr.onTop, JSON.stringify(pr));
+    check('Phone: the DMZ sections sit in one row above the page', await page.locator('#dmzNav').evaluate(n => {
+        const tops = [...n.querySelectorAll('.side-nav-item')].map(b => Math.round(b.getBoundingClientRect().top));
+        return tops.length === 6 && new Set(tops).size === 1 && n.getBoundingClientRect().bottom <= document.getElementById('rightPanel').getBoundingClientRect().top;
+    }));
     check('No sideways scrolling', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     await page.screenshot({ path: path.join(outDir, 'sticky-dmz-phone.png') });
 

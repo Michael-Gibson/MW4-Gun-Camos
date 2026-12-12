@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Extra tabs that are not camo modes
     const LOADOUT_MODE = 'loadout';
-    const LOADOUT_LABEL = 'DMZ LOADOUT';
+    const LOADOUT_LABEL = 'DMZ';
     const CHALLENGE_MODE = 'challenges';
     const CHALLENGE_LABEL = 'CHALLENGES';
     const MASTERY_MODE = 'mastery';
@@ -224,6 +224,8 @@ document.addEventListener('DOMContentLoaded', () => {
             mapKey: null,           // MAP: the key pinned on the map (null = none)
             mapAllKeys: false,      // MAP: show a dot for every key
             mapView: null,          // MAP: where you were, { cx, cy, s } (centre in map px, zoom)
+            mapExpanded: false,     // MAP: EXPAND hides the header and DMZ sections so the map fills the window
+            dmzNavCollapsed: false, // DMZ: the sections sidebar is folded down to its icons
             dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map'
             trackMode: null,        // 'mp' | 'dmz' | 'wz': camo track view, shared by every gun
             bpType: UPGRADE_TYPE,   // last type picked in the blueprint form
@@ -510,6 +512,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // MAP: only a key with a grid square on a map we have can be pinned
     if (state.ui.mapKey && !(dmzSettings.keys || []).some(k => k.id === state.ui.mapKey && (dmzSettings.maps || {})[k.map] && (k.grids || []).length)) state.ui.mapKey = null;
     state.ui.mapAllKeys = state.ui.mapAllKeys === true;
+    state.ui.mapExpanded = state.ui.mapExpanded === true;
+    state.ui.dmzNavCollapsed = state.ui.dmzNavCollapsed === true;
     const mv = state.ui.mapView;
     if (!mv || typeof mv !== 'object' || !['cx', 'cy', 's'].every(p => typeof mv[p] === 'number' && Number.isFinite(mv[p])) || mv.s <= 0) state.ui.mapView = null;
     if (!['all', 'hajin', 'x01'].includes(state.ui.keyMap)) state.ui.keyMap = 'all';
@@ -742,6 +746,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const legendEl = document.getElementById('legend');
     const gunTypeList = document.getElementById('gunTypeList');
     const rightPanel = document.getElementById('rightPanel');
+    // The panels reach down to the bottom of the window: --panel-top (styles.css) is where the
+    // right panel starts, which moves when the header wraps, the colour key is hidden, the DMZ
+    // sections sit above the page (smaller windows) or the map is expanded.
+    const updatePanelTop = () => {
+        document.documentElement.style.setProperty('--panel-top', `${Math.round(rightPanel.getBoundingClientRect().top + window.scrollY)}px`);
+    };
     const searchInput = document.getElementById('gunSearch');
 
     const tabButtons = {};
@@ -1035,7 +1045,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const renderLegend = () => {
         legendEl.innerHTML = '';
+        legendEl.hidden = true;
         if (state.ui.mode === LOADOUT_MODE) {
+            // Only the weapon list and a weapon's page are coloured this way
+            if (state.ui.view === 'detail' && !state.ui.dmzGun && state.ui.dmzView !== 'weapons') return;
+            legendEl.hidden = false;
             [
                 ['dmz-locked', 'Locked at Gunsmith'],
                 ['dmz-unlocked', 'Unlocked at Gunsmith'],
@@ -1051,6 +1065,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // no color key needed on these pages
         if ([CHALLENGE_MODE, MASTERY_MODE, EVENTS_MODE].includes(state.ui.mode) && state.ui.view === 'detail') return;
+        legendEl.hidden = false;
         const legendMode = isCamoMode() ? state.ui.mode : modeOrder[0];
         const camos = getGunCamos(legendMode, allGuns[0]).filter(c => c.tier);
         legendEl.appendChild(el('span', 'legend-title', 'Colors:'));
@@ -1514,24 +1529,112 @@ document.addEventListener('DOMContentLoaded', () => {
         return select;
     };
 
+    // ----- The DMZ screen's sections, in the sidebar on its left (#dmzNav) -----
+    const DMZ_VIEWS = [
+        ['weapons', 'WEAPONS & MANUALS'], ['blueprints', 'BLUEPRINTS & RECIPES'], ['notes', 'NOTES & MATERIALS'],
+        ['bosses', 'BOSS BOARD'], ['keys', 'KEYS'], ['map', 'MAP']
+    ];
+    const dmzNav = document.getElementById('dmzNav');
+
+    // Small line icons for the sections (24 x 24, drawn in the text colour)
+    const DMZ_ICONS = {
+        weapons: '<path d="M2 10h13l2-2h5v3h-3l-1.5 2H13l-1.2 3.5H8.6L9.8 13H2z"/>',
+        blueprints: '<path d="M6 3h12v5H6z"/><path d="M3 8h18v9H3z"/><path d="M7 14h10v7H7z"/><path d="M17 11h1"/>',
+        notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h7"/>',
+        bosses: '<path d="M12 3a7 7 0 0 0-7 7v4l2 2v4h10v-4l2-2v-4a7 7 0 0 0-7-7z"/><path d="M9 11h.01M15 11h.01" stroke-width="3"/><path d="M10 20v-2M14 20v-2"/>',
+        keys: '<circle cx="8" cy="16" r="4"/><path d="M11 13l9-9M16 8l3 3M14 10l2 2"/>',
+        map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>'
+    };
+    const dmzIcon = (view) => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'side-nav-icon');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.innerHTML = DMZ_ICONS[view] || '';
+        return svg;
+    };
+
+    // The small line under each section name: where you stand at a glance
+    const dmzNavMeta = (view) => {
+        if (view === 'weapons') {
+            const unlocked = allGuns.filter(g => getDmzStatus(g) !== 'dmz-locked').length;
+            return `${unlocked}/${allGuns.length} unlocked`;
+        }
+        if (view === 'blueprints') return `${state.gear.filter(g => g.obtained).length}/${state.gear.length} recipes`;
+        if (view === 'notes') return 'Materials · shopping list';
+        if (view === 'bosses') {
+            const bosses = bossList();
+            return `${bosses.filter(b => getBossCounts(b.id).kills > 0).length}/${bosses.length} killed`;
+        }
+        if (view === 'keys') return `${keyList().length} keys`;
+        if (view === 'map') return 'Hajin · key pins';
+        return '';
+    };
+
+    const renderDmzNav = () => {
+        dmzNav.innerHTML = '';
+        const collapsed = state.ui.dmzNavCollapsed;
+        dmzNav.classList.toggle('collapsed', collapsed);
+        // Fold the sidebar down to its icons (more room for the page), or open it again
+        const head = el('div', 'side-nav-head');
+        head.appendChild(el('div', 'side-nav-title', 'DMZ'));
+        const toggle = el('button', 'side-nav-toggle', collapsed ? '»' : '«');
+        toggle.type = 'button';
+        toggle.title = collapsed ? 'Show the section names' : 'Fold the sections down to icons';
+        toggle.setAttribute('aria-label', toggle.title);
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.addEventListener('click', () => {
+            state.ui.dmzNavCollapsed = !state.ui.dmzNavCollapsed;
+            saveState();
+            renderDmzNav(); // only the sidebar: the page keeps its place (the map resizes itself)
+            dmzNav.querySelector('.side-nav-toggle').focus();
+        });
+        head.appendChild(toggle);
+        dmzNav.appendChild(head);
+        const list = el('div', 'side-nav-list');
+        DMZ_VIEWS.forEach(([view, label]) => {
+            const active = state.ui.dmzView === view;
+            const btn = el('button', `side-nav-item${active ? ' active' : ''}`);
+            btn.type = 'button';
+            btn.dataset.view = view;
+            if (active) btn.setAttribute('aria-current', 'page');
+            const meta = dmzNavMeta(view);
+            // Folded: the name and status show on hover, and screen readers still get the name
+            if (collapsed) {
+                btn.title = `${label} · ${meta}`;
+                btn.setAttribute('aria-label', label);
+            }
+            btn.appendChild(dmzIcon(view));
+            btn.appendChild(el('span', 'side-nav-label', label));
+            btn.appendChild(el('span', 'side-nav-meta', meta));
+            btn.addEventListener('click', () => {
+                // A section always opens on its main page (also from a weapon, boss or key page)
+                state.ui.dmzView = view;
+                state.ui.dmzGun = null;
+                state.ui.bossId = null;
+                state.ui.keyId = null;
+                mapMoveMode = false;
+                loadoutListScroll = null;
+                saveState();
+                render();
+            });
+            list.appendChild(btn);
+        });
+        dmzNav.appendChild(list);
+        // Phones: the sections are a row you swipe along; bring the open one into view
+        const act = list.querySelector('.active');
+        if (act && list.scrollWidth > list.clientWidth) {
+            list.scrollLeft += act.getBoundingClientRect().left - list.getBoundingClientRect().left - 8;
+        }
+    };
+
     // pinned-header: stays at the top while you scroll (styles.css), like the gun pages.
     // Each DMZ view adds its summary (stat tiles, add form, filter) into this header.
     const buildDmzHeader = () => {
         const header = el('div', 'right-panel-header pinned-header');
         const titleRow = el('div', 'title-row');
-        titleRow.appendChild(el('h2', null, 'DMZ LOADOUT'));
-        titleRow.appendChild(buildSegmented(
-            [['weapons', 'WEAPONS & MANUALS'], ['blueprints', 'BLUEPRINTS & RECIPES'], ['notes', 'NOTES & MATERIALS'], ['bosses', 'BOSS BOARD'], ['keys', 'KEYS'], ['map', 'MAP']],
-            state.ui.dmzView,
-            (picked) => {
-                state.ui.dmzView = picked;
-                state.ui.bossId = null; // a tab always opens its main page
-                state.ui.keyId = null;
-                saveState();
-                render();
-            },
-            'view-toggle'
-        ));
+        const view = DMZ_VIEWS.find(([v]) => v === state.ui.dmzView) || DMZ_VIEWS[0];
+        titleRow.appendChild(el('h2', null, view[1]));
         header.appendChild(titleRow);
         return header;
     };
@@ -3344,7 +3447,30 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     window.addEventListener('resize', () => {
+        updatePanelTop();
         if (activeMap && activeMap.view.isConnected) activeMap.resize();
+    });
+
+    // The header can change height after a render (the web font loading, the tabs wrapping),
+    // which moves the panels: keep their height, and the map's, in step.
+    if (window.ResizeObserver) {
+        const chrome = new ResizeObserver(() => {
+            updatePanelTop();
+            if (activeMap && activeMap.view.isConnected) activeMap.resize();
+        });
+        [document.querySelector('.app-header'), legendEl, dmzNav].forEach(n => n && chrome.observe(n));
+    }
+
+    const setMapExpanded = (on) => {
+        state.ui.mapExpanded = on;
+        saveState();
+        render();
+    };
+    // Esc leaves the expanded map (unless you're typing somewhere)
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !document.body.classList.contains('map-expanded')) return;
+        if (e.target.closest && e.target.closest('input, textarea, select')) return;
+        setMapExpanded(false);
     });
 
     // The zoomable map. opts: { getPins() -> { selected: {key, spots} | null, others: [key] },
@@ -3586,13 +3712,14 @@ document.addEventListener('DOMContentLoaded', () => {
             let dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * vh : e.deltaY;
             if (e.ctrlKey) dy *= 3; // trackpad pinch
             dy = clamp(dy, -300, 300);
-            zoomAt(Math.pow(MAP_WHEEL_STEP, -dy / 100), e.clientX - r.left, e.clientY - r.top);
+            zoomAt(Math.pow(MAP_WHEEL_STEP, -dy / 100), e.clientX - r.left - view.clientLeft, e.clientY - r.top - view.clientTop);
         }, { passive: false });
 
         // ---- drag to move, pinch to zoom, tap to pick a key or drop a pin ----
         const pointers = new Map();
         let drag = null, pinch = null;
-        const local = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        // Inside the 1 px border, where the map itself starts
+        const local = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left - view.clientLeft, e.clientY - r.top - view.clientTop]; };
         const startPinch = () => {
             const [a, b] = [...pointers.values()];
             const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -3771,7 +3898,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         const bar = el('div', 'map-bar');
-        header.appendChild(bar);
+        header.querySelector('.title-row').appendChild(bar);
         const hint = el('p', 'map-move-hint');
         header.appendChild(hint);
 
@@ -3829,6 +3956,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveState();
                 update();
             }));
+            bar.appendChild(button(state.ui.mapExpanded ? 'EXIT EXPAND' : 'EXPAND', `map-expand${state.ui.mapExpanded ? ' active' : ''}`,
+                state.ui.mapExpanded ? 'Show the header and DMZ sections again (Esc)' : 'Hide the header and DMZ sections so the map fills the window',
+                () => setMapExpanded(!state.ui.mapExpanded)));
             hint.textContent = k && mapMoveMode
                 ? (k.grids.length > 1 ? 'Click the map to move the nearest pin there, or drag a pin. Press DONE when it sits on the door.' : 'Click the map where the door is, or drag the pin. Press DONE when it sits on the door.')
                 : '';
@@ -4442,8 +4572,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const scrollBefore = rightPanel.scrollTop;
         // These tabs aren't per weapon (or have their own weapon cards), so the weapons sidebar is hidden.
         leftPanel.hidden = state.ui.view === 'detail' && [LOADOUT_MODE, CHALLENGE_MODE, MASTERY_MODE, EVENTS_MODE].includes(state.ui.mode);
+        // The DMZ screen has its sections down the left instead
+        const onDmz = state.ui.view === 'detail' && state.ui.mode === LOADOUT_MODE;
+        dmzNav.hidden = !onDmz;
+        if (onDmz) renderDmzNav();
+        document.body.classList.toggle('map-expanded', onDmz && !state.ui.dmzGun && state.ui.dmzView === 'map' && state.ui.mapExpanded);
         updateTabs();
         renderLegend();
+        updatePanelTop();
         updateAllColors();
         updateSelectedHighlight();
 

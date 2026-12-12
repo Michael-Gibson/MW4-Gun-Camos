@@ -41,7 +41,7 @@ const check = (label, ok, detail = '') => {
     await open(null);
     const tabs = await tabTexts();
     check('One MASTERY tab; no MP / DMZ / WARZONE MASTERY tabs', tabs.includes('MASTERY') && !tabs.some(t => /MP MASTERY|DMZ MASTERY|WARZONE MASTERY/.test(t)), tabs.join(' | '));
-    check('Order: CAMO TRACK, PRESTIGE, MASTERY, then DMZ LOADOUT…', JSON.stringify(tabs.slice(0, 4)) === JSON.stringify(['CAMO TRACK', 'PRESTIGE', 'MASTERY', 'DMZ LOADOUT']), tabs.join(' | '));
+    check('Order: CAMO TRACK, PRESTIGE, MASTERY, then DMZ…', JSON.stringify(tabs.slice(0, 4)) === JSON.stringify(['CAMO TRACK', 'PRESTIGE', 'MASTERY', 'DMZ']), tabs.join(' | '));
     await page.getByRole('button', { name: 'MASTERY', exact: true }).click();
     check('MASTERY tab is active', (await page.getByRole('button', { name: 'MASTERY', exact: true }).getAttribute('class')).includes('active'));
     check('Weapon list is hidden (not per weapon)', await page.locator('.left-panel').isHidden());

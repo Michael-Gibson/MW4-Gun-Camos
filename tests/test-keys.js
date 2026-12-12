@@ -52,8 +52,8 @@ const check = (label, ok, detail = '') => {
     // ---------------------------------------------------------------
     console.log('\n2. The KEYS tab and list');
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null } });
-    await page.locator('.pinned-header .view-toggle .segment', { hasText: /^KEYS$/ }).click();
-    check('KEYS is the 5th DMZ Loadout tab', (await page.locator('.pinned-header .view-toggle .segment').allTextContents()).join() ===
+    await page.locator('#dmzNav .side-nav-label', { hasText: /^KEYS$/ }).click();
+    check('KEYS is the 5th DMZ section', (await page.locator('#dmzNav .side-nav-label').allTextContents()).join() ===
         'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP' && (await saved()).ui.dmzView === 'keys');
     check('All 89 keys listed', (await names()).length === 89 && (await count()) === '89 keys');
     const headings = await page.locator('.key-group-heading').evaluateAll(hs => hs.map(h => h.firstChild.textContent));
@@ -156,8 +156,8 @@ const check = (label, ok, detail = '') => {
     await open(keysPage({ keyId: 'no-such-key', keyMap: 'moon', keySearch: 5 }));
     const sv = await saved();
     check('Unknown key, filter or search fall back safely', sv.ui.keyId === null && sv.ui.keyMap === 'all' && sv.ui.keySearch === '' && (await names()).length === 89);
-    await page.locator('.pinned-header .view-toggle .segment', { hasText: /^BOSS BOARD$/ }).click();
-    await page.locator('.pinned-header .view-toggle .segment', { hasText: /^KEYS$/ }).click();
+    await page.locator('#dmzNav .side-nav-label', { hasText: /^BOSS BOARD$/ }).click();
+    await page.locator('#dmzNav .side-nav-label', { hasText: /^KEYS$/ }).click();
     check('Switching tabs and back opens the list', await page.locator('.key-results').count() === 1);
 
     // ---------------------------------------------------------------

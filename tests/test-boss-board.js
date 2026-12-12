@@ -68,8 +68,8 @@ const check = (label, ok, detail = '') => {
     // ---------------------------------------------------------------
     console.log('\n2. The board');
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null } });
-    await page.locator('.pinned-header .view-toggle .segment', { hasText: /^BOSS BOARD$/ }).click();
-    check('BOSS BOARD is a DMZ Loadout tab (4th of 6)', (await page.locator('.pinned-header .view-toggle .segment').allTextContents()).join() === 'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP'
+    await page.locator('#dmzNav .side-nav-label', { hasText: /^BOSS BOARD$/ }).click();
+    check('BOSS BOARD is a DMZ section (4th of 6, in the sidebar)', (await page.locator('#dmzNav .side-nav-label').allTextContents()).join() === 'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP'
         && (await saved()).ui.dmzView === 'bosses');
     check('Stat tiles: Bosses killed 0/18, Total kills 0, Dog tags exfiled 0', (await stats()).join(' | ') === '0/18 BOSSES KILLED | 0 TOTAL KILLS | 0 DOG TAGS EXFILED', (await stats()).join(' | '));
     const sections = await page.locator('.boss-group-heading').evaluateAll(hs => hs.map(h => [h.firstChild.textContent, [...h.nextElementSibling.querySelectorAll('.boss-card-name')].map(n => n.textContent)]));
@@ -148,8 +148,8 @@ const check = (label, ok, detail = '') => {
     // ---------------------------------------------------------------
     console.log('\n6. Saved, exported, other tabs');
     await page.locator('.pinned-header .back-button').click();
-    await page.locator('.pinned-header .view-toggle .segment', { hasText: /^NOTES & MATERIALS$/ }).click();
-    await page.locator('.pinned-header .view-toggle .segment', { hasText: /^BOSS BOARD$/ }).click();
+    await page.locator('#dmzNav .side-nav-label', { hasText: /^NOTES & MATERIALS$/ }).click();
+    await page.locator('#dmzNav .side-nav-label', { hasText: /^BOSS BOARD$/ }).click();
     check('Switching tabs and back opens the board', await page.locator('.boss-grid').count() === 4);
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#exportBtn').click()]);
     const exported = JSON.parse(require('fs').readFileSync(await download.path(), 'utf8'));

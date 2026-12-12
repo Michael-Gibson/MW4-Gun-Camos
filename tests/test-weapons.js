@@ -136,8 +136,8 @@ const check = (label, ok, detail = '') => {
         && await card('RPG-8').evaluate(n => { const r = n.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
     await page.screenshot({ path: path.join(shotsDir, '6-back-scroll.png') });
     // Tab switches still start at the top
-    await page.locator('.view-toggle button', { hasText: 'BLUEPRINTS' }).click();
-    await page.locator('.view-toggle button', { hasText: 'WEAPONS' }).click();
+    await page.locator('#dmzNav .side-nav-label', { hasText: 'BLUEPRINTS' }).click();
+    await page.locator('#dmzNav .side-nav-label', { hasText: 'WEAPONS' }).click();
     check('Switching sub-tabs still starts at the top', await panelTop() === 0);
 
     // Phone-width layout (sidebar stacks above; the panel still scrolls)

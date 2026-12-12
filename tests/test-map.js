@@ -81,8 +81,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // ---------------------------------------------------------------
     console.log('\n2. The MAP tab, fully zoomed out');
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null } });
-    await page.locator('.pinned-header .view-toggle .segment', { hasText: /^MAP$/ }).click();
-    check('MAP is a 6th DMZ Loadout tab', (await page.locator('.pinned-header .view-toggle .segment').allTextContents()).join() ===
+    await page.locator('#dmzNav .side-nav-label', { hasText: /^MAP$/ }).click();
+    check('MAP is the 6th DMZ section', (await page.locator('#dmzNav .side-nav-label').allTextContents()).join() ===
         'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP' && (await saved()).ui.dmzView === 'map');
     await page.waitForTimeout(600);
     let st = await view();
@@ -221,7 +221,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     sv = await saved();
     const savedPin = sv.keyPins['counting-room-vault'] && sv.keyPins['counting-room-vault'].F4;
     check('Clicking the map moves the pin there', near(after.x, target[0], 2) && near(after.y, target[1], 2) && !near(after.x, before.x, 20), `${before.x},${before.y} → ${after.x},${after.y}`);
-    check('…and it\'s saved (keyPins)', savedPin && near(savedPin[0], target[0], 1) && near(savedPin[1], target[1], 1), JSON.stringify(sv.keyPins));
+    check('…and it\'s saved (keyPins)', savedPin && near(savedPin[0], target[0], 1) && near(savedPin[1], target[1], 1), JSON.stringify({ pins: sv.keyPins, target }));
     check('RESET PIN appears', await page.locator('.map-reset').count() === 1);
     // drag the pin itself
     const r = after.r;
@@ -274,9 +274,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     sv = await saved();
     st = await view();
     check('An X01 key, a broken view and a bad toggle fall back safely', sv.ui.mapKey === null && sv.ui.mapView === null && sv.ui.mapAllKeys === false && near(st.s, st.fit, 1e-6));
-    check('Broken pins are dropped, good ones kept (rounded)', JSON.stringify(sv.keyPins) === '{"field-depot":{"B5":[100,201]}}', JSON.stringify(sv.keyPins));
-    await page.locator('.pinned-header .view-toggle .segment', { hasText: /^KEYS$/ }).click();
-    await page.locator('.pinned-header .view-toggle .segment', { hasText: /^MAP$/ }).click();
+    check('Broken pins are dropped, good ones kept (rounded)', JSON.stringify(sv.keyPins) === '{"field-depot":{"B5":[100,201]}}', JSON.stringify({ pins: sv.keyPins, target }));
+    await page.locator('#dmzNav .side-nav-label', { hasText: /^KEYS$/ }).click();
+    await page.locator('#dmzNav .side-nav-label', { hasText: /^MAP$/ }).click();
     check('Switching tabs and back opens the map again', await page.locator('.map-view').count() === 1);
 
     // ---------------------------------------------------------------

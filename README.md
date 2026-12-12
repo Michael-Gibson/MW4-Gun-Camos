@@ -19,6 +19,8 @@ python -m http.server
 
 ## Features
 
+The tabs sit in the header bar, between the title and Export / Import / Reset: **CAMO TRACK, PRESTIGE, MASTERY | DMZ, EVENTS, CHALLENGES** and **STATS**. In narrower windows they get a row of their own under the title. The colour key under the header only shows where it means something (the camo tabs, and DMZ Weapons & Manuals), and every panel reaches down to the bottom of the window.
+
 ### Camo tabs
 
 | Tab | What it tracks |
@@ -31,9 +33,14 @@ Camo Track and Prestige are tracked per weapon. Mastery isn't: in game any weapo
 
 The weapon list on the left is grouped by class and searchable. Each weapon is colored by the highest tier it has reached (all camos up to that tier must be checked in order). A class header only lights up once **every** weapon in that class reaches the tier.
 
-### DMZ Loadout
+### DMZ
 
-The top of every DMZ Loadout page stays pinned while you scroll: the title with the **WEAPONS & MANUALS / BLUEPRINTS & RECIPES / NOTES & MATERIALS** tabs, the subtitle and the stat tiles (plus the **Show** filter on Blueprints). On a weapon's own page, the **← All weapons** button and the gun name stay pinned. On phones, only the title and tabs row is pinned.
+DMZ is its own screen. Its six sections are in a sidebar on the left: **WEAPONS & MANUALS, BLUEPRINTS & RECIPES, NOTES & MATERIALS, BOSS BOARD, KEYS** and **MAP**, each with an icon and a status line (e.g. "0/37 unlocked", "51/116 recipes", "0/18 killed", "89 keys"). The open section is highlighted, and clicking a section always opens its main page, also from a weapon, boss or key page.
+
+- **Fold the sidebar:** the **«** button next to the DMZ title folds it down to its icons (about 60px wide), so the page gets the room: 5 weapon cards per row instead of 4, and a wider map. Hover an icon to see its name and status; **»** opens it again. The tracker remembers your choice.
+- **Smaller windows and phones:** the sections become one row above the page (on a phone you swipe along it, and it scrolls to the open section), so the page keeps its full width. There's no folding there.
+
+The top of every DMZ page stays pinned while you scroll: the section title, the subtitle and the stat tiles (plus the **Show** filter on Blueprints). On a weapon's own page, the **← All weapons** button and the gun name stay pinned. On phones, only the title row is pinned.
 
 - **Weapons & Manuals:** mark which weapons are unlocked at the Gunsmith (click a card's **LOCKED / ✓ GUNSMITH** button) and, separately, how many Weapon Manuals you've extracted toward the *War Spoils* camo (click the diamonds, 3 needed), plus per-weapon blueprints. Click anywhere else on a card to open that weapon; **← All weapons** takes you back to the same spot in the list. The overview works well on a second monitor.
 - **Blueprints & Recipes:** a checklist of 3D Printer recipes grouped like the in-game menu, with rarity tags. Every recipe comes from the data file, so new ones appear automatically after an update. An **X01 PRINTER** section lists the recipes only the 3D Printer inside X01 can make, an **INGREDIENTS** section the ingredients you can print once you have the Uncommon / Epic Ingredient Printing upgrades, and a **SPECIAL** section the Season 1 Reloaded recipes paid only with Seasonal Contraband. Newer recipes show a short note on how to unlock them (e.g. "Unlock: X01 Orders page 2") or what they cost.
@@ -45,7 +52,8 @@ The top of every DMZ Loadout page stays pinned while you scroll: the title with 
   - **Names by zoom, as in game:** fully zoomed out shows only NORTH KOREA and RUSSIA; one step in names the 13 big places; zoom further and the map's own smaller place names come into view.
   - **Sharpness:** close up you see every building at full screenshot detail (up to 2× the in-game close-up). Only the part you're looking at loads, at the detail your zoom needs. The game's grid lines and A–J / 0–9 letters are on the edges.
   - **Key pins:** **SHOW ON MAP** on a key's page flies to its pin, with one pin per grid square. **MOVE PIN** lets you click or drag the pin onto the door once you've found it; the spot is saved, and **RESET PIN** puts it back. **ALL KEYS** shows a dot for every Hajin key; click one to pin it. **KEY PAGE** goes back to the key's details.
-  - **Saved:** the map remembers where you were.
+  - **Bigger map:** the map fills the panel down to the bottom of the window, and the key bar (**ALL KEYS**, **EXPAND**, the pinned key) sits on the MAP title row. **EXPAND** hides the header and the DMZ sidebar so the map fills the whole window; **EXIT EXPAND** or **Esc** brings them back.
+  - **Saved:** the map remembers where you were, and whether it's expanded.
   - **Not yet:** X01 has no map.
 
 ### Events
@@ -83,7 +91,8 @@ The `tests/` folder has browser tests that drive the real app in headless Micros
 - the SET LEVEL menu (level + prestige, auto-ticking Military and Prestige camos);
 - the Warzone view (Warzone text for every gun, shared ticks);
 - weapons in the in-game order, and moving progress when a gun is renamed;
-- the pinned gun header (name + MP / DMZ / WARZONE, shared line, WEAPON LEVEL bar) and the pinned DMZ Loadout headers while scrolling;
+- the navigation: the tabs in the header bar, the colour key only where needed, the DMZ sidebar (sections, status lines, folding to icons), panels reaching the bottom of the window, MAP > EXPAND, and smaller windows and phones;
+- the pinned gun header (name + MP / DMZ / WARZONE, shared line, WEAPON LEVEL bar) and the pinned DMZ headers while scrolling;
 - the Boss Board, the key finder and the Hajin map (zoom, place names, key pins, MOVE PIN);
 - Notes & Materials (layout, shopping list, messages, sorting);
 - 3D Printer upgrades and costs;
@@ -140,7 +149,7 @@ Events (checked 12 Dec 2026) come from codcentral, timesaver, unplayed, lfcarry,
 ## Project structure
 
 ```
-index.html    Page shell: header, tabs, weapon list, detail panel
+index.html    Page shell: header bar with the tabs, DMZ sidebar, weapon list, detail panel
 styles.css    All styling, including tier and rarity colors
 mw4-data.js   Weapons, camos, challenges and DMZ data (edit this one)
 script.js     App logic: state, rendering, tabs, DMZ tools, import/export
@@ -149,6 +158,7 @@ CLAUDE.md     Working notes for Claude Code (change routine, research agents)
   mw4-researcher.md     Looks up and cross-checks MW4 game data online
   mw4-update-scout.md   Checks for new MW4 updates against mw4-data.js
   mw4-feature-scout.md  Suggests features other trackers/players find useful
+  mw4-dmz-auditor.md    Checks every 3D Printer recipe and printer upgrade tier
 maps/hajin/   The Hajin map as zoom-level tiles (<level>/<column>_<row>.webp, level 0 = full size)
 tools/        build-map-tiles.js: cuts a map image into those tiles
 tests/        Browser tests (npm test), one file per area, plus run-all.js
@@ -162,6 +172,15 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-12
 
+- **Slimmer header:** the tabs moved into the header bar, so the pages start about 60px higher. The DMZ LOADOUT tab is now just **DMZ**. In narrower windows the tabs get their own row under the title.
+- **DMZ is its own screen:** a sidebar on the left lists its six sections, each with an icon and a status line, in place of the row of sub-tabs at the top of the page. Each page's title is now its section's name (e.g. BOSS BOARD). Clicking a section from a weapon, boss or key page opens that section's main page.
+- **Fold the DMZ sidebar:** **«** folds it down to icons (names and status on hover) for more room, and **»** opens it again. The choice is saved (`ui.dmzNavCollapsed`).
+- **Smaller windows (up to 1100px) and phones:** the DMZ sections become a row above the page. On phones it scrolls to the open section.
+- **Colour key only where it's used:** it shows on the camo tabs and DMZ Weapons & Manuals (and a weapon's DMZ page), and it's hidden on the other DMZ sections, Events and Challenges, with no empty gap left.
+- **Panels reach the bottom of the window:** their height now follows the header, colour key and DMZ row as they change (window size, fonts loading), so nothing runs off the bottom of the window.
+- **Bigger map:** about 700px tall instead of 560px in a 1400 × 900 window, and wider still with the sidebar folded. The key bar moved up next to the MAP title. **EXPAND** lets the map fill the whole window (**Esc** or **EXIT EXPAND** to leave), and it's saved (`ui.mapExpanded`).
+- **Map fix:** a click or drop on the map landed 1px off (the map's border wasn't counted). MOVE PIN now puts the pin exactly where you click.
+- **Tests:** new `tests/test-nav.js` (62 checks). The DMZ tests (sticky header, weapons, boss board, keys, map, events, mastery) now use the sidebar and the new DMZ tab name. There are now 18 suites with 779 checks.
 - **New EVENTS tab** (between DMZ Loadout and Challenges): every live, upcoming, weekly and recently ended MW4 event, with countdowns in your local time, mode and status filters, reward counters and tickable event camos. The tab shows how many events are live. See Features > Events.
 - **Events in the data:**
   - Natural Concealment round 2 (7 Forest Dusk camos + Woodfall).
