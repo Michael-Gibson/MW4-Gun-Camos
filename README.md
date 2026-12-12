@@ -170,7 +170,7 @@ Your raw map screenshots go in `map-screenshots/`, which isn't committed (only t
 
 Newest first. Your saved progress carries over through every change listed here.
 
-### Unreleased (branch `ingame-checks`)
+### 2026-12-12
 
 - **Your in-game checks (12 Dec):**
   - JAK 12 Special levels 12, 21, 30 (no site had them).
@@ -192,8 +192,6 @@ Newest first. Your saved progress carries over through every change listed here.
   - The Kastov 762's Military levels.
   - Signal 50 Sunburn and Mosin-Nagant Fractal Snow in DMZ (sites split 3 to 3).
 - **Tests:** `tests/test-special-levels.js` checks the JAK 12 levels and Lowtac text. `tests/test-warzone.js` checks the Signal 50's DMZ Platinum / Harmonic Break against the KG-7 Vulcan and Astaroth .57.
-
-### 2026-12-12
 
 - **Slimmer header:** the tabs moved into the header bar, so the pages start about 60px higher. The DMZ LOADOUT tab is now just **DMZ**. In narrower windows the tabs get their own row under the title.
 - **DMZ is its own screen:** a sidebar on the left lists its six sections, each with an icon and a status line, in place of the row of sub-tabs at the top of the page. Each page's title is now its section's name (e.g. BOSS BOARD). Clicking a section from a weapon, boss or key page opens that section's main page.
