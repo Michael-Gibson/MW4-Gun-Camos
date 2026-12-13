@@ -10,6 +10,7 @@ const path = require('path');
 const suites = [
     ['test-weapons.js', 'DMZ weapon cards + Season 1 camos'],
     ['test-camo-locks.js', 'Camo Track lock status + automatic Divergence'],
+    ['test-camo-looks.js', 'Camo looks (Completionist + Mastery backgrounds)'],
     ['test-military.js', 'Military camo unlock levels (all guns)'],
     ['test-special-levels.js', 'Special camo unlock levels (all guns)'],
     ['test-weapon-level.js', 'SET LEVEL menu (level + prestige auto-ticks)'],

@@ -3513,3 +3513,179 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 .ref-lightbox-img { max-width: 95vw; max-height: 86vh; object-fit: contain; border-radius: 6px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.7); }
 .ref-lightbox-caption { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
 .ref-lightbox-close { position: absolute; top: 14px; right: 16px; font-size: 1rem; }
+
+/* =========================================================================
+   CAMO LOOKS: an earned camo's box (Camo Track rows, MASTERY cards) gets a
+   look-alike of the camo as its background. CSS patterns from the official
+   descriptions (researcher, 13 Dec 2026), not the real artwork: they can be
+   swapped for the owner's in-game swatch screenshots later.
+   --look: the pattern layers (drawn in ::before), --look-edge: the border,
+   .anim: the camo is animated in game (a slow sheen / colour shift here).
+   ========================================================================= */
+.camo-row.camo-look.done, .mastery-card.camo-look {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: #0b0d0c;
+    border-color: var(--look-edge, var(--t));
+    border-left-color: var(--look-edge, var(--t));
+}
+.camo-row.camo-look.done::before, .mastery-card.camo-look::before,
+.camo-row.camo-look.done::after, .mastery-card.camo-look::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+.camo-row.camo-look.done::before, .mastery-card.camo-look::before { background: var(--look); }
+/* a dark fade from the left keeps the text readable; animated camos add a moving sheen */
+.camo-row.camo-look.done::after, .mastery-card.camo-look::after {
+    background: linear-gradient(90deg, rgba(6, 8, 7, 0.78) 0%, rgba(6, 8, 7, 0.55) 45%, rgba(6, 8, 7, 0.12) 100%);
+}
+.camo-look.anim.done::after, .mastery-card.camo-look.anim::after {
+    background:
+        linear-gradient(90deg, rgba(6, 8, 7, 0.78) 0%, rgba(6, 8, 7, 0.55) 45%, rgba(6, 8, 7, 0.12) 100%),
+        linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%) 0 0 / 300% 100%;
+    animation: camo-sheen 5s linear infinite;
+}
+.camo-look.shift.done::before, .mastery-card.camo-look.shift::before { animation: camo-shift 7s ease-in-out infinite alternate; }
+@keyframes camo-sheen { from { background-position: 0 0, 150% 0; } to { background-position: 0 0, -150% 0; } }
+@keyframes camo-shift { from { filter: hue-rotate(-22deg) saturate(1.1); } to { filter: hue-rotate(22deg) saturate(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+    .camo-look.anim.done::after, .mastery-card.camo-look.anim::after,
+    .camo-look.shift.done::before, .mastery-card.camo-look.shift::before { animation: none; }
+}
+.camo-row.camo-look.done .camo-name, .mastery-card.camo-look .mastery-name { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95); }
+.camo-row.camo-look.done .camo-challenge, .camo-row.camo-look.done .camo-unlock, .camo-row.camo-look.done .camo-lock-note,
+.mastery-card.camo-look p { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95); }
+/* the small bits on the bright right side get a dark backing so they stay readable */
+.mastery-card.camo-look .mastery-done, .mastery-card.camo-look .mastery-status {
+    background: rgba(6, 8, 7, 0.72);
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: #fff;
+}
+.mastery-card.camo-look .mastery-requires, .mastery-card.camo-look .mastery-target { color: #d6dcd8; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95); }
+
+/* ---- Completionist ---- */
+/* GOLD: no description found anywhere; a plain polished gold metal (a guess) */
+.look-gold {
+    --look-edge: #f2cf5b;
+    --look:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
+        linear-gradient(115deg, #7a5512 0%, #f7d774 20%, #c9971f 36%, #fff1b0 50%, #b8860b 64%, #f2cf5b 80%, #7a5512 100%);
+}
+/* PLATINUM: "polished silver finish with black textured grips and stock" */
+.look-platinum {
+    --look-edge: #e6e8ea;
+    --look:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px),
+        linear-gradient(90deg, transparent 82%, #1a1a1a 82% 84%, transparent 84%),
+        linear-gradient(115deg, #8d939a 0%, #f4f6f8 24%, #b9bec4 42%, #ffffff 54%, #9aa0a7 72%, #e6e8ea 100%);
+}
+/* HARMONIC BREAK: animated "metallic red with intricate angular patterns" on black carbon */
+.look-harmonic {
+    --look-edge: #ff5a4e;
+    --look:
+        repeating-linear-gradient(60deg, transparent 0 18px, rgba(216, 50, 58, 0.85) 18px 20px, transparent 20px 34px),
+        repeating-linear-gradient(-60deg, transparent 0 22px, rgba(255, 90, 78, 0.7) 22px 24px, transparent 24px 40px),
+        linear-gradient(135deg, rgba(120, 20, 26, 0.7), transparent 55%, rgba(150, 30, 36, 0.6)),
+        repeating-linear-gradient(45deg, #171717 0 4px, #0e0e0e 4px 8px);
+}
+/* DIVERGENCE: animated "reflective silver geometric shapes with rainbow highlights" */
+.look-divergence {
+    --look-edge: #b77cff; /* the tracker's Divergence colour (the owner's rule: fills with its colour, background and border) */
+    --look:
+        linear-gradient(100deg, rgba(255, 95, 162, 0.32), rgba(255, 216, 74, 0.28) 30%, rgba(79, 214, 255, 0.32) 60%, rgba(154, 107, 255, 0.34)),
+        linear-gradient(60deg, rgba(255, 255, 255, 0.28) 25%, transparent 25% 50%, rgba(0, 0, 0, 0.18) 50% 75%, transparent 75%) 0 0 / 36px 62px,
+        linear-gradient(-60deg, rgba(255, 255, 255, 0.18) 25%, transparent 25% 50%, rgba(0, 0, 0, 0.14) 50% 75%, transparent 75%) 0 0 / 36px 62px,
+        linear-gradient(115deg, #8f96a3, #e9ecf1 35%, #aab1bd 60%, #dfe3e9);
+}
+
+/* ---- Mastery: Multiplayer ---- */
+/* MERCURIAL DRIFT: animated liquid metal "shifting pink, orange, and gold" */
+.look-mercurial-drift {
+    --look-edge: #ff7a2e;
+    --look:
+        radial-gradient(ellipse 60% 90% at 22% 30%, rgba(255, 122, 46, 0.9), transparent 60%),
+        radial-gradient(ellipse 50% 80% at 72% 60%, rgba(242, 193, 78, 0.9), transparent 60%),
+        radial-gradient(ellipse 70% 70% at 48% 100%, rgba(255, 63, 164, 0.85), transparent 65%),
+        linear-gradient(120deg, #e8368f, #ff7a2e 50%, #f2c14e);
+}
+/* POLYATOMIC REFORGED: animated "luminous purple and white geometric patterns" (faceted crystals) */
+.look-polyatomic-reforged {
+    --look-edge: #9b6bff;
+    --look:
+        radial-gradient(circle at 30% 40%, rgba(242, 234, 255, 0.35), transparent 35%),
+        linear-gradient(30deg, #7a45c9 12%, transparent 12.5% 87%, #7a45c9 87.5%) 0 0 / 40px 70px,
+        linear-gradient(150deg, #7a45c9 12%, transparent 12.5% 87%, #7a45c9 87.5%) 0 0 / 40px 70px,
+        linear-gradient(30deg, #7a45c9 12%, transparent 12.5% 87%, #7a45c9 87.5%) 20px 35px / 40px 70px,
+        linear-gradient(150deg, #7a45c9 12%, transparent 12.5% 87%, #7a45c9 87.5%) 20px 35px / 40px 70px,
+        linear-gradient(60deg, #b48cff 25%, transparent 25.5% 75%, #b48cff 75%) 0 0 / 40px 70px,
+        linear-gradient(60deg, #b48cff 25%, transparent 25.5% 75%, #b48cff 75%) 20px 35px / 40px 70px,
+        #5b2a9e;
+}
+/* ORION REFORGED: animated "glowing purple, red, and orange cosmic patterns" on black */
+.look-orion-reforged {
+    --look-edge: #ff3fa4;
+    --look:
+        radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 1px, transparent 1.5px) 0 0 / 23px 19px,
+        radial-gradient(circle, rgba(255, 255, 255, 0.6) 0 1px, transparent 1.5px) 11px 7px / 31px 27px,
+        radial-gradient(ellipse 45% 70% at 25% 40%, rgba(106, 31, 143, 0.95), transparent 70%),
+        radial-gradient(ellipse 40% 60% at 60% 70%, rgba(196, 18, 58, 0.9), transparent 70%),
+        radial-gradient(ellipse 35% 55% at 85% 25%, rgba(255, 63, 164, 0.85), transparent 70%),
+        radial-gradient(ellipse 30% 50% at 95% 85%, rgba(255, 138, 42, 0.8), transparent 70%),
+        #0b0610;
+}
+
+/* ---- Mastery: DMZ ---- */
+/* CHIRAL: animated "dark crimson finish with glowing red patterns" (fractured, crystal) */
+.look-chiral {
+    --look-edge: #ff2a2a;
+    --look:
+        repeating-linear-gradient(115deg, transparent 0 26px, rgba(255, 42, 42, 0.6) 26px 27px, transparent 27px 47px),
+        repeating-linear-gradient(35deg, transparent 0 31px, rgba(255, 60, 60, 0.45) 31px 32px, transparent 32px 58px),
+        radial-gradient(ellipse 50% 80% at 70% 50%, rgba(255, 42, 42, 0.35), transparent 70%),
+        linear-gradient(135deg, #2a2a2e, #3a0a10 40%, #8b1420 70%, #3a0a10);
+}
+/* RIPPLE TIDE: animated black with "glowing orange and gold streaks" (veins like lava under rock) */
+.look-ripple-tide {
+    --look-edge: #ff9a2a;
+    --look:
+        repeating-radial-gradient(ellipse 140% 90% at 30% 130%, transparent 0 14px, rgba(255, 122, 26, 0.75) 15px 16px, transparent 17px 30px),
+        repeating-radial-gradient(ellipse 120% 80% at 90% -40%, transparent 0 20px, rgba(255, 178, 56, 0.55) 21px 22px, transparent 23px 38px),
+        radial-gradient(ellipse 60% 90% at 80% 30%, rgba(255, 150, 40, 0.25), transparent 70%),
+        #0d0d0d;
+}
+/* HELIO: animated "glowing red metallic finish with flowing striped patterns" */
+.look-helio {
+    --look-edge: #ff3b3b;
+    --look:
+        repeating-linear-gradient(100deg, transparent 0 22px, rgba(255, 138, 138, 0.35) 22px 28px, transparent 28px 50px),
+        linear-gradient(120deg, #6a0816, #c8102e 35%, #ff3b3b 55%, #c8102e 75%, #6a0816);
+}
+
+/* ---- Mastery: Warzone ---- */
+/* PARALLAX: animated oil slick, "shifting green, purple, and silver colors" */
+.look-parallax {
+    --look-edge: #b9a6f0;
+    --look:
+        radial-gradient(ellipse 50% 80% at 20% 30%, rgba(127, 209, 160, 0.9), transparent 70%),
+        radial-gradient(ellipse 45% 80% at 60% 70%, rgba(154, 127, 214, 0.9), transparent 70%),
+        radial-gradient(ellipse 35% 60% at 88% 30%, rgba(224, 192, 112, 0.7), transparent 70%),
+        linear-gradient(120deg, #7fd1a0, #d8d8e0 35%, #9a7fd6 65%, #d8d8e0);
+}
+/* DAMASCUS REFORGED: animated "swirling purple, blue, and pink metallic patterns" (folded steel) */
+.look-damascus-reforged {
+    --look-edge: #2fa8ff;
+    --look:
+        repeating-radial-gradient(ellipse 160% 70% at 0% 50%, #3b2a8f 0 6px, #2fa8ff 6px 10px, #6ff0ff 10px 12px, #ff4fb0 12px 15px, #3b2a8f 15px 20px);
+}
+/* EMPYROS: animated "bright turquoise, blue, and pink pattern" (a mosaic) */
+.look-empyros {
+    --look-edge: #1fd1c1;
+    --look:
+        radial-gradient(circle, #ff5fb0 0 3px, transparent 4px) 7px 7px / 28px 28px,
+        conic-gradient(from 45deg, #1fd1c1 25%, #0f6fd6 0 50%, #0a2a8a 0 75%, #19b3a6 0) 0 0 / 28px 28px;
+}

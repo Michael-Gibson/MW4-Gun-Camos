@@ -602,6 +602,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================
     // CAMO HELPERS
     // =========================
+    // Camos with a look-alike background (styles.css, "CAMO LOOKS"): shown on the box once earned
+    const CAMO_LOOKS = new Set(['gold', 'platinum', 'harmonic', 'divergence',
+        'mercurial-drift', 'polyatomic-reforged', 'orion-reforged', 'chiral', 'ripple-tide', 'helio',
+        'parallax', 'damascus-reforged', 'empyros']);
+    // animated in game: 'anim' = a moving sheen, 'shift' = the colours shift too
+    const CAMO_MOTION = { harmonic: 'anim', divergence: 'anim shift', 'mercurial-drift': 'anim shift', 'polyatomic-reforged': 'anim',
+        'orion-reforged': 'anim shift', chiral: 'anim', 'ripple-tide': 'anim', helio: 'anim', parallax: 'anim shift',
+        'damascus-reforged': 'anim', empyros: 'anim' };
+    const camoLookClass = (id) => (CAMO_LOOKS.has(id) ? `camo-look look-${id}${CAMO_MOTION[id] ? ` ${CAMO_MOTION[id]}` : ''}` : '');
+
     // How many weapons have a Camo Track camo ticked (e.g. 'platinum', 'harmonic').
     // Counts every weapon listed, Season 1 guns included.
     const countTrackChecked = (key) => allGuns.filter(g => Boolean(state.camos?.track?.[g]?.[key])).length;
@@ -1444,6 +1454,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const auto = isTrack && camo.account;
             const row = el(auto ? 'div' : 'label', auto ? 'camo-row auto-camo' : 'camo-row');
             if (camo.tier) row.classList.add('milestone', `tier-${camo.tier}`);
+            // Earned camos that have a look-alike pattern show it as the box's background
+            if (isTrack && CAMO_LOOKS.has(key)) row.classList.add(...camoLookClass(key).split(' '));
 
             const checkbox = document.createElement('input');
             checkbox.type = 'checkbox';
@@ -5473,7 +5485,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const sync = () => {
                     const m = getMastery(c.id);
                     doneCb.checked = m.done;
-                    card.className = `mastery-card ${m.done ? `done tier-${c.tier || 'm1'}` : (open ? 'current' : 'locked')}`;
+                    card.className = `mastery-card ${m.done ? `done tier-${c.tier || 'm1'}` : (open ? 'current' : 'locked')}${m.done && CAMO_LOOKS.has(c.id) ? ` ${camoLookClass(c.id)}` : ''}`;
                     if (!target) return;
                     if (document.activeElement !== input) input.value = m.progress;
                     minus.disabled = m.progress <= 0;
