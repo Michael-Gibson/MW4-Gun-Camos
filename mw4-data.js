@@ -570,6 +570,9 @@ const buildSpecial = (gun) => Array.from({ length: 3 }, (_, i) => {
 //   Harmonic Break - "Complete 33 Platinum Camo Challenges": account-wide, any weapons.
 //   Divergence     - ONE account-wide camo, awarded for 33 Harmonic Break challenges; it
 //                    unlocks on every weapon at once (see masteryGate below).
+//                    The tracker (the owner's rule, 13 Dec 2026) shows it on a weapon only once
+//                    that weapon has Harmonic Break and at least 33 weapons have Harmonic Break:
+//                    automatic, no box to tick.
 // Whether Season 1 guns count toward the 33s isn't officially confirmed (guides say they
 // can stand in); the app counts every weapon listed.
 const platinumNeededForHarmonic = 33;
@@ -653,7 +656,7 @@ const buildCompletionist = (type, gun) => {
     const goldNeeded = c.goldNeeded || 0;
     const wz = { gold: "8 player kills in a single match", ...(classWarzone[type] || {}) }; // Warzone text (no "Get")
     const withWz = (text, wzText) => ({ ...text, wz: wzText ? `Get ${wzText}` : WZ_NOT_PUBLISHED });
-    const divergence = `Earned once for your account after ${harmonicNeededForDivergence} Harmonic Break challenges; it unlocks on every weapon at once`;
+    const divergence = `Earned once for your account after ${harmonicNeededForDivergence} Harmonic Break challenges. Shown here once this weapon has Harmonic Break and at least ${harmonicNeededForDivergence} weapons do`;
     // gate = what the app counts for the live "LOCKED / OPEN" line under each camo
     return [
         {
@@ -676,10 +679,10 @@ const buildCompletionist = (type, gun) => {
             gate: { kind: "platinumTotal", need: platinumNeededForHarmonic }
         },
         {
-            // Account-wide: ticking it on one weapon ticks it on all (script.js keeps one flag)
+            // Automatic (no box to tick): this weapon's Harmonic Break + 33 Harmonic Breaks in total
             id: "divergence", name: "DIVERGENCE", tier: "divergence",
             challenge: { mp: divergence, dmz: divergence, wz: divergence },
-            unlock: "Account-wide: tick it on any weapon and it's done on every weapon",
+            unlock: "Automatic: fills in by itself, no box to tick",
             account: true,
             gate: { kind: "harmonicTotal", need: harmonicNeededForDivergence }
         }

@@ -227,7 +227,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const defaultState = () => ({
         camos: {},   // camos[mode][gun] = { [camoKey]: true }
         mastery: {}, // mastery[camoId] = { done, progress }
-        divergence: false, // Divergence is account-wide: one flag for every weapon
         camoOrder: CAMO_ORDER, // camo order the save uses (see the Type 73 migration below)
         levels: {},  // levels[gun] = current weapon level (ticks Military camos up to it)
         bosses: {},  // bosses[bossId] = { tags, kills }: Boss Board counters you update yourself
@@ -289,8 +288,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 camos: parsed.camos || {},
                 // null = a save from before the MASTERY tab: converted from per-weapon checks below
                 mastery: parsed.mastery && typeof parsed.mastery === 'object' ? normMastery(parsed.mastery) : null,
-                // null = a save from when Divergence was ticked per weapon: converted below
-                divergence: typeof parsed.divergence === 'boolean' ? parsed.divergence : null,
+                // set when the save still has the old hand-ticked Divergence flag (dropped below)
+                oldDivergence: parsed.divergence !== undefined,
                 camoOrder: Number(parsed.camoOrder) || 1, // saves from before 27 Nov 2026 have none
                 levels: normLevels(parsed.levels),
                 bosses: normBosses(parsed.bosses),
@@ -538,13 +537,13 @@ document.addEventListener('DOMContentLoaded', () => {
         state.ui.mode = MASTERY_MODE;
         migrated = true;
     }
-    // Divergence used to be a per-weapon checkbox. It's one account-wide camo in game, so a
-    // Divergence ticked on ANY weapon counts for all of them. (Old per-weapon ticks stay in
-    // the save, unused.)
-    if (typeof state.divergence !== 'boolean') {
-        state.divergence = Object.values(state.camos.track || {}).some(gun => Boolean(gun && gun.divergence));
-        migrated = true;
-    }
+    // Divergence used to be ticked by hand: first per weapon, then as one account-wide flag
+    // (state.divergence). It's automatic now (see isDivergenceDone), so the old ticks go.
+    if (state.oldDivergence) migrated = true;
+    delete state.oldDivergence;
+    Object.values(state.camos.track || {}).forEach(gun => {
+        if (gun && 'divergence' in gun) { delete gun.divergence; migrated = true; }
+    });
 
     // Validate restored UI state against current data
     const validModes = [...modeOrder, MASTERY_MODE, LOADOUT_MODE, EVENTS_MODE, CHALLENGE_MODE];
@@ -607,21 +606,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // Counts every weapon listed, Season 1 guns included.
     const countTrackChecked = (key) => allGuns.filter(g => Boolean(state.camos?.track?.[g]?.[key])).length;
 
-    // Divergence is account-wide: done if you ticked it, or once 33 Harmonic Breaks are ticked.
-    const isDivergenceEarned = () => countTrackChecked('harmonic') >= masteryGate.harmonicNeeded;
-    const isDivergenceDone = () => Boolean(state.divergence) || isDivergenceEarned();
+    // Divergence is automatic, per weapon (no box to tick): a weapon has it once that weapon has
+    // Harmonic Break AND at least 33 weapons have Harmonic Break (the count can pass 33 as guns
+    // are added; a new gun still needs its own Harmonic Break first).
+    const isDivergenceUnlocked = () => countTrackChecked('harmonic') >= masteryGate.harmonicNeeded; // 33+: also opens MASTERY
+    const isDivergenceDone = (gunName) => Boolean(state.camos?.track?.[gunName]?.harmonic) && isDivergenceUnlocked();
 
     const isChecked = (mode, gunName, key) => {
-        if (mode === 'track' && key === 'divergence') return isDivergenceDone();
+        if (mode === 'track' && key === 'divergence') return isDivergenceDone(gunName);
         return Boolean(state.camos?.[mode]?.[gunName]?.[key]);
     };
 
     const setChecked = (mode, gunName, key, value) => {
-        if (mode === 'track' && key === 'divergence') {
-            state.divergence = Boolean(value);
-            saveState();
-            return;
-        }
+        if (mode === 'track' && key === 'divergence') return; // automatic: nothing to save
         if (!state.camos[mode]) state.camos[mode] = {};
         if (!state.camos[mode][gunName]) state.camos[mode][gunName] = {};
         if (value) state.camos[mode][gunName][key] = true;
@@ -1200,13 +1197,16 @@ document.addEventListener('DOMContentLoaded', () => {
             };
         }
         if (gate.kind === 'harmonicTotal') {
+            // Automatic: this weapon's Harmonic Break + at least 33 Harmonic Breaks in total
             const n = countTrackChecked('harmonic');
-            const earned = n >= gate.need;
-            const open = earned || Boolean(state.divergence);
-            let text = `LOCKED · ${n}/${gate.need} Harmonic Breaks (account-wide)`;
-            if (earned) text = `✓ EARNED · ${n}/${gate.need} Harmonic Breaks`;
-            else if (open) text = `✓ TICKED (account-wide) · ${n}/${gate.need} Harmonic Breaks`;
-            return { open, text, note: 'Counts every weapon here, Season 1 guns included (not officially confirmed).' };
+            const own = isChecked('track', gunName, 'harmonic');
+            const enough = n >= gate.need;
+            const open = own && enough;
+            let text = `✓ EARNED · ${n}/${gate.need} Harmonic Breaks + this weapon's`;
+            if (!own && !enough) text = `LOCKED · ${n}/${gate.need} Harmonic Breaks, and this weapon's Harmonic Break`;
+            else if (!own) text = `LOCKED · needs this weapon's Harmonic Break (${n}/${gate.need} ✓)`;
+            else if (!enough) text = `LOCKED · ${n}/${gate.need} Harmonic Breaks (this weapon's counts)`;
+            return { open, text, note: 'Automatic: no box to tick. Counts every weapon here, Season 1 guns included (not officially confirmed).' };
         }
         return null;
     };
@@ -1440,7 +1440,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 lastSection = camo.section;
             }
 
-            const row = el('label', 'camo-row');
+            // Divergence (camo.account) is automatic: a box with no checkbox, filled once earned
+            const auto = isTrack && camo.account;
+            const row = el(auto ? 'div' : 'label', auto ? 'camo-row auto-camo' : 'camo-row');
             if (camo.tier) row.classList.add('milestone', `tier-${camo.tier}`);
 
             const checkbox = document.createElement('input');
@@ -1486,13 +1488,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     lockLine.classList.toggle('open', status.open);
                     lockDetail.textContent = status.detail || '';
                     lockDetail.hidden = !status.detail;
-                    if (camo.account) {
-                        // Divergence: earned automatically at 33 Harmonic Breaks (box locked on)
+                    if (auto) {
+                        // Divergence: earned on its own, so the whole box fills in its colour
                         checkbox.checked = isChecked(mode, gunName, key);
-                        checkbox.disabled = isDivergenceEarned();
-                        checkbox.title = checkbox.disabled ? `Earned automatically: ${masteryGate.harmonicNeeded} Harmonic Breaks are ticked` : '';
                         row.classList.toggle('done', checkbox.checked);
-                        row.classList.toggle('auto', checkbox.disabled);
+                        row.title = checkbox.checked ? 'Earned: this weapon has Harmonic Break, and enough weapons do' : '';
                     }
                 });
             }
@@ -1508,7 +1508,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             row.classList.toggle('done', checkbox.checked);
-            row.appendChild(checkbox);
+            if (!auto) row.appendChild(checkbox);
             row.appendChild(info);
             listEl.appendChild(row);
         });
@@ -5375,14 +5375,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // ----- Divergence: opens the first camo in every mode -----
         const hb = harmonicCount();
         const need = masteryGate.harmonicNeeded;
-        // Same rule as the Camo Track: earned at 33 Harmonic Breaks, or ticked yourself
-        const gateReady = isDivergenceDone();
+        // Opens at 33 Harmonic Breaks on any weapons (the same count the Camo Track's Divergence uses)
+        const gateReady = isDivergenceUnlocked();
         const gate = el('div', `mastery-gate${gateReady ? ' ready' : ''}`);
         const gateTop = el('div', 'mastery-gate-top');
         gateTop.appendChild(el('span', 'mastery-gate-name', masteryGate.name));
         let gateCount = `${hb} / ${need} HARMONIC BREAKS`;
         if (hb >= need) gateCount = `✓ ${hb} HARMONIC BREAKS`;
-        else if (gateReady) gateCount = `✓ TICKED · ${hb} / ${need} HARMONIC BREAKS`;
         gateTop.appendChild(el('span', 'mastery-gate-count', gateCount));
         gate.appendChild(gateTop);
         if (masteryGate.text) gate.appendChild(el('p', 'mastery-gate-text', masteryGate.text));

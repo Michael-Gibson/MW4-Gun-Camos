@@ -1,5 +1,5 @@
 // Headless browser test: Camo Track lock status (Gold / Platinum / Harmonic Break / Divergence)
-// and account-wide Divergence.
+// and automatic per-weapon Divergence (no checkbox).
 // usage: npm test (all suites) or: node tests/test-camo-locks.js
 const { chromium } = require('playwright-core');
 const path = require('path');
@@ -119,56 +119,66 @@ const check = (label, ok, detail = '') => {
     check('Ticking the 33rd Platinum here opens it live', (await lock('HARMONIC BREAK')) === '✓ OPEN · 33/33 Platinum camos (any weapon)' && await lockOpen('HARMONIC BREAK'));
 
     // ---------------------------------------------------------------
-    console.log('\n5. Divergence: account-wide');
-    await open({ camos: { track: nGuns(5, ['harmonic']) }, divergence: false, ui: ui('M4') });
-    check('Shows "LOCKED · 5/33 Harmonic Breaks (account-wide)"', (await lock('DIVERGENCE')) === 'LOCKED · 5/33 Harmonic Breaks (account-wide)');
-    await tick('DIVERGENCE');
-    check('Ticking it on M4 → "✓ TICKED (account-wide)"', (await lock('DIVERGENCE')) === '✓ TICKED (account-wide) · 5/33 Harmonic Breaks');
-    let s = await saved();
-    check('Saved as one account-wide flag', s.divergence === true && !(s.camos.track.M4 || {}).divergence);
-    await open({ ...(await saved()), ui: ui('AXION', 'dmz') });
-    check('…and shows ticked on another weapon (AXION, DMZ view)', await row('DIVERGENCE').locator('input').isChecked());
-    await untick('DIVERGENCE');
-    await open({ ...(await saved()), ui: ui('M4') });
-    check('Unticking on AXION unticks it on M4 too', !(await row('DIVERGENCE').locator('input').isChecked()) && (await saved()).divergence === false);
+    console.log('\n5. Divergence: automatic, per weapon (no checkbox)');
+    const isDone = async (name) => (await row(name).getAttribute('class')).includes('done');
+    const M4 = data.all[0], NEW = data.all[34], OTHER = data.all[35];
+    await open({ camos: { track: nGuns(5, ['harmonic']) }, ui: ui(M4) });
+    check('Divergence has no checkbox; its box says it fills in by itself', await row('DIVERGENCE').locator('input').count() === 0
+        && (await row('DIVERGENCE').locator('.camo-unlock').textContent()) === 'Automatic: fills in by itself, no box to tick');
+    check(`${M4} has Harmonic Break, 5 in total: "LOCKED · 5/33 Harmonic Breaks (this weapon's counts)", not filled`,
+        (await lock('DIVERGENCE')) === "LOCKED · 5/33 Harmonic Breaks (this weapon's counts)" && !(await isDone('DIVERGENCE')));
+    await row('DIVERGENCE').click();
+    check('Clicking the box does nothing (nothing saved)', !(await isDone('DIVERGENCE')) && (await saved()).divergence === undefined
+        && !('divergence' in ((await saved()).camos.track[M4] || {})));
 
-    await open({ camos: { track: nGuns(32, ['harmonic']) }, divergence: false, ui: ui(data.all[34]) });
-    check('32 Harmonic Breaks: not earned yet', !(await row('DIVERGENCE').locator('input').isChecked()));
+    await open({ camos: { track: nGuns(32, ['harmonic']) }, ui: ui(NEW) });
+    check('32 Harmonic Breaks, none on this weapon: LOCKED and says both are needed',
+        (await lock('DIVERGENCE')) === "LOCKED · 32/33 Harmonic Breaks, and this weapon's Harmonic Break" && !(await isDone('DIVERGENCE')));
     await tick('HARMONIC BREAK');
-    check('Ticking the 33rd Harmonic Break → Divergence earned automatically, box locked on', await row('DIVERGENCE').locator('input').isChecked()
-        && await row('DIVERGENCE').locator('input').isDisabled() && (await lock('DIVERGENCE')) === '✓ EARNED · 33/33 Harmonic Breaks');
+    check('Ticking Harmonic Break here (the 33rd) fills Divergence in its colour: "✓ EARNED"', await isDone('DIVERGENCE')
+        && (await row('DIVERGENCE').getAttribute('class')).includes('tier-divergence')
+        && (await lock('DIVERGENCE')) === "✓ EARNED · 33/33 Harmonic Breaks + this weapon's");
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(300); // let the colour fade finish
+    const look = await row('DIVERGENCE').evaluate(n => { const c = getComputedStyle(n); return { img: c.backgroundImage, border: c.borderTopColor }; });
+    check('…the box fills with the Divergence colour (a purple background and border)', /gradient/.test(look.img) && look.border === 'rgb(183, 124, 255)');
     await page.screenshot({ path: path.join(outDir, 'locks-divergence-earned.png'), fullPage: true });
-    await open({ ...(await saved()), ui: ui('M4') });
-    check('…including weapons with no Harmonic Break of their own', await row('DIVERGENCE').locator('input').isChecked());
-    await open({ ...(await saved()), ui: { mode: 'mastery', view: 'detail' } });
-    check('Mastery tab Divergence box agrees (ready, 33)', (await page.locator('.mastery-gate').getAttribute('class')).includes('ready')
+    await open({ ...(await saved()), ui: ui(M4) });
+    check(`${M4} (Harmonic Break, 33 in total) shows it too`, await isDone('DIVERGENCE'));
+    await open({ ...(await saved()), ui: ui(OTHER) });
+    check('A weapon WITHOUT Harmonic Break doesn\'t, even at 33: "needs this weapon\'s Harmonic Break (33/33 ✓)"', !(await isDone('DIVERGENCE'))
+        && (await lock('DIVERGENCE')) === "LOCKED · needs this weapon's Harmonic Break (33/33 ✓)");
+    await tick('HARMONIC BREAK');
+    check('…until it gets its own Harmonic Break (34 in total: more than 33 is fine)', await isDone('DIVERGENCE')
+        && (await lock('DIVERGENCE')) === "✓ EARNED · 34/33 Harmonic Breaks + this weapon's");
+    await open({ camos: { track: nGuns(32, ['harmonic']) }, ui: ui(M4) });
+    check('Back to 32: no weapon has it', !(await isDone('DIVERGENCE')));
+
+    await open({ camos: { track: nGuns(33, ['harmonic']) }, ui: { mode: 'mastery', view: 'detail' } });
+    check('Mastery tab: 33 Harmonic Breaks opens it ("✓ 33 HARMONIC BREAKS")', (await page.locator('.mastery-gate').getAttribute('class')).includes('ready')
         && (await page.locator('.mastery-gate-count').textContent()) === '✓ 33 HARMONIC BREAKS');
     await open({ camos: { track: nGuns(4, ['harmonic']) }, divergence: true, ui: { mode: 'mastery', view: 'detail' } });
-    check('Mastery box also counts a ticked Divergence ("✓ TICKED · 4 / 33")', (await page.locator('.mastery-gate').getAttribute('class')).includes('ready')
-        && (await page.locator('.mastery-gate-count').textContent()) === '✓ TICKED · 4 / 33 HARMONIC BREAKS');
-    await open({ camos: { track: nGuns(4, ['harmonic']) }, divergence: false, ui: { mode: 'mastery', view: 'detail' } });
-    check('…and isn\'t ready when neither', !(await page.locator('.mastery-gate').getAttribute('class')).includes('ready'));
+    check('…an old hand-ticked Divergence doesn\'t count any more (4 / 33, not ready)', !(await page.locator('.mastery-gate').getAttribute('class')).includes('ready')
+        && (await page.locator('.mastery-gate-count').textContent()) === '4 / 33 HARMONIC BREAKS');
 
-    // Full track on one gun reaches the Divergence tier color once Divergence is done account-wide
+    // Full track on one gun reaches the Divergence tier color once that gun has Divergence
     const fullM4 = { mil1: true, mil2: true, mil3: true, mil4: true, mil5: true, mil6: true, mil7: true, mil8: true, sp1: true, sp2: true, sp3: true, gold: true, platinum: true, harmonic: true };
-    await open({ camos: { track: { M4: fullM4 } }, divergence: true, ui: ui('M4') });
-    const m4Item = page.locator('.gun-list-item', { hasText: /^M4/ }).first();
-    check('M4 with every camo + account Divergence → Divergence color in the list', (await m4Item.getAttribute('class')).includes('tier-divergence'));
+    const plus32 = Object.fromEntries(data.all.slice(1, 33).map(g => [g, { harmonic: true }]));
+    await open({ camos: { track: { [M4]: fullM4, ...plus32 } }, ui: ui(M4) });
+    const m4Item = page.locator('.gun-list-item', { hasText: new RegExp(`^${M4}`) }).first();
+    check(`${M4} with every camo + 33 Harmonic Breaks → Divergence colour in the list`, (await m4Item.getAttribute('class')).includes('tier-divergence'));
     check('…and 15/15 on its page', /15\/15/.test(await page.locator('.progress-text').textContent()));
-    await open({ camos: { track: { M4: fullM4 } }, divergence: false, ui: ui('M4') });
-    check('Without Divergence it stops at Harmonic Break', (await m4Item.getAttribute('class')).includes('tier-harmonic'));
+    await open({ camos: { track: { [M4]: fullM4 } }, ui: ui(M4) });
+    check('With only its own Harmonic Break it stops at Harmonic Break (14/15)', (await m4Item.getAttribute('class')).includes('tier-harmonic')
+        && /14\/15/.test(await page.locator('.progress-text').textContent()));
 
     // ---------------------------------------------------------------
-    console.log('\n6. Older saves (Divergence ticked per weapon)');
-    await open({ camos: { track: { 'ODEN': { divergence: true }, 'M4': { mil1: true } } }, ui: ui('M4') });
-    s = await saved();
-    check('A Divergence ticked on any weapon → account-wide', s.divergence === true && await row('DIVERGENCE').locator('input').isChecked());
-    check('Other progress untouched', s.camos.track.M4.mil1 === true);
-    await untick('DIVERGENCE');
-    await page.reload();
-    check('Converted once (unticking sticks after reload)', !(await row('DIVERGENCE').locator('input').isChecked()));
-    await open({ camos: { track: { 'M4': { mil1: true } } }, ui: ui('M4') });
-    check('Old save with no Divergence → not ticked', (await saved()).divergence === false);
+    console.log('\n6. Older saves (Divergence ticked by hand)');
+    await open({ camos: { track: { 'ODEN': { divergence: true }, [M4]: { mil1: true } } }, divergence: true, ui: ui('ODEN') });
+    const s = await saved();
+    check('The old ticks are dropped (the account flag and per-weapon ticks)', s.divergence === undefined && !('divergence' in s.camos.track.ODEN));
+    check('…Divergence isn\'t shown without the Harmonic Breaks', !(await isDone('DIVERGENCE')));
+    check('Other progress untouched', s.camos.track[M4].mil1 === true);
 
     // ---------------------------------------------------------------
     console.log('\n7. Both views and phone width');

@@ -121,7 +121,7 @@ const check = (label, ok, detail = '') => {
                 ...military[gun],                                   // same text as MP (weapon level)
                 ...(SPECIAL[gun] || ['', '', '']),                  // unreleased guns: blank
                 GOLD, CLASS[type][0], CLASS[type][1],
-                'Earned once for your account after 33 Harmonic Break challenges; it unlocks on every weapon at once'
+                'Earned once for your account after 33 Harmonic Break challenges. Shown here once this weapon has Harmonic Break and at least 33 weapons do'
             ];
             const got = r.map(x => x[1]);
             if (r.length !== 15 || got.some((t, i) => t !== want[i])) wrong.push(`${gun}: ${got.map((t, i) => t === want[i] ? '·' : `[${i}] "${t}" ≠ "${want[i]}"`).filter(x => x !== '·').join('; ')}`);

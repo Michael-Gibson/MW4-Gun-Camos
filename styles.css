@@ -724,8 +724,16 @@ button { font-family: inherit; }
 
 .camo-lock-note { color: var(--text-faint); font-style: italic; }
 
-/* Divergence earned automatically: the box is locked on */
-.camo-row.auto input[type="checkbox"] { cursor: not-allowed; opacity: 0.8; }
+/* Divergence: automatic, no checkbox. Earned = the whole box fills in its colour */
+.camo-row.auto-camo { cursor: default; }
+.camo-row.auto-camo .camo-info { padding-left: 34px; } /* lines up with the rows that have a checkbox */
+.camo-row.auto-camo:not(.done) { border-left-style: dashed; }
+.camo-row.auto-camo.done {
+    background: linear-gradient(110deg, color-mix(in srgb, var(--t) 38%, var(--t-bg)) 0%, var(--t-bg) 75%);
+    border-color: var(--t);
+    border-left-color: var(--t);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--t) 35%, transparent);
+}
 
 /* Progress footer */
 .progress-footer { margin-top: 18px; }
