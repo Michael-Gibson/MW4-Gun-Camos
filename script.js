@@ -1249,6 +1249,274 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btn) btn.focus();
     };
 
+    // =========================
+    // TICK MANY AT ONCE: SELECT on one gun's page, QUICK TICK grid for every gun
+    // =========================
+    // Ticks every { gun, key } in one go and saves once. Never unticks. Returns the ones that were new.
+    const tickMany = (mode, picks) => {
+        const added = [];
+        picks.forEach(({ gun, key }) => {
+            if (mode === 'track' && key === 'divergence') return; // automatic, nothing to tick
+            if (!weaponLookup[gun] || isChecked(mode, gun, key)) return;
+            if (!state.camos[mode]) state.camos[mode] = {};
+            if (!state.camos[mode][gun]) state.camos[mode][gun] = {};
+            state.camos[mode][gun][key] = true;
+            added.push({ gun, key });
+        });
+        if (added.length) saveState();
+        return added;
+    };
+    // The camos you tick by hand (Divergence fills in by itself)
+    const tickableEntries = (mode, gunName, view) => getEntries(mode, gunName, view).filter(e => !(mode === 'track' && e.camo.account));
+    const camoNameOf = (mode, gunName, key) => (getEntries(mode, gunName).find(e => e.key === key) || {}).camo?.name || key;
+    const ticksToast = (mode, added) => {
+        const guns = [...new Set(added.map(a => a.gun))];
+        showToast({
+            label: `✓ ${added.length} CAMO${added.length === 1 ? '' : 'S'} TICKED`,
+            name: guns.length === 1 ? describeTicked(added.map(a => camoNameOf(mode, a.gun, a.key))) : `on ${guns.length} weapons`,
+            detail: guns.length === 1 ? guns[0] : guns.slice(0, 4).join(' · ') + (guns.length > 4 ? ` +${guns.length - 4} more` : '')
+        });
+    };
+    // Redraw the gun page where you were
+    const rerenderCamoPanel = (gunName) => {
+        const panelScroll = rightPanel.scrollTop;
+        const pageScroll = window.scrollY;
+        renderCamoPanel(gunName);
+        rightPanel.scrollTop = panelScroll;
+        window.scrollTo(0, pageScroll);
+    };
+
+    // SELECT mode on a gun page: tap the camos you've done, then TICK them together.
+    // { gun, mode, picked: Set of camo keys } while it's on, else null. Not saved.
+    let selectMode = null;
+    const onSelectKey = (e) => {
+        if (e.key !== 'Escape' || !selectMode || document.querySelector('dialog[open]')) return;
+        e.preventDefault();
+        const gun = selectMode.gun;
+        endSelect();
+        rerenderCamoPanel(gun);
+    };
+    const endSelect = () => {
+        selectMode = null;
+        document.removeEventListener('keydown', onSelectKey);
+    };
+    const startSelect = (gunName, mode) => {
+        selectMode = { gun: gunName, mode, picked: new Set() };
+        document.addEventListener('keydown', onSelectKey);
+        rerenderCamoPanel(gunName);
+        const first = rightPanel.querySelector('.camo-row.pickable input');
+        if (first) first.focus({ preventScroll: true });
+    };
+    const applySelect = () => {
+        if (!selectMode) return;
+        const { gun, mode, picked } = selectMode;
+        const added = tickMany(mode, [...picked].map(key => ({ gun, key })));
+        endSelect();
+        rerenderCamoPanel(gun);
+        updateAllColors(); // Harmonic Break counts for every weapon
+        if (added.length) ticksToast(mode, added);
+    };
+
+    // The bar under the gun's header while SELECT is on. Returns { bar, update }.
+    const buildSelectBar = (gunName, mode, view) => {
+        const bar = el('div', 'select-bar');
+        bar.setAttribute('role', 'region');
+        bar.setAttribute('aria-label', 'Tick several camos');
+        const info = el('p', 'select-bar-info');
+        info.setAttribute('aria-live', 'polite');
+        bar.appendChild(info);
+        const btn = (text, cls, onClick) => {
+            const b = el('button', cls, text);
+            b.type = 'button';
+            b.addEventListener('click', onClick);
+            bar.appendChild(b);
+            return b;
+        };
+        btn('PICK ALL', 'ghost-button select-all', () => {
+            tickableEntries(mode, gunName, view).forEach(({ key }) => { if (!isChecked(mode, gunName, key)) selectMode.picked.add(key); });
+            rerenderCamoPanel(gunName);
+        });
+        const clear = btn('CLEAR', 'ghost-button select-clear', () => {
+            selectMode.picked.clear();
+            rerenderCamoPanel(gunName);
+        });
+        btn('CANCEL', 'ghost-button select-cancel', () => {
+            endSelect();
+            rerenderCamoPanel(gunName);
+        });
+        const tick = btn('TICK', 'level-menu-save select-tick', applySelect);
+        const update = () => {
+            const n = selectMode ? selectMode.picked.size : 0;
+            info.textContent = n
+                ? `${plural(n, 'camo')} picked. Pick more, or TICK to save ${n === 1 ? 'it' : 'them'}.`
+                : "SELECT: tap the camos you've done, then TICK them together. Nothing is saved until you do.";
+            tick.textContent = n ? `TICK ${n}` : 'TICK';
+            tick.disabled = !n;
+            clear.disabled = !n;
+        };
+        update();
+        return { bar, update };
+    };
+
+    // QUICK TICK: every gun down the side, the camos across the top. Pick boxes, whole rows
+    // (a gun's name) or whole columns (a camo), then TICK them all at once.
+    const QUICK_SHORT = { gold: 'GOLD', platinum: 'PLAT', harmonic: 'HB' };
+    const quickLabel = (camo, key) => QUICK_SHORT[key]
+        || (camo.section === 'MILITARY' ? `M${camo.name.replace(/\D+/g, '')}`
+            : camo.section === 'SPECIAL' ? `S${key.replace(/\D+/g, '')}`
+                : camo.name.split(' ').pop());
+    const openQuickTick = (mode) => {
+        if (selectMode) endSelect();
+        const picked = new Map(); // "gun|key" -> { gun, key }
+        const pid = (gun, key) => `${gun}|${key}`;
+        let typeFilter = -1; // -1 = every class
+        const cols = tickableEntries(mode, allGuns[0]).map(({ camo, key }) => ({
+            key,
+            label: quickLabel(camo, key),
+            title: camo.section === 'SPECIAL' ? `SPECIAL ${key.replace(/\D+/g, '')}: each gun has its own (hover a box for its name)` : camo.name
+        }));
+        const visibleGuns = () => gunsArray.flatMap((guns, t) => (typeFilter < 0 || typeFilter === t ? guns : []));
+        const open = (gun, key) => !isChecked(mode, gun, key) && getEntries(mode, gun).some(e => e.key === key);
+
+        const dialog = el('dialog', 'quick-tick');
+        dialog.setAttribute('aria-label', 'Quick tick: many camos on many guns');
+        const top = el('div', 'qt-top');
+        top.appendChild(el('h3', 'level-menu-title', 'QUICK TICK'));
+        top.appendChild(el('p', 'qt-sub', `${modeLabels[mode] || mode}: tap the boxes you've done, a gun's name for its whole row, or a camo at the top for its whole column. Then TICK saves them all at once. Faint ✓ = already ticked.`));
+        dialog.appendChild(top);
+
+        const chips = el('div', 'qt-chips');
+        dialog.appendChild(chips);
+        const scroll = el('div', 'qt-scroll');
+        dialog.appendChild(scroll);
+        const foot = el('div', 'qt-foot');
+        const count = el('p', 'qt-count');
+        count.setAttribute('aria-live', 'polite');
+        foot.appendChild(count);
+        const footBtn = (text, cls, onClick) => {
+            const b = el('button', cls, text);
+            b.type = 'button';
+            b.addEventListener('click', onClick);
+            foot.appendChild(b);
+            return b;
+        };
+        const clear = footBtn('CLEAR', 'ghost-button qt-clear', () => { picked.clear(); drawGrid(); });
+        footBtn('CANCEL', 'ghost-button qt-cancel', () => dialog.close());
+        const tick = footBtn('TICK', 'level-menu-save qt-tick', () => {
+            const added = tickMany(mode, [...picked.values()]);
+            dialog.close();
+            render({ keepScroll: true });
+            if (added.length) ticksToast(mode, added);
+        });
+        dialog.appendChild(foot);
+
+        const updateFoot = () => {
+            const n = picked.size;
+            const guns = new Set([...picked.values()].map(p => p.gun)).size;
+            count.textContent = n ? `${plural(n, 'camo')} picked on ${plural(guns, 'weapon')}` : 'Nothing picked yet';
+            tick.textContent = n ? `TICK ${n}` : 'TICK';
+            tick.disabled = !n;
+            clear.disabled = !n;
+        };
+        // Pick every open box in the list, or unpick them all if they're all picked already
+        const toggleGroup = (pairs) => {
+            const openPairs = pairs.filter(([g, k]) => open(g, k));
+            const allPicked = openPairs.length && openPairs.every(([g, k]) => picked.has(pid(g, k)));
+            openPairs.forEach(([g, k]) => (allPicked ? picked.delete(pid(g, k)) : picked.set(pid(g, k), { gun: g, key: k })));
+            drawGrid();
+        };
+
+        const drawChips = () => {
+            chips.innerHTML = '';
+            [[-1, 'ALL'], ...gunTypeArray.map((t, i) => [i, t])].forEach(([i, name]) => {
+                const b = el('button', `qt-chip${typeFilter === i ? ' on' : ''}`, name);
+                b.type = 'button';
+                b.setAttribute('aria-pressed', String(typeFilter === i));
+                b.addEventListener('click', () => { typeFilter = i; drawChips(); drawGrid(); });
+                chips.appendChild(b);
+            });
+        };
+        const drawGrid = () => {
+            const left = scroll.scrollLeft;
+            scroll.innerHTML = '';
+            const table = el('table', 'qt-grid');
+            const head = el('tr');
+            head.appendChild(el('th', 'qt-corner', 'WEAPON'));
+            cols.forEach(c => {
+                const th = el('th', 'qt-colhead');
+                const b = el('button', 'qt-col', c.label);
+                b.type = 'button';
+                b.title = `${c.title}: pick it on every gun shown`;
+                b.addEventListener('click', () => toggleGroup(visibleGuns().map(g => [g, c.key])));
+                th.appendChild(b);
+                head.appendChild(th);
+            });
+            const thead = el('thead');
+            thead.appendChild(head);
+            table.appendChild(thead);
+            const tbody = el('tbody');
+            gunsArray.forEach((guns, t) => {
+                if (typeFilter >= 0 && typeFilter !== t) return;
+                const typeRow = el('tr', 'qt-type');
+                const th = el('th', null, gunTypeArray[t]);
+                th.colSpan = cols.length + 1;
+                typeRow.appendChild(th);
+                tbody.appendChild(typeRow);
+                guns.forEach(gun => {
+                    const tr = el('tr');
+                    tr.dataset.gun = gun;
+                    const gh = el('th', 'qt-gunhead');
+                    const gb = el('button', 'qt-gun', gun);
+                    gb.type = 'button';
+                    gb.title = `Pick every camo you haven't ticked on the ${gun}`;
+                    gb.addEventListener('click', () => toggleGroup(cols.map(c => [gun, c.key])));
+                    gh.appendChild(gb);
+                    tr.appendChild(gh);
+                    cols.forEach(c => {
+                        const td = el('td');
+                        const has = getEntries(mode, gun).some(e => e.key === c.key);
+                        if (has) {
+                            const done = isChecked(mode, gun, c.key);
+                            const on = picked.has(pid(gun, c.key));
+                            const b = el('button', `qt-cell${done ? ' done' : ''}${on ? ' picked' : ''}`, done || on ? '✓' : '');
+                            b.type = 'button';
+                            b.dataset.key = c.key;
+                            b.title = `${gun} · ${camoNameOf(mode, gun, c.key)}${done ? ' (already ticked)' : ''}`;
+                            b.setAttribute('aria-label', b.title);
+                            if (done) b.disabled = true;
+                            else {
+                                b.setAttribute('aria-pressed', String(on));
+                                b.addEventListener('click', () => {
+                                    const id = pid(gun, c.key);
+                                    if (picked.has(id)) picked.delete(id); else picked.set(id, { gun, key: c.key });
+                                    const now = picked.has(id);
+                                    b.classList.toggle('picked', now);
+                                    b.textContent = now ? '✓' : '';
+                                    b.setAttribute('aria-pressed', String(now));
+                                    updateFoot();
+                                });
+                            }
+                            td.appendChild(b);
+                        }
+                        tr.appendChild(td);
+                    });
+                    tbody.appendChild(tr);
+                });
+            });
+            table.appendChild(tbody);
+            scroll.appendChild(table);
+            scroll.scrollLeft = left;
+            updateFoot();
+        };
+        drawChips();
+        drawGrid();
+        dialog.addEventListener('close', () => dialog.remove());
+        document.body.appendChild(dialog);
+        dialog.showModal();
+        const firstChip = chips.querySelector('.qt-chip');
+        if (firstChip) firstChip.focus();
+    };
+
     // The SET LEVEL menu: asks whether the gun is prestiged, then its level.
     const openLevelMenu = (gunName) => {
         const current = getLevelEntry(gunName);
@@ -1345,7 +1613,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // WEAPON LEVEL bar at the top of the Camo Track and Prestige tabs (pinned with the header):
     // one row with the level, what's next, and the SET LEVEL button
-    const buildWeaponLevelCard = (gunName) => {
+    const buildWeaponLevelCard = (gunName, tools = []) => {
         const entry = getLevelEntry(gunName);
         const box = el('div', 'weapon-level');
         const top = el('div', 'weapon-level-top');
@@ -1356,6 +1624,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.type = 'button';
         btn.setAttribute('aria-haspopup', 'dialog');
         btn.addEventListener('click', () => openLevelMenu(gunName));
+        tools.forEach(t => top.appendChild(t)); // SELECT and QUICK TICK
         top.appendChild(btn);
         box.appendChild(top);
         return box;
@@ -1395,6 +1664,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const isTrack = mode === 'track';
         const view = isTrack ? getTrackView() : null;
         const entries = getEntries(mode, gunName, view);
+        // SELECT mode belongs to one gun and tab: going anywhere else ends it
+        if (selectMode && (selectMode.gun !== gunName || selectMode.mode !== mode)) endSelect();
+        const sel = selectMode;
 
         // camo-header: the whole header (gun name + MP / DMZ / WARZONE, subtitle, shared hint,
         // WEAPON LEVEL bar) stays pinned to the top while you scroll the camos (styles.css)
@@ -1437,7 +1709,30 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         // Weapon level + prestige: on the Camo Track and the Prestige tab
         const showsLevel = isTrack || mode === 'prestige';
-        if (showsLevel) header.appendChild(buildWeaponLevelCard(gunName));
+        let selectBar = null;
+        if (showsLevel) {
+            const tool = (text, cls, title, onClick) => {
+                const b = el('button', `ghost-button tick-tool ${cls}`, text);
+                b.type = 'button';
+                b.title = title;
+                b.addEventListener('click', onClick);
+                return b;
+            };
+            const tools = [
+                tool(sel ? 'SELECTING' : 'SELECT', 'select-btn', 'Tick several camos on this gun at once', () => {
+                    if (selectMode) { endSelect(); rerenderCamoPanel(gunName); } else startSelect(gunName, mode);
+                }),
+                tool('QUICK TICK', 'quick-tick-btn', 'Tick camos on many guns at once', () => openQuickTick(mode))
+            ];
+            tools[0].setAttribute('aria-pressed', String(Boolean(sel)));
+            tools[1].setAttribute('aria-haspopup', 'dialog');
+            header.appendChild(buildWeaponLevelCard(gunName, tools));
+            if (sel) {
+                selectBar = buildSelectBar(gunName, mode, view);
+                header.appendChild(selectBar.bar);
+            }
+        }
+        rightPanel.classList.toggle('selecting', Boolean(sel));
         rightPanel.appendChild(header);
 
         const listEl = el('div', 'camo-list');
@@ -1460,6 +1755,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const checkbox = document.createElement('input');
             checkbox.type = 'checkbox';
             checkbox.checked = isChecked(mode, gunName, key);
+            const saved = checkbox.checked;
+            // SELECT: unticked camos can be picked (the box shows the pick); ticked ones are left alone
+            if (sel && !auto) {
+                if (saved) {
+                    checkbox.disabled = true;
+                    row.classList.add('pick-done');
+                    row.title = 'Already ticked';
+                } else {
+                    checkbox.checked = sel.picked.has(key);
+                    row.classList.add('pickable');
+                    row.classList.toggle('picked', checkbox.checked);
+                }
+            }
 
             const info = el('div', 'camo-info');
             const nameLine = el('div', 'camo-name-line');
@@ -1510,6 +1818,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             checkbox.addEventListener('change', () => {
+                if (selectMode) { // picking, not saving
+                    if (checkbox.checked) selectMode.picked.add(key); else selectMode.picked.delete(key);
+                    row.classList.toggle('picked', checkbox.checked);
+                    if (selectBar) selectBar.update();
+                    return;
+                }
                 setChecked(mode, gunName, key, checkbox.checked);
                 row.classList.toggle('done', checkbox.checked);
                 // Harmonic Break and Divergence are account-wide: recolour every weapon
@@ -1519,7 +1833,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateProgress();
             });
 
-            row.classList.toggle('done', checkbox.checked);
+            row.classList.toggle('done', saved);
             if (!auto) row.appendChild(checkbox);
             row.appendChild(info);
             listEl.appendChild(row);
@@ -5624,6 +5938,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const render = ({ keepScroll = false } = {}) => {
         const scrollBefore = rightPanel.scrollTop;
+        // SELECT (tick several on one gun) ends when you leave that gun's page
+        if (selectMode && !(state.ui.view === 'detail' && state.ui.mode === selectMode.mode && state.ui.gun === selectMode.gun)) endSelect();
+        if (!selectMode) rightPanel.classList.remove('selecting');
         // These tabs aren't per weapon (or have their own weapon cards), so the weapons sidebar is hidden.
         leftPanel.hidden = state.ui.view === 'detail' && [LOADOUT_MODE, CHALLENGE_MODE, MASTERY_MODE, EVENTS_MODE].includes(state.ui.mode);
         // The DMZ screen has its sections down the left instead

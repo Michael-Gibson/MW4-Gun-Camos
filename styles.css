@@ -3689,3 +3689,112 @@ body.map-expanded #gunListContainer { margin-top: 0; }
         radial-gradient(circle, #ff5fb0 0 3px, transparent 4px) 7px 7px / 28px 28px,
         conic-gradient(from 45deg, #1fd1c1 25%, #0f6fd6 0 50%, #0a2a8a 0 75%, #19b3a6 0) 0 0 / 28px 28px;
 }
+
+/* =========================================================================
+   TICK MANY AT ONCE
+   SELECT (one gun): tap camos to pick them, then TICK them together.
+   QUICK TICK (every gun): a grid of guns x camos in a dialog.
+   ========================================================================= */
+.tick-tool { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.08em; }
+.tick-tool[aria-pressed="true"] { color: #0b120d; background: var(--amber); border-color: var(--amber); }
+.select-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: rgba(255, 176, 58, 0.08);
+    border: 1px solid var(--amber);
+    border-radius: 8px;
+}
+.select-bar-info { flex: 1 1 240px; margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--amber); }
+.select-bar .level-menu-save { margin-left: 0; }
+.select-bar button:disabled, .qt-foot button:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+/* picked boxes: an amber dashed outline, so they don't look saved yet */
+.selecting .camo-row.pickable { cursor: pointer; }
+.selecting .camo-row.picked {
+    border-color: var(--amber);
+    border-style: dashed;
+    background: rgba(255, 176, 58, 0.07);
+}
+.selecting .camo-row.picked input[type="checkbox"] { border-color: var(--amber); background: var(--amber); }
+.selecting .camo-row.pick-done { opacity: 0.55; cursor: default; }
+
+/* QUICK TICK dialog */
+.quick-tick {
+    width: min(1180px, calc(100vw - 16px));
+    max-height: calc(100vh - 16px);
+    padding: 0;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+    border-top: 2px solid var(--accent-dim);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+.quick-tick[open] { display: flex; flex-direction: column; }
+.quick-tick::backdrop { background: rgba(0, 0, 0, 0.7); }
+.qt-top { padding: 16px 18px 6px; }
+.qt-sub { margin: 4px 0 0; font-size: 0.8rem; color: var(--text-dim); }
+.qt-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 18px 10px; }
+.qt-chip {
+    padding: 4px 10px;
+    font: 700 0.72rem var(--font-display);
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    cursor: pointer;
+}
+.qt-chip:hover { color: var(--accent); border-color: var(--accent); }
+.qt-chip.on { color: #0b120d; background: var(--accent); border-color: var(--accent); }
+.qt-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.qt-grid { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+.qt-grid th, .qt-grid td { padding: 2px; text-align: center; background: var(--panel); }
+.qt-grid thead th { position: sticky; top: 0; z-index: 2; padding: 6px 2px; border-bottom: 1px solid var(--line-strong); }
+.qt-grid .qt-corner, .qt-gunhead { position: sticky; left: 0; z-index: 1; text-align: left; }
+.qt-grid thead .qt-corner { z-index: 3; padding-left: 12px; font: 700 0.72rem var(--font-display); letter-spacing: 0.1em; color: var(--text-faint); }
+.qt-type th {
+    padding: 10px 12px 4px;
+    text-align: left;
+    font: 700 0.75rem var(--font-display);
+    letter-spacing: 0.14em;
+    color: var(--accent);
+}
+.qt-col, .qt-gun {
+    font: 700 0.72rem var(--font-display);
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.qt-col { min-width: 40px; padding: 4px 2px; }
+.qt-gun { width: 100%; min-width: 132px; padding: 6px 10px; text-align: left; font-size: 0.78rem; color: var(--text); white-space: nowrap; }
+.qt-col:hover, .qt-gun:hover { color: var(--accent); border-color: var(--accent-dim); }
+.qt-cell {
+    width: 36px;
+    height: 30px;
+    font-weight: 700;
+    color: #0b120d;
+    background: var(--panel-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    cursor: pointer;
+}
+.qt-cell:hover { border-color: var(--accent); }
+.qt-cell.picked { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.qt-cell.done { color: var(--accent-dim); background: transparent; border-color: var(--line); cursor: default; }
+.qt-cell:focus-visible, .qt-col:focus-visible, .qt-gun:focus-visible, .qt-chip:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.qt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 18px 14px; }
+.qt-count { flex: 1 1 200px; margin: 0; font-weight: 700; color: var(--text-dim); }
+.qt-foot .level-menu-save { margin-left: 0; }
+@media (max-width: 600px) {
+    .qt-top { padding: 12px 12px 4px; }
+    .qt-chips, .qt-foot { padding-left: 12px; padding-right: 12px; }
+    .qt-gun { min-width: 104px; padding: 6px 6px; font-size: 0.72rem; white-space: normal; }
+    .qt-cell { width: 32px; height: 30px; }
+}
