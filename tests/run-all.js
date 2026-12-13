@@ -23,6 +23,7 @@ const suites = [
     ['test-boss-board.js', 'Boss Board (Hajin + X01 bosses, counters)'],
     ['test-keys.js', 'Key finder (search + key pages)'],
     ['test-map.js', 'Hajin map (zoom, place names, key pins)'],
+    ['test-map-layers.js', 'Map layers (exfils, UAV, Hunt Towers, Lieutenants, fortresses, code doors)'],
     ['test-reference.js', 'DMZ Reference (pictures, codes, your notes)'],
     ['test-events.js', 'EVENTS tab (countdowns, counters, event camos)'],
     ['test-mastery.js', 'Mastery tab'],

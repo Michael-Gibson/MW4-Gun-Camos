@@ -1,0 +1,202 @@
+// Headless browser test: MAP LAYERS on the Hajin map (exfils, UAV towers, Lieutenant Hunt Towers,
+// Lieutenants' home areas, fortresses, code doors): the data, the LAYERS panel (switch layers on and
+// off, the Lieutenant filter, the notes), the pins, a pin's card and its links, and the saved settings.
+// usage: npm test (all suites) or: node tests/test-map-layers.js
+const { chromium } = require('playwright-core');
+const path = require('path');
+const fs = require('fs');
+
+const projectDir = process.argv[2] || path.resolve(__dirname, '..'); // the app folder (tests/ lives inside it)
+const outDir = path.join(__dirname, 'output'); // screenshots and test files (not committed)
+fs.mkdirSync(outDir, { recursive: true });
+const url = 'file:///' + path.join(projectDir, 'index.html').split(path.sep).join('/');
+const KEY = 'mw4-tracker-v1';
+
+let pass = 0, fail = 0;
+const check = (label, ok, detail = '') => {
+    if (ok) { pass++; console.log('  PASS ' + label); }
+    else { fail++; console.log('  FAIL ' + label + (detail ? '  -> ' + detail : '')); }
+};
+
+(async () => {
+    const browser = await chromium.launch({ channel: 'msedge', headless: true });
+    const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
+
+    const open = async (seed) => {
+        await page.evaluate(([KEY, seed]) => localStorage.setItem(KEY, JSON.stringify(seed)), [KEY, seed]);
+        await page.reload();
+        await page.waitForTimeout(200);
+    };
+    const saved = () => page.evaluate(KEY => JSON.parse(localStorage.getItem(KEY)), KEY);
+    const mapPage = (ui = {}) => ({ ui: { mode: 'loadout', view: 'detail', dmzView: 'map', dmzGun: null, ...ui } });
+    const view = () => page.evaluate(() => document.querySelector('.map-view').mapApi.state());
+    const settle = async () => {
+        let last = null;
+        for (let i = 0; i < 60; i++) {
+            await page.waitForTimeout(80);
+            const s = await view();
+            if (last && s.s === last.s && s.tx === last.tx && s.ty === last.ty) return s;
+            last = s;
+        }
+        return last;
+    };
+    const spotPins = (sel = '') => page.locator(`.map-pin.spot${sel}`);
+    const layerBtn = () => page.locator('.map-layers-btn');
+    const row = (id) => page.locator(`.map-layer-row[data-layer="${id}"]`);
+    // click a pin's badge where it is on screen
+    const clickSpot = async (id) => {
+        const b = await page.locator(`.map-pin.spot[data-spot="${id}"] .map-spot-mark`).boundingBox();
+        await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+        await page.waitForTimeout(100);
+    };
+
+    await page.goto(url);
+    const data = await page.evaluate(() => window.MW4_TRACKER_DATA.dmzSettings);
+    const map = data.maps.hajin;
+    const sq = map.size / map.rows;
+    const layers = map.layers || [], spots = map.spots || [];
+    const byLayer = (id) => spots.filter(p => p.layer === id);
+
+    // ---------------------------------------------------------------
+    console.log('\n1. Layer data');
+    check('6 layers: EXFILS, UAV TOWERS, HUNT TOWERS, LIEUTENANTS, FORTRESSES, CODE DOORS',
+        layers.map(l => l.label).join() === 'EXFILS,UAV TOWERS,HUNT TOWERS,LIEUTENANTS,FORTRESSES,CODE DOORS');
+    check('Each layer has an icon, a note and its sources', layers.every(l => l.icon && l.icon.length <= 3 && l.note.length > 40 && l.source));
+    check('Counts: 23 exfils, 14 UAV spots, 7 Hunt Towers (2 marked extra), 20 Lieutenant spots, 7 fortresses, 10 code doors',
+        byLayer('exfil').length === 23 && byLayer('uav').length === 14 && byLayer('lt-tower').length === 7
+        && byLayer('lt-tower').filter(p => p.extra).length === 2 && byLayer('lieutenant').length === 20
+        && byLayer('fortress').length === 7 && byLayer('code-door').length === 10);
+    const ids = spots.map(p => p.id);
+    check('Every spot: a unique id, a known layer, a name and a grid square', new Set(ids).size === ids.length
+        && spots.every(p => layers.some(l => l.id === p.layer) && p.name && /^[A-J][0-9]$/.test(p.grid)));
+    const sqOf = (x, y) => map.columns[Math.floor(x / sq)] + Math.floor(y / sq);
+    const outside = spots.filter(p => typeof p.x === 'number' && sqOf(p.x, p.y) !== p.grid);
+    check('Every position sits inside its own grid square', outside.length === 0, outside.map(p => `${p.id} ${sqOf(p.x, p.y)}`).join(', '));
+    check('Only the Deadtown UAV tower always spawns', spots.filter(p => p.spawn === 'always').map(p => p.id).join() === 'uav-deadtown');
+    const hajinLts = data.bosses.filter(b => b.group === 'hajin-lieutenants').map(b => b.id);
+    check('Every Lieutenant spot names a Hajin Lieutenant, and all 10 have at least one spot',
+        byLayer('lieutenant').every(p => hajinLts.includes(p.bossId)) && hajinLts.every(id => byLayer('lieutenant').some(p => p.bossId === id)));
+    const hajinCodePages = data.references.filter(r => r.map === 'hajin' && r.category === 'codes').map(r => r.id);
+    check('Every code door opens a REFERENCE page, and every Hajin code page has a pin',
+        byLayer('code-door').every(p => data.references.some(r => r.id === p.refId)) && hajinCodePages.every(id => byLayer('code-door').some(p => p.refId === id)));
+    check('Disputed spots carry a ⚠ line (Air Base UAV A5/B5, Deadtown tower B7/B8, Mujin Pass E5/E6)',
+        ['uav-air-base', 'lt-tower-deadtown', 'lt-gorani-mujin'].every(id => /\b[A-J][0-9]\b.*\b[A-J][0-9]\b/.test((spots.find(p => p.id === id) || {}).verify || '')));
+
+    // ---------------------------------------------------------------
+    console.log('\n2. The LAYERS button and panel');
+    await open(mapPage());
+    check('The map bar has a LAYERS button; no layer pins and no panel yet', await layerBtn().count() === 1
+        && (await layerBtn().textContent()) === 'LAYERS' && await spotPins().count() === 0 && await page.locator('.map-layers-panel').isHidden());
+    await layerBtn().click();
+    check('LAYERS opens the panel (saved)', await page.locator('.map-layers-panel').isVisible() && (await saved()).ui.mapLayersOpen === true
+        && (await layerBtn().getAttribute('class')).includes('active'));
+    check('6 rows, each with its icon and count, all off', await page.locator('.map-layer-row').count() === 6
+        && (await page.locator('.map-layer-row .recipe-count').allTextContents()).join() === '23,14,7,20,7,10'
+        && await page.locator('.map-layer-row input:checked').count() === 0);
+    await row('exfil').locator('input').check();
+    check('Ticking EXFILS shows its 23 pins (saved), and the button says LAYERS · 1', await spotPins('.layer-exfil').count() === 23
+        && JSON.stringify((await saved()).ui.mapLayers) === '["exfil"]' && (await layerBtn().textContent()) === 'LAYERS · 1');
+    check('…the row is marked on', (await row('exfil').getAttribute('class')).includes(' on'));
+    await row('exfil').locator('.map-layer-info').click();
+    check('ⓘ shows what to know (3 or 4 open each match, the final exfil)', /only 3 \(maybe 4\) are open/.test(await page.locator('.map-layer-note').first().textContent())
+        && /FINAL EXFIL/.test(await page.locator('.map-layer-note').first().textContent()));
+    await row('exfil').locator('.map-layer-info').click();
+    check('…and hides it again', await page.locator('.map-layer-note').count() === 0);
+    await page.locator('.map-layers-all').click();
+    check(`ALL: every pin (${spots.length})`, await spotPins().count() === spots.length && (await saved()).ui.mapLayers.length === 6);
+    const pos = await page.evaluate(() => [...document.querySelectorAll('.map-pin.spot')].map(n => `${Math.round(+n.dataset.x)},${Math.round(+n.dataset.y)}`));
+    check('No two pins sit on the same spot (shared squares are spread out)', new Set(pos).size === pos.length);
+    await page.screenshot({ path: path.join(outDir, 'map-layers-all.png') });
+    const s0 = (await view()).s;
+    await page.locator('.map-layers-panel').hover();
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(300);
+    check('Scrolling over the panel doesn\'t zoom the map', (await view()).s === s0);
+    await page.locator('.map-layers-none').click();
+    check('NONE: no pins', await spotPins().count() === 0 && (await saved()).ui.mapLayers.length === 0);
+
+    // ---------------------------------------------------------------
+    console.log('\n3. The Lieutenant filter');
+    await row('lieutenant').locator('input').check();
+    check('LIEUTENANTS on: 20 pins and a chip per Lieutenant (ALL + 10)', await spotPins('.layer-lieutenant').count() === 20
+        && await page.locator('.map-lt-chip').count() === 11 && (await page.locator('.map-lt-chip.active').textContent()) === 'ALL');
+    await page.locator('.map-lt-chip[data-boss="bale"]').click();
+    const st = await settle();
+    check('BALE: only his 2 spots (Re-Education Center, Air Base bunker), saved', await spotPins('.layer-lieutenant').count() === 2
+        && (await saved()).ui.mapLt === 'bale' && await page.locator('.map-pin.spot[data-spot="lt-bale-bunker"]').count() === 1);
+    check('…and the map flies to them', st.s > st.fit * 1.5);
+    await page.screenshot({ path: path.join(outDir, 'map-layers-bale.png') });
+    await page.locator('.map-lt-chip[data-boss="all"]').click();
+    check('ALL shows every Lieutenant again', await spotPins('.layer-lieutenant').count() === 20 && (await saved()).ui.mapLt === 'all');
+
+    // ---------------------------------------------------------------
+    console.log('\n4. A pin\'s card and its links');
+    await open(mapPage({ mapLayers: ['uav', 'lieutenant', 'code-door'] }));
+    check('Layers stay on after a reload, the panel stays shut', await spotPins().count() === 14 + 20 + 10 && await page.locator('.map-layers-panel').isHidden());
+    await clickSpot('uav-deadtown');
+    const card = page.locator('.map-spot-card');
+    check('Clicking the Deadtown UAV pin opens its card: UAV TOWERS, B7, "Always spawns", approximate position',
+        await card.isVisible() && (await card.locator('.map-spot-title').textContent()) === 'Deadtown'
+        && (await card.locator('.map-spot-tag').textContent()).includes('UAV TOWERS') && (await card.locator('.key-grid').textContent()) === 'B7'
+        && (await card.textContent()).includes('Always spawns') && /approximate/.test(await card.locator('.map-spot-pos').textContent()));
+    check('…the pin is picked and shows its name', await page.locator('.map-pin.spot.picked[data-spot="uav-deadtown"] .map-spot-name').count() === 1);
+    await page.screenshot({ path: path.join(outDir, 'map-layers-card.png') });
+    await card.locator('.map-spot-close').click();
+    check('✕ closes the card', await card.isHidden() && await page.locator('.map-pin.spot.picked').count() === 0);
+    await clickSpot('uav-air-base');
+    check('A disputed spot shows its ⚠ line (A5 / B5)', /A5.*B5/.test(await card.locator('.key-flag').textContent()));
+    const b = await page.locator('.map-view').boundingBox();
+    await page.mouse.click(b.x + b.width - 60, b.y + 40); // empty sea in the top right
+    await page.waitForTimeout(100);
+    check('Clicking the map away from a pin closes the card', await card.isHidden());
+    await clickSpot('lt-gorani-imjin');
+    check('A grid-only spot says it sits in the middle of its square (E8)', /middle of E8/.test(await card.locator('.map-spot-pos').textContent()));
+    await card.locator('.map-spot-boss').click();
+    check('BOSS PAGE opens Gorani on the Boss Board', (await saved()).ui.dmzView === 'bosses' && (await saved()).ui.bossId === 'gorani'
+        && /GORANI/.test(await page.locator('#rightPanel .pinned-header h2').first().textContent()));
+    await open(mapPage({ mapLayers: ['code-door'] }));
+    await clickSpot('door-air-base-armory');
+    check('A code door\'s card has REFERENCE PAGE (and its B5/B6 ⚠)', await card.locator('.map-spot-ref').count() === 1 && /B5 or B6/.test(await card.textContent()));
+    await card.locator('.map-spot-ref').click();
+    check('…which opens the Air Base Armory page', (await saved()).ui.dmzView === 'reference' && (await saved()).ui.refId === 'hajin-air-base-armory');
+
+    // ---------------------------------------------------------------
+    console.log('\n5. Keys and layers together');
+    await open(mapPage({ mapLayers: ['fortress'], mapAllKeys: true }));
+    check('ALL KEYS and a layer show together', await spotPins().count() === 7 && await page.locator('.map-pin.other').count() > 40);
+    const kb = await page.locator('.map-pin.other[data-key="air-base-access-card"] .map-pin-mark').boundingBox();
+    await page.mouse.click(kb.x + kb.width / 2, kb.y + kb.height / 2);
+    await page.waitForTimeout(100);
+    check('Clicking a key dot still pins that key', (await saved()).ui.mapKey === 'air-base-access-card' && await page.locator('.map-pin.selected').count() >= 1);
+
+    // ---------------------------------------------------------------
+    console.log('\n6. Saved settings are checked on load');
+    await open(mapPage({ mapLayers: ['bogus', 'uav', 'uav', 7], mapLt: 'nobody', mapLayersOpen: 'yes' }));
+    let sv = await saved();
+    check('Unknown or repeated layers are dropped, an unknown Lieutenant becomes ALL, the panel flag must be true/false',
+        JSON.stringify(sv.ui.mapLayers) === '["uav"]' && sv.ui.mapLt === 'all' && sv.ui.mapLayersOpen === false);
+    await open(mapPage({ mapLayers: 'exfil' }));
+    check('Layers that aren\'t a list become none', JSON.stringify((await saved()).ui.mapLayers) === '[]');
+
+    // ---------------------------------------------------------------
+    console.log('\n7. Phone');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(mapPage({ mapLayers: ['exfil', 'uav'], mapLayersOpen: true }));
+    const vb = await page.locator('.map-view').boundingBox(), pb = await page.locator('.map-layers-panel').boundingBox();
+    check('The panel fits inside the map', pb.x >= vb.x && pb.x + pb.width <= vb.x + vb.width + 1 && pb.y + pb.height <= vb.y + vb.height + 1);
+    check('No sideways page scroll', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await page.screenshot({ path: path.join(outDir, 'map-layers-phone.png') });
+    await page.locator('.map-layers-close').click();
+    await clickSpot('uav-deadtown');
+    const cb = await page.locator('.map-spot-card').boundingBox();
+    check('A pin\'s card fits inside the map', cb.x >= vb.x && cb.x + cb.width <= vb.x + vb.width + 1);
+    await page.screenshot({ path: path.join(outDir, 'map-layers-phone-card.png') });
+
+    console.log('\nJS errors on the page: ' + (errors.length ? '\n  ' + errors.join('\n  ') : 'none'));
+    console.log(`\n${pass} passed, ${fail} failed`);
+    await browser.close();
+    process.exit(fail || errors.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

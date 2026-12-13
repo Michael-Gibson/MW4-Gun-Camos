@@ -238,6 +238,9 @@ document.addEventListener('DOMContentLoaded', () => {
             mapAllKeys: false,      // MAP: show a dot for every key
             mapView: null,          // MAP: where you were, { cx, cy, s } (centre in map px, zoom)
             mapExpanded: false,     // MAP: EXPAND hides the header and DMZ sections so the map fills the window
+            mapLayers: [],          // MAP: the LAYERS that are on (layer ids from maps.hajin.layers)
+            mapLt: 'all',           // MAP: the LIEUTENANTS layer shows 'all' or one boss id
+            mapLayersOpen: false,   // MAP: the LAYERS panel is open
             dmzNavCollapsed: false, // DMZ: the sections sidebar is folded down to its icons
             dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map'
             trackMode: null,        // 'mp' | 'dmz' | 'wz' | 'all': camo track view, shared by every gun
@@ -527,6 +530,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.ui.mapKey && !(dmzSettings.keys || []).some(k => k.id === state.ui.mapKey && (dmzSettings.maps || {})[k.map] && (k.grids || []).length)) state.ui.mapKey = null;
     state.ui.mapAllKeys = state.ui.mapAllKeys === true;
     state.ui.mapExpanded = state.ui.mapExpanded === true;
+    // MAP LAYERS: only layers that exist, each once; the Lieutenant filter must be a boss with spots
+    const layerIds = ((dmzSettings.maps || {}).hajin || {}).layers ? dmzSettings.maps.hajin.layers.map(l => l.id) : [];
+    state.ui.mapLayers = Array.isArray(state.ui.mapLayers) ? layerIds.filter(id => state.ui.mapLayers.includes(id)) : [];
+    const ltIds = (((dmzSettings.maps || {}).hajin || {}).spots || []).map(p => p.bossId).filter(Boolean);
+    if (state.ui.mapLt !== 'all' && !ltIds.includes(state.ui.mapLt)) state.ui.mapLt = 'all';
+    state.ui.mapLayersOpen = state.ui.mapLayersOpen === true;
     state.ui.dmzNavCollapsed = state.ui.dmzNavCollapsed === true;
     const mv = state.ui.mapView;
     if (!mv || typeof mv !== 'object' || !['cx', 'cy', 's'].every(p => typeof mv[p] === 'number' && Number.isFinite(mv[p])) || mv.s <= 0) state.ui.mapView = null;
@@ -3797,6 +3806,38 @@ document.addEventListener('DOMContentLoaded', () => {
         render();
     };
 
+    // MAP LAYERS (exfils, UAV towers, Hunt Towers, Lieutenants, fortresses, code doors): data in
+    // mw4-data.js (maps.<id>.layers + spots). A spot with x, y has an approximate position; one
+    // without sits in the middle of its grid square. Spots that land on the same place (several
+    // grid-only spots in one square, a fortress and its Lieutenant) are spread round it, so each
+    // one can be clicked.
+    const mapSpotCache = {};
+    const mapLayerList = (mapId) => (mapInfo(mapId) || {}).layers || [];
+    const mapSpots = (mapId) => {
+        if (mapSpotCache[mapId]) return mapSpotCache[mapId];
+        const map = mapInfo(mapId);
+        const sq = map.size / map.rows;
+        const icons = Object.fromEntries(mapLayerList(mapId).map(l => [l.id, l.icon]));
+        const spots = (map.spots || []).map(p => {
+            const approx = typeof p.x === 'number' && typeof p.y === 'number';
+            const col = map.columns.indexOf(p.grid[0]), row = Number(p.grid.slice(1));
+            return { ...p, approx, icon: icons[p.layer] || '•', bx: approx ? p.x : (col + 0.5) * sq, by: approx ? p.y : (row + 0.5) * sq };
+        });
+        const groups = {};
+        spots.forEach(p => { const at = `${Math.round(p.bx)},${Math.round(p.by)}`; (groups[at] = groups[at] || []).push(p); });
+        Object.values(groups).forEach(g => g.forEach((p, i) => {
+            const a = -Math.PI / 2 + i * 2 * Math.PI / g.length, r = g.length > 1 ? sq * 0.18 : 0;
+            p.x = p.bx + Math.cos(a) * r;
+            p.y = p.by + Math.sin(a) * r;
+        }));
+        return (mapSpotCache[mapId] = spots);
+    };
+    // The spots of the layers that are on (the Lieutenants layer can show just one Lieutenant)
+    const shownMapSpots = (mapId) => mapSpots(mapId).filter(p => state.ui.mapLayers.includes(p.layer)
+        && (p.layer !== 'lieutenant' || state.ui.mapLt === 'all' || p.bossId === state.ui.mapLt));
+    let mapSpotPicked = null; // the layer pin whose card is open (not saved)
+    const mapLayerInfo = new Set(); // layers whose ⓘ note is open in the LAYERS panel (not saved)
+
     window.addEventListener('resize', () => {
         updatePanelTop();
         if (activeMap && activeMap.view.isConnected) activeMap.resize();
@@ -4058,6 +4099,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ctlBtn('⤢', 'Whole map', () => flyTo(map.size / 2, map.size / 2, fit, 600));
 
         view.addEventListener('wheel', (e) => {
+            if (e.target.closest('.map-ui')) return; // the LAYERS panel and a pin's card scroll as usual
             e.preventDefault();
             const r = view.getBoundingClientRect();
             let dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * vh : e.deltaY;
@@ -4078,7 +4120,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         view.addEventListener('pointerdown', (e) => {
             if (e.pointerType === 'mouse' && e.button !== 0) return;
-            if (e.target.closest('.map-controls')) return;
+            if (e.target.closest('.map-controls, .map-ui')) return;
             view.focus({ preventScroll: true });
             try { view.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
             pointers.set(e.pointerId, local(e));
@@ -4141,7 +4183,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const tap = (target, [sx, sy]) => {
             const dot = target.closest && target.closest('.map-pin.other');
             if (dot && !opts.moveMode()) return opts.onPickKey(dot.dataset.key);
-            if (!opts.moveMode()) return;
+            const spot = target.closest && target.closest('.map-pin.spot');
+            if (!opts.moveMode()) return opts.onPickSpot(spot ? spot.dataset.spot : null);
             const pins = [...pinLayer.querySelectorAll('.map-pin.selected')];
             if (!pins.length) return;
             const [x, y] = toMap(sx, sy);
@@ -4149,11 +4192,12 @@ document.addEventListener('DOMContentLoaded', () => {
             opts.onMovePin(nearest.dataset.grid, clamp(x, 0, map.size), clamp(y, 0, map.size));
         };
         view.addEventListener('dblclick', (e) => {
-            if (opts.moveMode() || e.target.closest('.map-controls')) return;
+            if (opts.moveMode() || e.target.closest('.map-controls, .map-ui')) return;
             const [sx, sy] = local(e);
             zoomAt(2, sx, sy);
         });
         view.addEventListener('keydown', (e) => {
+            if (e.target.closest && e.target.closest('.map-ui')) return; // typing in the LAYERS panel or a card
             const step = 80;
             const moves = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
             if (e.key === '+' || e.key === '=') zoomAt(MAP_WHEEL_STEP * MAP_WHEEL_STEP, vw / 2, vh / 2);
@@ -4181,9 +4225,22 @@ document.addEventListener('DOMContentLoaded', () => {
             else n.title = `${k.name} (${spot.grid}): click to pin it`;
             return n;
         };
+        // A layer pin: a small badge with the layer's icon; the picked one shows its name
+        const spotNode = (p, picked) => {
+            const n = el('div', `map-pin spot layer-${p.layer}${picked ? ' picked' : ''}${p.extra ? ' extra' : ''}${p.spawn === 'always' ? ' always' : ''}`);
+            n.dataset.spot = p.id;
+            n.dataset.layer = p.layer;
+            n.dataset.x = String(p.x);
+            n.dataset.y = String(p.y);
+            n.appendChild(el('span', 'map-pin-mark map-spot-mark', p.icon));
+            if (picked) n.appendChild(el('span', 'map-pin-name map-spot-name', p.name));
+            else n.title = `${p.name} (${p.grid})`;
+            return n;
+        };
         const refreshPins = () => {
             pinLayer.innerHTML = '';
-            const { selected, others } = opts.getPins();
+            const { selected, others, spots = [], picked = null } = opts.getPins();
+            spots.forEach(p => pinLayer.appendChild(spotNode(p, p.id === picked)));
             others.forEach(k => keyPinSpots(k).forEach(s => pinLayer.appendChild(pinNode(k, s, false))));
             if (selected) selected.spots.forEach(s => pinLayer.appendChild(pinNode(selected.key, s, true)));
             view.classList.toggle('moving-pin', Boolean(selected) && opts.moveMode());
@@ -4265,7 +4322,136 @@ document.addEventListener('DOMContentLoaded', () => {
             b.addEventListener('click', fn);
             return b;
         };
-        const update = () => { fillBar(); viewer.refreshPins(); };
+        const update = () => { fillBar(); fillLayers(); fillCard(); viewer.refreshPins(); };
+
+        // ---- LAYERS panel (top left of the map) and the card of a clicked layer pin ----
+        const layers = mapLayerList('hajin');
+        const allSpots = mapSpots('hajin');
+        const bossName = (id) => ((bossList().find(b => b.id === id) || {}).name || id);
+        const panel = el('div', 'map-ui map-layers-panel');
+        panel.setAttribute('role', 'group');
+        panel.setAttribute('aria-label', 'Map layers');
+        const card = el('div', 'map-ui map-spot-card');
+        card.setAttribute('role', 'dialog');
+        const pickedSpot = () => (mapSpotPicked && shownMapSpots('hajin').find(p => p.id === mapSpotPicked)) || null;
+        const setLayer = (id, on) => {
+            state.ui.mapLayers = layers.map(l => l.id).filter(x => (x === id ? on : state.ui.mapLayers.includes(x)));
+            saveState();
+            update();
+        };
+        const fillLayers = () => {
+            panel.innerHTML = '';
+            panel.hidden = !state.ui.mapLayersOpen;
+            if (panel.hidden) return;
+            const head = el('div', 'map-layers-head');
+            head.appendChild(el('span', 'map-layers-title', 'MAP LAYERS'));
+            const close = button('✕', 'map-layers-close', 'Close the layers panel', () => {
+                state.ui.mapLayersOpen = false;
+                saveState();
+                update();
+            });
+            head.appendChild(close);
+            panel.appendChild(head);
+            const quick = el('div', 'map-layers-quick');
+            quick.appendChild(button('ALL', 'map-layers-all', 'Show every layer', () => {
+                state.ui.mapLayers = layers.map(l => l.id);
+                saveState();
+                update();
+            }));
+            quick.appendChild(button('NONE', 'map-layers-none', 'Hide every layer', () => {
+                state.ui.mapLayers = [];
+                saveState();
+                update();
+            }));
+            panel.appendChild(quick);
+            layers.forEach(l => {
+                const on = state.ui.mapLayers.includes(l.id);
+                const row = el('div', `map-layer-row layer-${l.id}${on ? ' on' : ''}`);
+                row.dataset.layer = l.id;
+                const lab = el('label', 'map-layer-toggle');
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.checked = on;
+                box.addEventListener('change', () => setLayer(l.id, box.checked));
+                lab.appendChild(box);
+                lab.appendChild(el('span', 'map-pin-mark map-spot-mark', l.icon));
+                lab.appendChild(el('span', 'map-layer-label', l.label));
+                lab.appendChild(el('span', 'recipe-count', String(allSpots.filter(p => p.layer === l.id).length)));
+                row.appendChild(lab);
+                // ⓘ shows what to know about the layer (kept short so the map stays visible)
+                const infoOpen = mapLayerInfo.has(l.id);
+                const info = button('i', `map-layer-info${infoOpen ? ' active' : ''}`, `${infoOpen ? 'Hide' : 'Show'} what to know about ${l.label}`, () => {
+                    if (infoOpen) mapLayerInfo.delete(l.id); else mapLayerInfo.add(l.id);
+                    fillLayers();
+                });
+                info.setAttribute('aria-expanded', String(infoOpen));
+                row.appendChild(info);
+                panel.appendChild(row);
+                if (infoOpen) panel.appendChild(el('p', 'map-layer-note', l.note));
+                if (!on) return;
+                if (l.id === 'lieutenant') {
+                    // Show one Lieutenant's home areas, or all of them
+                    const bosses = [...new Set(allSpots.filter(p => p.bossId).map(p => p.bossId))];
+                    const chips = el('div', 'map-lt-filter');
+                    [['all', 'ALL'], ...bosses.map(b => [b, bossName(b).replace(/^THE /, '')])].forEach(([id, text]) => {
+                        const chip = button(text, `map-lt-chip${state.ui.mapLt === id ? ' active' : ''}`, id === 'all' ? 'Show every Lieutenant' : `Show only ${bossName(id)}`, () => {
+                            state.ui.mapLt = id;
+                            saveState();
+                            update();
+                            if (id !== 'all') viewer.flyToSpots(shownMapSpots('hajin').filter(p => p.bossId === id));
+                        });
+                        chip.dataset.boss = id;
+                        chip.setAttribute('aria-pressed', String(state.ui.mapLt === id));
+                        chips.appendChild(chip);
+                    });
+                    panel.appendChild(chips);
+                }
+            });
+            panel.appendChild(el('p', 'map-layers-foot', 'Positions are approximate (about a quarter of a grid square) until they\'re checked against the in-game Tac Map. Pins with only a grid square sit in its middle.'));
+        };
+        const fillCard = () => {
+            card.innerHTML = '';
+            const p = pickedSpot();
+            card.hidden = !p;
+            if (!p) return;
+            const l = layers.find(x => x.id === p.layer) || { label: p.layer, icon: '•' };
+            const top = el('div', 'map-spot-card-top');
+            const tag = el('span', `map-spot-tag layer-${p.layer}`);
+            tag.appendChild(el('span', 'map-pin-mark map-spot-mark', l.icon));
+            tag.appendChild(el('span', null, l.label));
+            top.appendChild(tag);
+            top.appendChild(gridChips([p.grid]));
+            top.appendChild(button('✕', 'map-spot-close', 'Close', () => { mapSpotPicked = null; update(); }));
+            card.appendChild(top);
+            card.appendChild(el('h4', 'map-spot-title', p.name));
+            card.setAttribute('aria-label', p.name);
+            if (p.spawn === 'always') card.appendChild(el('p', 'map-spot-line map-spot-always', 'Always spawns.'));
+            else if (p.layer === 'uav') card.appendChild(el('p', 'map-spot-line', 'A possible spot: only some get a tower each match.'));
+            if (p.layer === 'exfil') card.appendChild(el('p', 'map-spot-line', 'One of the possible exfils: only 3 or 4 are open each match.'));
+            if (p.notes) card.appendChild(el('p', 'map-spot-line', p.notes));
+            if (p.verify) card.appendChild(el('p', 'map-spot-line key-flag', `⚠ ${p.verify}`));
+            card.appendChild(el('p', 'map-spot-pos', p.approx
+                ? 'Position: approximate, converted from codmunity\'s map (about a quarter of a square off).'
+                : `Position: only the grid square is known, so the pin sits in the middle of ${p.grid}.`));
+            const links = el('div', 'map-spot-links');
+            if (p.bossId) {
+                links.appendChild(button('BOSS PAGE', 'map-spot-boss', `Open ${bossName(p.bossId)} on the Boss Board`, () => {
+                    state.ui.dmzView = 'bosses';
+                    state.ui.bossId = p.bossId;
+                    mapSpotPicked = null;
+                    saveState();
+                    render();
+                }));
+            }
+            const r = p.refId && refList().find(x => x.id === p.refId);
+            if (r) {
+                links.appendChild(button('REFERENCE PAGE', 'map-spot-ref', `Open the reference page ${r.title}`, () => {
+                    mapSpotPicked = null;
+                    openRef(r.id);
+                }));
+            }
+            if (links.children.length) card.appendChild(links);
+        };
         const fillBar = () => {
             bar.innerHTML = '';
             const k = pinnedKey();
@@ -4302,6 +4488,13 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 bar.appendChild(el('span', 'map-bar-hint', 'Open a key on KEYS and press SHOW ON MAP to pin it here, or show ALL KEYS and click one.'));
             }
+            const layersOn = state.ui.mapLayers.length;
+            bar.appendChild(button(layersOn ? `LAYERS · ${layersOn}` : 'LAYERS', `map-layers-btn${state.ui.mapLayersOpen ? ' active' : ''}`,
+                state.ui.mapLayersOpen ? 'Close the layers panel' : 'Show exfils, UAV towers, Lieutenants and more on the map', () => {
+                    state.ui.mapLayersOpen = !state.ui.mapLayersOpen;
+                    saveState();
+                    update();
+                }));
             bar.appendChild(button('ALL KEYS', `map-all-keys${state.ui.mapAllKeys ? ' active' : ''}`, 'Show every Hajin key', () => {
                 state.ui.mapAllKeys = !state.ui.mapAllKeys;
                 saveState();
@@ -4321,8 +4514,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 const k = pinnedKey();
                 return {
                     selected: k ? { key: k, spots: keyPinSpots(k) } : null,
-                    others: state.ui.mapAllKeys ? keyList().filter(x => x.map === 'hajin' && keyOnMap(x) && (!k || x.id !== k.id)) : []
+                    others: state.ui.mapAllKeys ? keyList().filter(x => x.map === 'hajin' && keyOnMap(x) && (!k || x.id !== k.id)) : [],
+                    spots: shownMapSpots('hajin'),
+                    picked: pickedSpot() ? mapSpotPicked : null
                 };
+            },
+            onPickSpot: (id) => {
+                if ((id || null) === mapSpotPicked) return;
+                mapSpotPicked = id;
+                fillCard();
+                viewer.refreshPins();
             },
             moveMode: () => mapMoveMode && Boolean(pinnedKey()),
             onPickKey: (id) => {
@@ -4340,9 +4541,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         fillBar();
+        viewer.view.append(panel, card);
+        fillLayers();
+        fillCard();
         viewer.view.mapApi = viewer; // lets the browser tests read the zoom and position
         rightPanel.appendChild(viewer.view);
-        rightPanel.appendChild(el('p', 'map-note', 'Map made from your own in-game screenshots (30 Nov 2026), match icons cleaned off. Pins start in the middle of the key\'s grid square, because no site gives exact spots: use MOVE PIN to put one on the door once you find it.'));
+        rightPanel.appendChild(el('p', 'map-note', 'Map made from your own in-game screenshots (30 Nov 2026), match icons cleaned off. Pins start in the middle of the key\'s grid square, because no site gives exact spots: use MOVE PIN to put one on the door once you find it. LAYERS pins are approximate until checked against the in-game Tac Map.'));
         sizeMapView(viewer.view);
         viewer.init(state.ui.mapView);
         activeMap = viewer;

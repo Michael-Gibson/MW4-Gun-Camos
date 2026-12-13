@@ -2867,6 +2867,98 @@ button.toast:hover .toast-view { color: var(--accent); }
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 .map-pin.other:hover .map-pin-mark { transform: scale(1.4); }
+/* MAP LAYERS: one colour per layer (pins, the panel rows and the card tag) */
+.layer-exfil { --lc: #3fd46b; }
+.layer-uav { --lc: #4cc3ff; }
+.layer-lt-tower { --lc: #ff5a4f; }
+.layer-lieutenant { --lc: #ff9b3d; }
+.layer-fortress { --lc: #b48cff; }
+.layer-code-door { --lc: #ffd23f; }
+.map-spot-mark {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 3px;
+    box-sizing: border-box;
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    color: #0b0f0d;
+    background: var(--lc, var(--accent));
+    border: 2px solid #0b0f0d;
+    border-radius: 5px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+.map-pin.spot { z-index: 1; cursor: pointer; }
+.map-pin.spot .map-spot-mark { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+.map-pin.spot:hover .map-spot-mark { transform: translate(-50%, -50%) scale(1.25); }
+.map-pin.spot.extra .map-spot-mark { border-style: dashed; opacity: 0.85; }
+.map-pin.spot.always .map-spot-mark { box-shadow: 0 0 0 2px var(--lc), 0 1px 4px rgba(0, 0, 0, 0.8); }
+.map-pin.spot.picked { z-index: 4; }
+.map-pin.spot.picked .map-spot-mark { transform: translate(-50%, -50%) scale(1.3); box-shadow: 0 0 0 2px #fff, 0 0 12px 3px var(--lc); }
+.map-spot-name { top: 16px; background: var(--lc); --r: var(--lc); }
+
+/* The panels on the map (LAYERS, a pin's card): they scroll and take clicks like a page */
+.map-ui {
+    position: absolute;
+    z-index: 5;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    background: rgba(13, 18, 15, 0.95);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+    cursor: auto;
+    overflow-y: auto;
+}
+.map-ui[hidden] { display: none; }
+.map-layers-panel { left: 30px; top: 30px; width: 290px; max-height: calc(100% - 60px); }
+.map-layers-head, .map-spot-card-top { display: flex; align-items: center; gap: 8px; }
+.map-layers-title { flex: 1; font-family: var(--font-display); font-weight: 700; letter-spacing: 0.12em; font-size: 0.85rem; }
+.map-layers-close, .map-spot-close { margin-left: auto; padding: 2px 8px; }
+.map-layers-quick { display: flex; gap: 6px; margin: 8px 0 4px; }
+.map-layers-quick .map-btn { padding: 3px 10px; font-size: 0.72rem; }
+.map-layer-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 4px 6px;
+    border-radius: var(--radius);
+    border-left: 3px solid transparent;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+.map-layer-toggle { display: flex; flex: 1; align-items: center; gap: 8px; cursor: pointer; }
+.map-layer-info { width: 22px; height: 22px; padding: 0; font-size: 0.72rem; font-style: italic; font-family: Georgia, serif; border-radius: 50%; }
+.map-layer-info.active { color: #0b120d; background: var(--lc); border-color: var(--lc); }
+.map-layer-row:hover { background: var(--panel-2); }
+.map-layer-row.on { border-left-color: var(--lc); background: var(--panel-2); }
+.map-layer-row input { accent-color: var(--lc); margin: 0; }
+.map-layer-label { flex: 1; }
+.map-layer-note { margin: 4px 0 2px 9px; font-size: 0.74rem; line-height: 1.4; color: var(--text-dim); }
+.map-lt-filter { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px 9px; }
+.map-lt-chip { padding: 2px 7px; font-size: 0.68rem; }
+.map-lt-chip.active { color: #0b120d; background: #ff9b3d; border-color: #ff9b3d; }
+.map-layers-foot { margin: 10px 0 0; font-size: 0.7rem; color: var(--text-faint); }
+.map-spot-card { left: 30px; bottom: 10px; width: 320px; max-height: calc(100% - 60px); }
+.map-spot-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--lc); }
+.map-spot-title { margin: 8px 0 4px; font-size: 1rem; }
+.map-spot-line { margin: 4px 0; font-size: 0.8rem; line-height: 1.4; }
+.map-spot-always { color: var(--lc, #4cc3ff); font-weight: 700; }
+.map-spot-pos { margin: 6px 0 0; font-size: 0.72rem; color: var(--text-faint); }
+.map-spot-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+@media (max-width: 800px) {
+    .map-layers-panel { left: 8px; top: 28px; width: calc(100% - 16px); max-height: calc(100% - 40px); }
+    .map-spot-card { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: 55%; }
+}
+
 @keyframes map-pin-drop {
     from { opacity: 0; translate: 0 -14px; }
     to { opacity: 1; translate: 0 0; }
