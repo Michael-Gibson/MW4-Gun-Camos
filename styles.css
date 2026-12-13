@@ -3576,22 +3576,36 @@ body.map-expanded #gunListContainer { margin-top: 0; }
         repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
         linear-gradient(115deg, #7a5512 0%, #f7d774 20%, #c9971f 36%, #fff1b0 50%, #b8860b 64%, #f2cf5b 80%, #7a5512 100%);
 }
-/* PLATINUM: "polished silver finish with black textured grips and stock" */
+/* PLATINUM: "polished silver finish with black textured grips and stock". Polished silver with brushed
+   lines and two light reflection streaks (the black grips are left out: as a band they read as a fault) */
 .look-platinum {
-    --look-edge: #e6e8ea;
+    --look-edge: #eef0f2;
     --look:
+        linear-gradient(115deg, transparent 58%, rgba(255, 255, 255, 0.75) 61%, transparent 64%, transparent 69%, rgba(255, 255, 255, 0.4) 70.5%, transparent 72%),
         repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px),
-        linear-gradient(90deg, transparent 82%, #1a1a1a 82% 84%, transparent 84%),
-        linear-gradient(115deg, #8d939a 0%, #f4f6f8 24%, #b9bec4 42%, #ffffff 54%, #9aa0a7 72%, #e6e8ea 100%);
+        linear-gradient(115deg, #8d939a 0%, #f4f6f8 24%, #b9bec4 42%, #ffffff 54%, #9aa0a7 76%, #e6e8ea 100%);
 }
-/* HARMONIC BREAK: animated "metallic red with intricate angular patterns" on black carbon */
+/* HARMONIC BREAK: animated "metallic red with intricate angular patterns". Shattered red metal: big
+   angular shards in different shades, bright red break lines, finer cracks, a faint carbon weave */
 .look-harmonic {
-    --look-edge: #ff5a4e;
+    --look-edge: #ff4a3d;
     --look:
-        repeating-linear-gradient(60deg, transparent 0 18px, rgba(216, 50, 58, 0.85) 18px 20px, transparent 20px 34px),
-        repeating-linear-gradient(-60deg, transparent 0 22px, rgba(255, 90, 78, 0.7) 22px 24px, transparent 24px 40px),
-        linear-gradient(135deg, rgba(120, 20, 26, 0.7), transparent 55%, rgba(150, 30, 36, 0.6)),
-        repeating-linear-gradient(45deg, #171717 0 4px, #0e0e0e 4px 8px);
+        linear-gradient(112deg, transparent 0 21%, #ff6a55 21% 21.25%, transparent 21.25%),
+        linear-gradient(68deg, transparent 0 38%, #ff5040 38% 38.2%, transparent 38.2%),
+        linear-gradient(128deg, transparent 0 56%, #ff7a62 56% 56.2%, transparent 56.2%),
+        linear-gradient(52deg, transparent 0 71%, #ff5040 71% 71.2%, transparent 71.2%),
+        linear-gradient(118deg, transparent 0 86%, #ff6a55 86% 86.25%, transparent 86.25%),
+        linear-gradient(150deg, transparent 0 30%, rgba(255, 90, 80, 0.45) 30% 30.12%, transparent 30.12%),
+        linear-gradient(35deg, transparent 0 49%, rgba(255, 90, 80, 0.45) 49% 49.12%, transparent 49.12%),
+        linear-gradient(160deg, transparent 0 64%, rgba(255, 110, 90, 0.45) 64% 64.12%, transparent 64.12%),
+        linear-gradient(25deg, transparent 0 80%, rgba(255, 90, 80, 0.45) 80% 80.12%, transparent 80.12%),
+        linear-gradient(112deg, rgba(20, 2, 4, 0.55) 0 21%, transparent 21%),
+        linear-gradient(68deg, transparent 0 38%, rgba(255, 90, 80, 0.18) 38% 56%, transparent 56%),
+        linear-gradient(128deg, transparent 0 56%, rgba(0, 0, 0, 0.35) 56% 71%, transparent 71%),
+        linear-gradient(52deg, transparent 0 71%, rgba(255, 120, 100, 0.22) 71%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 40%, rgba(0, 0, 0, 0.35)),
+        repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 4px),
+        linear-gradient(90deg, #4a070c, #9e1621 30%, #d42a34 55%, #8a121c 80%, #3a0509);
 }
 /* DIVERGENCE: animated "reflective silver geometric shapes with rainbow highlights" */
 .look-divergence {
