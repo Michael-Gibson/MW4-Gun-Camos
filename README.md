@@ -65,7 +65,8 @@ The top of every DMZ page stays pinned while you scroll: the section title, the 
 
     Each layer has its own colour and icon, a count, and an ⓘ note (e.g. only 3 or 4 exfils are open each match). **ALL** / **NONE** switch everything at once. Click a pin for its card: the place, grid square, what it's for, notes, a ⚠ line where sites disagree, how exact its position is, and **BOSS PAGE** (Lieutenants) or **REFERENCE PAGE** (code doors). Positions are approximate (about a quarter of a grid square) until they're checked against the in-game Tac Map; pins with only a grid square sit in its middle.
   - **Bigger map:** the map fills the panel down to the bottom of the window, and the key bar (**ALL KEYS**, **EXPAND**, the pinned key) sits on the MAP title row. **EXPAND** hides the header and the DMZ sidebar so the map fills the whole window; **EXIT EXPAND** or **Esc** brings them back.
-  - **Saved:** the map remembers where you were, whether it's expanded, which layers are on, the Lieutenant filter, and the FIND KEY filters.
+  - **Your own pins:** press **ADD PIN**, then click the map to drop a pin (Esc cancels). Its card lets you mark it **LOOT**, **STASH**, **DANGER** or **NOTE**, write a note (its first line becomes the pin's name), **MOVE** it (press, then click the new spot) or **DELETE** it (press twice). Your pins are round, coloured by type, and listed under **YOURS → MY PINS** in LAYERS: tick the row to show or hide them, and click one in the list to fly to it. They're saved in this browser and included in Export.
+  - **Saved:** the map remembers where you were, whether it's expanded, which layers are on, the Lieutenant filter, the FIND KEY filters, and your own pins.
   - **Not yet:** X01 has no map.
 - **Reference:** pictures and confirmed notes for things inside DMZ, for a quick look on your second screen mid-raid. Ten pages so far.
   - **Door codes (8):** the **X01 Room 202 door codes**, the **X01 Cargo Bay keypad room**, the **Hanex Bank branch vaults**, the **Hanex Bank tower vaults**, the **casino security room**, the **Citadel South Wing cells**, the **Air Base Armory** (Transfer Slips) and **NuriGO Mall Security** (Shopping Hacks).
@@ -113,7 +114,7 @@ The `tests/` folder has browser tests that drive the real app in headless Micros
 - weapons in the in-game order, and moving progress when a gun is renamed;
 - the navigation: the tabs in the header bar, the colour key only where needed, the DMZ sidebar (sections, status lines, folding to icons), panels reaching the bottom of the window, MAP > EXPAND, and smaller windows and phones;
 - the pinned gun header (name + MP / DMZ / WARZONE, shared line, WEAPON LEVEL bar) and the pinned DMZ headers while scrolling;
-- the Boss Board, the key finder and the Hajin map (zoom, place names, key pins, MOVE PIN, the LAYERS panel, pin cards and their links, keys by building, FIND KEY and its filters, the key card);
+- the Boss Board, the key finder and the Hajin map (zoom, place names, key pins, MOVE PIN, the LAYERS panel, pin cards and their links, keys by building, FIND KEY and its filters, the key card, your own pins);
 - DMZ Reference (the list, search and filter, codes, steps and places, pictures full size, your notes, links with key pages);
 - Notes & Materials (layout, shopping list, messages, sorting);
 - 3D Printer upgrades and costs;
@@ -198,6 +199,9 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-13
 
+- **Your own map pins:** ADD PIN on the Hajin map, then click to drop a pin. Give it a type (loot, stash, danger, note) and a note, move it or delete it. They show in LAYERS under YOURS → MY PINS (show / hide, and a list that flies to each pin), and they're saved and exported (`myPins`, checked on load).
+- With LAYERS open on a wide screen, a pin's card now sits beside the panel instead of over it. A saved Lieutenant filter can no longer name a Commander.
+- Tests: new `tests/test-my-pins.js` (30 checks); 22 suites.
 - **Commanders on the map:** a new COMMANDERS group in LAYERS with the Tank (its 4 road-loop areas from dmzmap, plus Wolves Stadium from one site), Colossus (8 roaming areas and his Iron Citadel and Fallen Ember mission spots) and Deathstalker (an air zone over The Grid, NuriGO Mall and Songdo Wharf). They're shaded areas, not routes, because no site publishes a route; a pin's card says what the sites report there and opens the Boss Board.
 - **Boss Board:** the Commanders' locations now say how each one moves. The Tank's text lists its 4 separate loop areas instead of one long loop. Colossus' grid list is marked as mostly one site's (codcentral), with the 5 places 3+ sites agree on first. Deathstalker is sent after high-threat squads, and its respawn time is now credited to one site (it said 2).
 - Tests: `tests/test-map-layers.js` checks the 3 Commander layers, their areas, highlighting and cards (66 checks).

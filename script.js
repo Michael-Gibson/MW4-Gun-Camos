@@ -187,6 +187,30 @@ document.addEventListener('DOMContentLoaded', () => {
             .map(([g, p]) => [g, [Math.round(p[0]), Math.round(p[1])]]))])
         .filter(([, v]) => Object.keys(v).length));
 
+    // MAP: your own pins, myPins = [{ id, map, x, y, type, note }] (x, y in map pixels)
+    const MY_PIN_TYPES = {
+        loot: { label: 'LOOT', icon: '◆' },
+        stash: { label: 'STASH', icon: '▣' },
+        danger: { label: 'DANGER', icon: '!' },
+        note: { label: 'NOTE', icon: '✎' }
+    };
+    const MY_PIN_MAX = 500;
+    const normMyPins = (a) => {
+        const seen = new Set();
+        return (Array.isArray(a) ? a : [])
+            .filter(p => p && typeof p === 'object' && typeof p.id === 'string' && p.id && !seen.has(p.id)
+                && [p.x, p.y].every(n => typeof n === 'number' && Number.isFinite(n)) && seen.add(p.id))
+            .slice(0, MY_PIN_MAX)
+            .map(p => ({
+                id: p.id.slice(0, 40),
+                map: typeof p.map === 'string' ? p.map : 'hajin',
+                x: Math.round(p.x),
+                y: Math.round(p.y),
+                type: MY_PIN_TYPES[p.type] ? p.type : 'note',
+                note: typeof p.note === 'string' ? p.note.slice(0, 300) : ''
+            }));
+    };
+
     // REFERENCE: refNotes[referenceId] = your own notes on that page (text)
     const normRefNotes = (m) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {})
         .filter(([, v]) => typeof v === 'string' && v.trim())
@@ -208,6 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
         levels: {},  // levels[gun] = current weapon level (ticks Military camos up to it)
         bosses: {},  // bosses[bossId] = { tags, kills }: Boss Board counters you update yourself
         keyPins: {}, // keyPins[keyId] = { F4: [x, y] }: MAP pins you moved onto the door
+        myPins: [],  // MAP: your own pins [{ id, map, x, y, type, note }]
         refNotes: {}, // refNotes[referenceId] = your own notes on a REFERENCE page
         events: {},  // events[eventId] = { count, camos }: EVENTS reward counters and event camo ticks
         dmz: {},   // dmz[gun] = { manuals: 0-3, blueprints: [{ name, claimed, rarity }] }
@@ -244,6 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
             mapFindOpen: false,     // MAP: the FIND KEY panel is open
             mapKeyArea: 'all',      // MAP: FIND KEY / ALL KEYS area filter ('all' or a key area)
             mapKeyRarity: 'all',    // MAP: FIND KEY / ALL KEYS rarity filter ('all', a rarity, or 'none')
+            mapMyPins: true,        // MAP: show your own pins (the MY PINS row in LAYERS)
             dmzNavCollapsed: false, // DMZ: the sections sidebar is folded down to its icons
             dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map'
             trackMode: null,        // 'mp' | 'dmz' | 'wz' | 'all': camo track view, shared by every gun
@@ -269,6 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 levels: normLevels(parsed.levels),
                 bosses: normBosses(parsed.bosses),
                 keyPins: normKeyPins(parsed.keyPins),
+                myPins: normMyPins(parsed.myPins),
                 refNotes: normRefNotes(parsed.refNotes),
                 events: normEvents(parsed.events),
                 dmz:parsed.dmz || {},
@@ -536,9 +563,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // MAP LAYERS: only layers that exist, each once; the Lieutenant filter must be a boss with spots
     const layerIds = ((dmzSettings.maps || {}).hajin || {}).layers ? dmzSettings.maps.hajin.layers.map(l => l.id) : [];
     state.ui.mapLayers = Array.isArray(state.ui.mapLayers) ? layerIds.filter(id => state.ui.mapLayers.includes(id)) : [];
-    const ltIds = (((dmzSettings.maps || {}).hajin || {}).spots || []).map(p => p.bossId).filter(Boolean);
+    const ltIds = (((dmzSettings.maps || {}).hajin || {}).spots || []).filter(p => p.layer === 'lieutenant').map(p => p.bossId).filter(Boolean);
     if (state.ui.mapLt !== 'all' && !ltIds.includes(state.ui.mapLt)) state.ui.mapLt = 'all';
     state.ui.mapLayersOpen = state.ui.mapLayersOpen === true;
+    // MY PINS: kept inside their map; shown unless switched off
+    state.ui.mapMyPins = state.ui.mapMyPins !== false;
+    state.myPins.forEach(p => {
+        const size = ((dmzSettings.maps || {})[p.map] || {}).size || 4456;
+        p.x = Math.min(size, Math.max(0, p.x));
+        p.y = Math.min(size, Math.max(0, p.y));
+    });
     // MAP FIND KEY: the filters must name an area / rarity some Hajin key has
     state.ui.mapFindOpen = state.ui.mapFindOpen === true;
     const hajinKeys = (dmzSettings.keys || []).filter(k => k.map === 'hajin' && (k.grids || []).length);
@@ -3898,10 +3932,25 @@ document.addEventListener('DOMContentLoaded', () => {
     // Routes and roaming areas (maps.<id>.routes): shown while their layer is on
     const mapRoutes = (mapId) => (mapInfo(mapId) || {}).routes || [];
     const shownMapRoutes = (mapId) => mapRoutes(mapId).filter(r => state.ui.mapLayers.includes(r.layer));
-    // The spots of the layers that are on (the Lieutenants layer can show just one Lieutenant)
+    // Your own pins as map spots (layer 'mine'); the title is the note's first line, else its type
+    const myPinTitle = (p) => (p.note.split('\n')[0].trim().slice(0, 40) || `My ${MY_PIN_TYPES[p.type].label.toLowerCase()} pin`);
+    const myPinSpots = (mapId) => {
+        const map = mapInfo(mapId);
+        if (!map) return [];
+        const sq = map.size / map.rows;
+        return state.myPins.filter(p => p.map === mapId).map(p => ({
+            id: `mine-${p.id}`, mine: p, layer: 'mine', type: p.type, icon: MY_PIN_TYPES[p.type].icon, name: myPinTitle(p),
+            grid: map.columns[Math.min(map.rows - 1, Math.floor(p.x / sq))] + Math.min(map.rows - 1, Math.floor(p.y / sq)),
+            x: p.x, y: p.y, approx: true
+        }));
+    };
+    // The spots of the layers that are on (the Lieutenants layer can show just one Lieutenant), then your pins
     const shownMapSpots = (mapId) => mapSpots(mapId).filter(p => state.ui.mapLayers.includes(p.layer)
-        && (p.layer !== 'lieutenant' || state.ui.mapLt === 'all' || p.bossId === state.ui.mapLt));
+        && (p.layer !== 'lieutenant' || state.ui.mapLt === 'all' || p.bossId === state.ui.mapLt))
+        .concat(state.ui.mapMyPins ? myPinSpots(mapId) : []);
     let mapSpotPicked = null; // the layer pin whose card is open (not saved)
+    let mapPinMode = null;    // MY PINS: 'add' (the next click drops a pin) or the id of the pin being moved
+    let myDeleteArmed = null; // MY PINS: the pin whose DELETE was pressed once (press again to delete)
     const mapLayerInfo = new Set(); // layers whose ⓘ note is open in the LAYERS panel (not saved)
     let mapKeyQuery = '';           // what's typed in FIND KEY (not saved)
     let mapKeyCardHidden = false;   // the pinned key's card was closed with ✕ (until another key is picked)
@@ -4261,6 +4310,11 @@ document.addEventListener('DOMContentLoaded', () => {
         view.addEventListener('pointercancel', release);
 
         const tap = (target, [sx, sy]) => {
+            // MY PINS: adding or moving one takes the click
+            if (opts.onTapMap) {
+                const [mx, my] = toMap(sx, sy);
+                if (opts.onTapMap(clamp(mx, 0, map.size), clamp(my, 0, map.size))) return;
+            }
             const dot = target.closest && target.closest('.map-pin.other');
             if (dot && !opts.moveMode()) return opts.onPickKey(dot.dataset.key);
             const spot = target.closest && target.closest('.map-pin.spot');
@@ -4307,7 +4361,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         // A layer pin: a small badge with the layer's icon; the picked one shows its name
         const spotNode = (p, picked) => {
-            const n = el('div', `map-pin spot layer-${p.layer}${picked ? ' picked' : ''}${p.extra ? ' extra' : ''}${p.spawn === 'always' ? ' always' : ''}`);
+            const n = el('div', `map-pin spot layer-${p.layer}${picked ? ' picked' : ''}${p.extra ? ' extra' : ''}${p.spawn === 'always' ? ' always' : ''}${p.mine ? ` mine my-${p.type}` : ''}`);
             n.dataset.spot = p.id;
             n.dataset.layer = p.layer;
             n.dataset.x = String(p.x);
@@ -4420,7 +4474,18 @@ document.addEventListener('DOMContentLoaded', () => {
             b.addEventListener('click', fn);
             return b;
         };
-        const update = () => { fillBar(); fillLayers(); fillFind(); fillCard(); fillKeyCard(); viewer.refreshPins(); };
+        const update = () => {
+            fillBar(); fillLayers(); fillFind(); fillCard(); fillKeyCard(); viewer.refreshPins();
+            viewer.view.classList.toggle('placing-pin', Boolean(mapPinMode));
+        };
+        // MY PINS: pick one (its card opens) and fly to it
+        const pickMyPin = (id, fly = true) => {
+            mapSpotPicked = `mine-${id}`;
+            myDeleteArmed = null;
+            update();
+            const sp = myPinSpots('hajin').find(x => x.mine.id === id);
+            if (fly && sp) viewer.flyToSpots([sp]);
+        };
 
         // ---- LAYERS panel (top left of the map) and the card of a clicked layer pin ----
         const layers = mapLayerList('hajin');
@@ -4471,11 +4536,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const quick = el('div', 'map-layers-quick');
             quick.appendChild(button('ALL', 'map-layers-all', 'Show every layer', () => {
                 state.ui.mapLayers = layers.map(l => l.id);
+                state.ui.mapMyPins = true;
                 saveState();
                 update();
             }));
             quick.appendChild(button('NONE', 'map-layers-none', 'Hide every layer', () => {
                 state.ui.mapLayers = [];
+                state.ui.mapMyPins = false;
                 saveState();
                 update();
             }));
@@ -4529,13 +4596,115 @@ document.addEventListener('DOMContentLoaded', () => {
                     panel.appendChild(chips);
                 }
             });
+            // YOURS: your own pins (ADD PIN), with a list that flies to each one
+            panel.appendChild(el('div', 'map-layer-group', 'YOURS'));
+            const mine = myPinSpots('hajin');
+            const myRow = el('div', `map-layer-row layer-mine${state.ui.mapMyPins ? ' on' : ''}`);
+            myRow.dataset.layer = 'mine';
+            const myLab = el('label', 'map-layer-toggle');
+            const myBox = document.createElement('input');
+            myBox.type = 'checkbox';
+            myBox.checked = state.ui.mapMyPins;
+            myBox.addEventListener('change', () => {
+                state.ui.mapMyPins = myBox.checked;
+                if (!myBox.checked && String(mapSpotPicked).startsWith('mine-')) mapSpotPicked = null;
+                saveState();
+                update();
+            });
+            myLab.appendChild(myBox);
+            myLab.appendChild(el('span', 'map-pin-mark map-spot-mark', '✎'));
+            myLab.appendChild(el('span', 'map-layer-label', 'MY PINS'));
+            myLab.appendChild(el('span', 'recipe-count', String(mine.length)));
+            myRow.appendChild(myLab);
+            panel.appendChild(myRow);
+            if (state.ui.mapMyPins) {
+                if (!mine.length) panel.appendChild(el('p', 'map-layer-note map-my-empty', 'None yet: press ADD PIN, then click the map.'));
+                else {
+                    const list = el('div', 'map-my-list');
+                    mine.forEach(sp => {
+                        const item = button('', `map-my-item my-${sp.type}${mapSpotPicked === sp.id ? ' active' : ''}`, `Show ${sp.name} (${sp.grid})`, () => pickMyPin(sp.mine.id));
+                        item.dataset.pin = sp.mine.id;
+                        item.appendChild(el('span', 'map-pin-mark map-spot-mark', sp.icon));
+                        item.appendChild(el('span', 'map-my-item-name', sp.name));
+                        item.appendChild(el('span', 'key-grid', sp.grid));
+                        list.appendChild(item);
+                    });
+                    panel.appendChild(list);
+                }
+            }
             panel.appendChild(el('p', 'map-layers-foot', 'Positions are approximate (about a quarter of a grid square) until they\'re checked against the in-game Tac Map. Pins with only a grid square sit in its middle.'));
+        };
+        // Your own pin's card: its type, your note, MOVE and DELETE
+        const fillMyCard = (p) => {
+            const pin = p.mine;
+            const top = el('div', 'map-spot-card-top');
+            const tag = el('span', `map-spot-tag layer-mine my-${pin.type}`);
+            tag.appendChild(el('span', 'map-pin-mark map-spot-mark', MY_PIN_TYPES[pin.type].icon));
+            tag.appendChild(el('span', null, 'MY PIN'));
+            top.appendChild(tag);
+            top.appendChild(gridChips([p.grid]));
+            top.appendChild(button('✕', 'map-spot-close', 'Close', () => { mapSpotPicked = null; mapPinMode = null; update(); }));
+            card.appendChild(top);
+            const title = el('h4', 'map-spot-title', p.name);
+            card.appendChild(title);
+            card.setAttribute('aria-label', p.name);
+            const types = el('div', 'map-my-types');
+            Object.entries(MY_PIN_TYPES).forEach(([t, info]) => {
+                const b = button(`${info.icon} ${info.label}`, `map-my-type my-${t}${pin.type === t ? ' active' : ''}`, `Mark it as ${info.label.toLowerCase()}`, () => {
+                    pin.type = t;
+                    saveState();
+                    update();
+                });
+                b.dataset.type = t;
+                b.setAttribute('aria-pressed', String(pin.type === t));
+                types.appendChild(b);
+            });
+            card.appendChild(types);
+            const note = document.createElement('textarea');
+            note.className = 'map-my-note';
+            note.rows = 3;
+            note.maxLength = 300;
+            note.placeholder = 'What\'s here? e.g. good loot, our stash, camper on the roof';
+            note.setAttribute('aria-label', 'Your note for this pin');
+            note.value = pin.note;
+            note.addEventListener('input', () => {
+                pin.note = note.value.slice(0, 300);
+                saveState();
+                title.textContent = myPinTitle(pin);
+                card.setAttribute('aria-label', title.textContent);
+                viewer.refreshPins();
+                fillLayers();
+            });
+            card.appendChild(note);
+            const moving = mapPinMode === pin.id;
+            const links = el('div', 'map-spot-links');
+            links.appendChild(button(moving ? 'CLICK THE MAP…' : 'MOVE', `map-my-move${moving ? ' active' : ''}`,
+                moving ? 'Click the map where it should go (Esc to cancel)' : 'Move this pin: press, then click the map', () => {
+                    mapPinMode = moving ? null : pin.id;
+                    mapMoveMode = false;
+                    update();
+                    viewer.view.focus({ preventScroll: true });
+                }));
+            const armed = myDeleteArmed === pin.id;
+            links.appendChild(button(armed ? 'SURE? DELETE' : 'DELETE', `map-my-delete${armed ? ' armed' : ''}`,
+                armed ? 'Press again to delete this pin' : 'Delete this pin', () => {
+                    if (!armed) { myDeleteArmed = pin.id; fillCard(); return; }
+                    state.myPins = state.myPins.filter(x => x.id !== pin.id);
+                    myDeleteArmed = null;
+                    mapSpotPicked = null;
+                    if (mapPinMode === pin.id) mapPinMode = null;
+                    saveState();
+                    update();
+                }));
+            card.appendChild(links);
+            card.appendChild(el('p', 'map-spot-pos', 'Your pin: saved in this browser, and in Export.'));
         };
         const fillCard = () => {
             card.innerHTML = '';
             const p = pickedSpot();
             card.hidden = !p;
             if (!p) return;
+            if (p.mine) { fillMyCard(p); return; }
             const l = layers.find(x => x.id === p.layer) || { label: p.layer, icon: '•' };
             const top = el('div', 'map-spot-card-top');
             const tag = el('span', `map-spot-tag layer-${p.layer}`);
@@ -4775,6 +4944,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     saveState();
                     update();
                 }));
+            bar.appendChild(button(mapPinMode === 'add' ? 'CANCEL PIN' : 'ADD PIN', `map-add-pin${mapPinMode === 'add' ? ' active' : ''}`,
+                mapPinMode === 'add' ? 'Stop adding a pin (Esc)' : 'Drop your own pin with a note: press, then click the map', () => {
+                    mapPinMode = mapPinMode === 'add' ? null : 'add';
+                    mapMoveMode = false;
+                    update();
+                    viewer.view.focus({ preventScroll: true });
+                }));
             bar.appendChild(button('ALL KEYS', `map-all-keys${state.ui.mapAllKeys ? ' active' : ''}`, 'Show every Hajin key', () => {
                 state.ui.mapAllKeys = !state.ui.mapAllKeys;
                 saveState();
@@ -4783,9 +4959,11 @@ document.addEventListener('DOMContentLoaded', () => {
             bar.appendChild(button(state.ui.mapExpanded ? 'EXIT EXPAND' : 'EXPAND', `map-expand${state.ui.mapExpanded ? ' active' : ''}`,
                 state.ui.mapExpanded ? 'Show the header and DMZ sections again (Esc)' : 'Hide the header and DMZ sections so the map fills the window',
                 () => setMapExpanded(!state.ui.mapExpanded)));
-            hint.textContent = k && mapMoveMode
-                ? (k.grids.length > 1 ? 'Click the map to move the nearest pin there, or drag a pin. Press DONE when it sits on the door.' : 'Click the map where the door is, or drag the pin. Press DONE when it sits on the door.')
-                : '';
+            hint.textContent = mapPinMode === 'add' ? 'Click the map where you want your pin (Esc to cancel).'
+                : mapPinMode ? 'Click the map where your pin should go (Esc to cancel).'
+                    : k && mapMoveMode
+                        ? (k.grids.length > 1 ? 'Click the map to move the nearest pin there, or drag a pin. Press DONE when it sits on the door.' : 'Click the map where the door is, or drag the pin. Press DONE when it sits on the door.')
+                        : '';
             hint.hidden = !hint.textContent;
         };
 
@@ -4809,6 +4987,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 viewer.refreshPins();
             },
             moveMode: () => mapMoveMode && Boolean(pinnedKey()),
+            // MY PINS: drop a new pin, or move the one being moved, where you clicked
+            onTapMap: (x, y) => {
+                if (!mapPinMode) return false;
+                if (mapPinMode === 'add') {
+                    if (state.myPins.length >= MY_PIN_MAX) { mapPinMode = null; update(); return true; }
+                    const id = `p${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+                    state.myPins.push({ id, map: 'hajin', x: Math.round(x), y: Math.round(y), type: 'note', note: '' });
+                    state.ui.mapMyPins = true;
+                    mapPinMode = null;
+                    saveState();
+                    pickMyPin(id, false);
+                    const note = card.querySelector('.map-my-note');
+                    if (note && !narrow()) note.focus();
+                } else {
+                    const pin = state.myPins.find(p => p.id === mapPinMode);
+                    if (pin) Object.assign(pin, { x: Math.round(x), y: Math.round(y) });
+                    mapPinMode = null;
+                    saveState();
+                    update();
+                }
+                return true;
+            },
             onPickKey: (id) => pickKey(id, false),
             onMovePin: (grid, x, y) => {
                 const k = pinnedKey();
@@ -4820,6 +5020,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         fillBar();
         viewer.view.append(panel, findPanel, card, keyCard);
+        // Esc stops adding or moving one of your pins (before EXPAND's Esc closes the big map)
+        viewer.view.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || !mapPinMode) return;
+            e.preventDefault();
+            e.stopPropagation();
+            mapPinMode = null;
+            update();
+        });
         fillLayers();
         fillFind();
         fillCard();

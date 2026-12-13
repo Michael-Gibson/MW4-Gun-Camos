@@ -128,10 +128,11 @@ const check = (label, ok, detail = '') => {
     await layerBtn().click();
     check('LAYERS opens the panel (saved)', await page.locator('.map-layers-panel').isVisible() && (await saved()).ui.mapLayersOpen === true
         && (await layerBtn().getAttribute('class')).includes('active'));
-    check('18 rows, each with its icon and count, all off', await page.locator('.map-layer-row').count() === 18
-        && (await page.locator('.map-layer-row .recipe-count').allTextContents()).join() === '23,7,6,20,7,5,12,4,14,5,4,28,8,5,6,18,6,10'
-        && await page.locator('.map-layer-row input:checked').count() === 0);
-    check('…under 7 group headings', (await page.locator('.map-layer-group').allTextContents()).join() === 'GET OUT,THREATS,COMMANDERS,INTEL & SIDE OPS,SUPPLIES,VEHICLES,DOORS');
+    check('18 layer rows, each with its icon and count, all off, then YOUR PINS (on, 0)', await page.locator('.map-layer-row').count() === 19
+        && (await page.locator('.map-layer-row .recipe-count').allTextContents()).join() === '23,7,6,20,7,5,12,4,14,5,4,28,8,5,6,18,6,10,0'
+        && await page.locator('.map-layer-row:not([data-layer="mine"]) input:checked').count() === 0
+        && await page.locator('.map-layer-row[data-layer="mine"] input:checked').count() === 1);
+    check('…under 8 group headings (YOURS last)', (await page.locator('.map-layer-group').allTextContents()).join() === 'GET OUT,THREATS,COMMANDERS,INTEL & SIDE OPS,SUPPLIES,VEHICLES,DOORS,YOURS');
     await row('exfil').locator('input').check();
     check('Ticking EXFILS shows its 23 pins (saved), and the button says LAYERS · 1', await spotPins('.layer-exfil').count() === 23
         && JSON.stringify((await saved()).ui.mapLayers) === '["exfil"]' && (await layerBtn().textContent()) === 'LAYERS · 1');
@@ -140,7 +141,7 @@ const check = (label, ok, detail = '') => {
     check('ⓘ shows what to know (3 or 4 open each match, the final exfil)', /only 3 \(maybe 4\) are open/.test(await page.locator('.map-layer-note').first().textContent())
         && /FINAL EXFIL/.test(await page.locator('.map-layer-note').first().textContent()));
     await row('exfil').locator('.map-layer-info').click();
-    check('…and hides it again', await page.locator('.map-layer-note').count() === 0);
+    check('…and hides it again', await page.locator('.map-layer-note:not(.map-my-empty)').count() === 0);
     await page.locator('.map-layers-all').click();
     check(`ALL: every pin (${spots.length})`, await spotPins().count() === spots.length && (await saved()).ui.mapLayers.length === 18 && await page.locator('.map-routes .map-route').count() === routes.length);
     const pos = await page.evaluate(() => [...document.querySelectorAll('.map-pin.spot')].map(n => `${Math.round(+n.dataset.x)},${Math.round(+n.dataset.y)}`));
