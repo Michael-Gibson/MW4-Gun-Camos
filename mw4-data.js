@@ -1549,7 +1549,8 @@ const dmzSettings = {
             //             positions are, if not codmunity's), label, icon (1-3 characters on the pin),
             //             note (what to know), source }
             //   spots:  { id (don't rename), layer, name, grid, x, y, notes, verify, spawn,
-            //             bossId (Lieutenants: opens the Boss Board page), refId (opens a REFERENCE page),
+            //             bossId (Lieutenants, Commanders: opens the Boss Board page), refId (opens a REFERENCE page),
+            //             routeId (Commanders: the area it highlights),
             //             extra (only some sites list it) }
             // x, y given: an approximate position, converted from codmunity.gg's map with
             //   x = cx * 0.4456, y = cy * 0.41984 + 9.1 (12 Dec: codmunity's pins are the official Tac
@@ -1577,6 +1578,15 @@ const dmzSettings = {
                 { group: "THREATS", id: "lt-tower", label: "HUNT TOWERS", icon: "☠",
                     note: "Lieutenant Hunt Towers (skull icon, free): climb it and use the terminal at the top to mark the area of the NEAREST living Lieutenant. Counts for the Hunter Order. Most sites list 5; two list 7 (the 2 extras are marked).",
                     source: "codmunity, gamerant (24 Oct 2026), metaradar (8 Dec), dmzmap, dmztracker.com, codcentral, dmzinteractivemap, allthings.how (21 Oct)" },
+                { group: "COMMANDERS", id: "cmd-tank", posNote: "the middle of an area, placed by hand on the place sites name (not a spawn point or a route)", short: "Drives local road loops in a few areas: the shading is where sites find it, not an exact route. Shows on the Tac Map only when you're near.", label: "TANK", icon: "TK",
+                    note: "The Main NK Battle Tank patrols the roads in a few parts of the map, looping locally (no site publishes its route or a fixed spawn). dmzmap names 4 route areas; the shading is each area, not the road it takes. It shows on the Tac Map (a gold tank in a black diamond) only once you're close. Some matches have more than one (codcentral: one to five).",
+                    source: "dmzmap Battle Tank guide (30 Nov 2026), codcentral (20 Nov, map 4 Dec), dmztracker.com (26 Nov), dmzinteractivemap (17 Nov), gamerfuzion, conquestcapped (28 Oct), allthings.how (21 Oct), dmzcodex (13 Nov)" },
+                { group: "COMMANDERS", id: "cmd-colossus", posNote: "the middle of an area, placed by hand on the place sites name (not a spawn point or a route)", short: "Walks around with no fixed route or spawn: the shading is where sites have found him. Shows on the Tac Map only when you're near.", label: "COLOSSUS", icon: "CO",
+                    note: "Colossus walks around Hajin with no route and no fixed spawn in free roam; he shows on the Tac Map (with a banner naming the area) only when you're close. Solid areas are on 3+ sites, dashed ones on one site. Two fixed spots are mission-only: the Chang-san Air Base bunker armory (Operation Iron Citadel) and the reactor boathouse (Operation Fallen Ember).",
+                    source: "codcentral (19 Nov 2026, map 4 Dec), dmztracker.com (26 Nov), dmztracker.gg (2 Dec), dmzcodex (31 Oct), allthings.how (21 Oct), metaradar (3 Dec), dmzmap (12 Dec), dmzinteractivemap (17 Nov), theclick (5 Dec), conquestcapped (28 Oct), gamerant (15 Nov), games.gg (2 Dec), official 5 Nov and 23 Nov patch notes" },
+                { group: "COMMANDERS", id: "cmd-deathstalker", posNote: "the middle of an area, placed by hand on the place sites name (not a spawn point or a route)", short: "Flies; it's sent after squads whose threat level climbs. The shading is where it's seen most.", label: "DEATHSTALKER", icon: "DS",
+                    note: "Deathstalker has no route or fixed spot: it's sent after a squad whose threat level has climbed, so it can come to you anywhere. It's seen most over the east of the city (The Grid / DBN HQ, NuriGO Mall, Songdo Wharf). There can be more than one; codcentral says another comes about 7-8 minutes after one is destroyed.",
+                    source: "dmzmap (7 Dec 2026), dmzinteractivemap (17 Nov), dmztracker.gg (1 Dec), codcentral (3 Dec), dmzcodex (23 Oct), dmztracker.com (26 Nov), allthings.how (21 Oct), gamerant (15 Nov), metaradar, conquestcapped, finalfantasyxivhelp (28 Nov)" },
                 { group: "INTEL & SIDE OPS", id: "uav", label: "UAV TOWERS", icon: "UAV",
                     note: "14 possible spots, but only some get a tower each match (2 Nov patch: randomised and cut by 40%). Deadtown always has one. A tower pings AI and players on the Tac Map and pays DMZ cash (about $2,000 per one site); enemies can steal it back.",
                     source: "official 2 Nov 2026 patch notes (metaradar's copy), codmunity, gamerant (24 Oct), metaradar (8 Dec), dmzmap, codcentral" },
@@ -1640,6 +1650,56 @@ const dmzSettings = {
                 { id: "exfil-songdo-pier-2", layer: "exfil", name: "Songdo Pier · 2", grid: "I7", x: 3890, y: 3373 },
                 { id: "exfil-river-heights", layer: "exfil", name: "Hajin River Heights", grid: "F8",
                     verify: "dmzmap puts it in F8, though River Heights' towers are in H8; no codmunity pin matches, so it sits in the middle of F8." },
+
+                // ----- Commanders: roaming areas and pins (13 Dec research: no site publishes a route) -----
+                { id: "tank-grid-nurigo-pin", layer: "cmd-tank", bossId: "tank", routeId: "tank-grid-nurigo", name: "Tank: The Grid / NuriGO Mall", grid: "H6", x: 3150, y: 2800,
+                    notes: "Downtown roads along the north and east sides (dmzmap). Reported: the street by City Hall south of the mall, the road by the police station north of it, between City Hall and DBN HQ, and under the trees in NuriGO West (codcentral). The most-reported area (7+ sites)." },
+                { id: "tank-songdo-pin", layer: "cmd-tank", bossId: "tank", routeId: "tank-songdo", name: "Tank: Songdo Wharf / Construction Zone", grid: "H7", x: 3550, y: 3300,
+                    notes: "Driving in circles at the wharf, east of The Grid (dmzmap); the beach side of Songdo Wharf and by the excavator in the Construction Zone (codcentral). 5 sites.",
+                    verify: "The Construction Zone is H6 on codcentral, H7 on dmzinteractivemap." },
+                { id: "tank-imjin-pin", layer: "cmd-tank", bossId: "tank", routeId: "tank-imjin", name: "Tank: Imjin Farmland", grid: "D8", x: 1450, y: 3720,
+                    notes: "Usually just south of the rice silos (dmzmap); on the road just west of the Rice Mill, then further west (codcentral). 3 sites.",
+                    verify: "D8 on codcentral, D7 on dmztracker.com." },
+                { id: "tank-casino-pin", layer: "cmd-tank", bossId: "tank", routeId: "tank-casino", name: "Tank: south of Heavenly Luck Casino", grid: "F4", x: 2420, y: 2180,
+                    notes: "Back and forth on the main road south of the casino (dmzmap); in front of the casino in Cheongun Village (codcentral). 4 sites.",
+                    verify: "F4 on codcentral, E4 / F4 on dmzinteractivemap." },
+                { id: "tank-wolves-pin", layer: "cmd-tank", bossId: "tank", routeId: "tank-wolves", name: "Tank: Wolves Stadium", grid: "G7", x: 2746, y: 3463, extra: true,
+                    verify: "Only gamerfuzion (usually found here on its earlier runs) and one dmzinteractivemap report." },
+                { id: "colossus-citadel-pin", layer: "cmd-colossus", bossId: "colossus", routeId: "colossus-citadel", name: "Colossus: The Citadel", grid: "B3", x: 785, y: 1589,
+                    notes: "The Citadel / 14th Political Prison (6 sites)." },
+                { id: "colossus-cheonwang-pin", layer: "cmd-colossus", bossId: "colossus", routeId: "colossus-cheonwang", name: "Colossus: Cheonwang Peak Array", grid: "F6", x: 2300, y: 3000,
+                    notes: "At the gate (7 sites)." },
+                { id: "colossus-cheongun-pin", layer: "cmd-colossus", bossId: "colossus", routeId: "colossus-cheongun", name: "Colossus: Cheongun Village", grid: "F4", x: 2400, y: 2100,
+                    notes: "Patrolling the village (5 sites).",
+                    verify: "F4 on codcentral, E4 on dmztracker.com." },
+                { id: "colossus-songdo-pin", layer: "cmd-colossus", bossId: "colossus", routeId: "colossus-songdo", name: "Colossus: Songdo Wharf", grid: "I7", x: 3727, y: 3225,
+                    notes: "Patrolling the wharf (5 sites); dmzinteractivemap: the construction site (H7)." },
+                { id: "colossus-grid-pin", layer: "cmd-colossus", bossId: "colossus", routeId: "colossus-grid", name: "Colossus: The Grid", grid: "G6", x: 2980, y: 3080,
+                    notes: "In most matches south of the central crossroads (dmztracker.com); near Netshin and the south edge (codcentral); near Donpyeong Gate (conquestcapped).",
+                    verify: "G6 or G7: sites differ." },
+                { id: "colossus-reactor-pin", layer: "cmd-colossus", bossId: "colossus", routeId: "colossus-reactor", name: "Colossus: Haneul Nuclear Reactor", grid: "I4", x: 3616, y: 1979,
+                    notes: "The reactor yard (codcentral, metaradar, dmzinteractivemap)." },
+                { id: "colossus-wolves-pin", layer: "cmd-colossus", bossId: "colossus", routeId: "colossus-wolves", name: "Colossus: Wolves Stadium", grid: "G7", x: 2746, y: 3463,
+                    notes: "codcentral, conquestcapped." },
+                { id: "colossus-re-education-pin", layer: "cmd-colossus", bossId: "colossus", routeId: "colossus-re-education", name: "Colossus: Re-Education Center", grid: "B7", x: 717, y: 3298, extra: true,
+                    verify: "codcentral only." },
+                { id: "colossus-imjin-c8", layer: "cmd-colossus", bossId: "colossus", name: "Colossus: Imjin Farmland (C8)", grid: "C8", extra: true,
+                    verify: "codcentral only." },
+                { id: "colossus-nurigo-south", layer: "cmd-colossus", bossId: "colossus", name: "Colossus: south of NuriGO Mall (H7)", grid: "H7", extra: true,
+                    verify: "codcentral only." },
+                { id: "colossus-iron-citadel", layer: "cmd-colossus", bossId: "colossus", name: "Colossus: Air Base bunker armory (Operation Iron Citadel)", grid: "B6",
+                    notes: "Always behind the armory door in Operation Iron Citadel (5+ sites). Mission only: not a free-roam spawn.",
+                    verify: "B6 on codcentral's guide and dmzinteractivemap; B5 on codcentral's map." },
+                { id: "colossus-fallen-ember", layer: "cmd-colossus", bossId: "colossus", name: "Colossus: reactor boathouse (Operation Fallen Ember)", grid: "I4", x: 3696, y: 1849,
+                    notes: "A final boss of Operation Fallen Ember, near the Haneul Nuclear Reactor's boathouse (official 23 Nov patch notes). Carries the Boathouse Key. Mission only." },
+                { id: "deathstalker-dbn", layer: "cmd-deathstalker", bossId: "deathstalker", routeId: "deathstalker-east", name: "Deathstalker: The Grid / DBN Headquarters", grid: "G6", x: 3022, y: 2949,
+                    notes: "Over DBN HQ, its roof and helipad (8+ sites); also over Hanex Bank (2 sites)." },
+                { id: "deathstalker-nurigo", layer: "cmd-deathstalker", bossId: "deathstalker", routeId: "deathstalker-east", name: "Deathstalker: NuriGO Mall", grid: "H6", x: 3254, y: 2697,
+                    notes: "Over NuriGO Mall / NuriGO West (7 sites); one site gives a flight path over Compound Delta / Expressway No. 1 (H5)." },
+                { id: "deathstalker-songdo", layer: "cmd-deathstalker", bossId: "deathstalker", routeId: "deathstalker-east", name: "Deathstalker: Songdo Wharf", grid: "I7", x: 3727, y: 3225,
+                    notes: "Often hovers over the wharf (dmztracker.com; one more site)." },
+                { id: "deathstalker-anywhere", layer: "cmd-deathstalker", bossId: "deathstalker", name: "Deathstalker: anywhere at high threat", grid: "F4",
+                    notes: "Sent after a squad whose threat level has climbed (dmzmap, dmzinteractivemap, dmztracker.gg), so it can turn up anywhere. Also seen over Cheongun Village (F4), and once each over the Construction Zone, The Citadel, Imjin Farmland, Deadtown and Wolves Stadium (codcentral, gamerfuzion)." },
 
                 // ----- UAV towers (14 candidate spots) -----
                 { id: "uav-prison", layer: "uav", name: "14th Political Prison", grid: "B3", x: 704, y: 1591, spawn: "random" },
@@ -1881,6 +1941,27 @@ const dmzSettings = {
                 { id: "door-hanex-wolves-south", layer: "code-door", name: "Hanex Bank branch: Wolves Stadium (south)", grid: "G8", refId: "hajin-hanex-branch-vaults" },
                 { id: "door-hanex-grid", layer: "code-door", name: "Hanex Bank branch: The Grid", grid: "G6", refId: "hajin-hanex-branch-vaults" },
                 { id: "door-hanex-songdo", layer: "code-door", name: "Hanex Bank branch: North Songdo Wharf", grid: "I7", refId: "hajin-hanex-branch-vaults" }
+            ],
+            // ROUTES (drawn under the pins while their layer is on): { id (don't rename), layer, kind:
+            //   "area" (a roaming area, shaded) or "line" / "loop" (a road route), circle: [x, y, r] or
+            //   points: [[x, y], ...], unsure (dashed: one site, or sites disagree) }. A spot with
+            //   routeId highlights its route when it's clicked. No site publishes a Commander's real
+            //   route (13 Dec 2026), so these are areas; a traced route would be a "line" / "loop".
+            routes: [
+                { id: "tank-grid-nurigo", layer: "cmd-tank", kind: "area", circle: [3150, 2800, 330] },
+                { id: "tank-songdo", layer: "cmd-tank", kind: "area", circle: [3550, 3300, 300] },
+                { id: "tank-imjin", layer: "cmd-tank", kind: "area", circle: [1450, 3720, 260] },
+                { id: "tank-casino", layer: "cmd-tank", kind: "area", circle: [2420, 2180, 230] },
+                { id: "tank-wolves", layer: "cmd-tank", kind: "area", circle: [2746, 3463, 200], unsure: true },
+                { id: "colossus-citadel", layer: "cmd-colossus", kind: "area", circle: [785, 1589, 230] },
+                { id: "colossus-cheonwang", layer: "cmd-colossus", kind: "area", circle: [2300, 3000, 230] },
+                { id: "colossus-cheongun", layer: "cmd-colossus", kind: "area", circle: [2400, 2100, 240] },
+                { id: "colossus-songdo", layer: "cmd-colossus", kind: "area", circle: [3727, 3225, 240] },
+                { id: "colossus-grid", layer: "cmd-colossus", kind: "area", circle: [2980, 3080, 240] },
+                { id: "colossus-reactor", layer: "cmd-colossus", kind: "area", circle: [3616, 1979, 230] },
+                { id: "colossus-wolves", layer: "cmd-colossus", kind: "area", circle: [2746, 3463, 200] },
+                { id: "colossus-re-education", layer: "cmd-colossus", kind: "area", circle: [717, 3298, 180], unsure: true },
+                { id: "deathstalker-east", layer: "cmd-deathstalker", kind: "area", points: [[2700, 2480], [3300, 2330], [3720, 2600], [4000, 3150], [3870, 3520], [3200, 3470], [2720, 3220]] }
             ],
             // BUILDINGS (keys by building): the building each key's door is in. Keys name one with
             //   building: "id" (or { grid: "id" } for keys with doors in several places).
@@ -2124,7 +2205,7 @@ const dmzSettings = {
         // ===== HAJIN COMMANDERS (no dog tags; no intel to buy; always on the map) =====
         {
             id: "colossus", name: "COLOSSUS", rank: "commander", group: "hajin-commanders",
-            location: "Roams: reported at B3, B6, B7, C8, F4, F6, G6, G7, H7, I4 and I7. Shows on the Tac Map with a banner when you're close",
+            location: "Roams with no route or fixed spawn. Most reported (3+ sites): The Citadel (B3), Cheonwang Peak Array (F6), Cheongun Village (F4), Songdo Wharf (I7) and The Grid (G6 / G7); also the reactor (I4) and Wolves Stadium (G7). codcentral alone adds B7, C8 and H7. Shows on the Tac Map with a banner when you're close",
             findNotes: [
                 "Seven-foot armored minigunner. Fires in bursts: shoot in the pauses. About 6-7 Thermites solo; a Shock Stick stuns him.",
                 "Always behind the Chang-san armory door in Operation Iron Citadel, and a final boss of Operation Fallen Ember (carries the Boathouse Key, fixed 23 Nov)."
@@ -2141,10 +2222,10 @@ const dmzSettings = {
         {
             id: "deathstalker", name: "DEATHSTALKER", rank: "commander", group: "hajin-commanders",
             // 12 Dec 2026: dmzcodex gives G6 (DBN HQ) and H6 (NuriGO Mall); no site gives I7 any more.
-            location: "In the air over the east of the map: The Grid / DBN HQ, NuriGO Mall, Songdo Wharf (around G6 / H6). Also seen over Cheongun, The Citadel, Imjin Farmland and Deadtown",
+            location: "Sent after squads whose threat level climbs, so it can come anywhere; seen most over the east of the map: The Grid / DBN HQ, NuriGO Mall, Songdo Wharf (around G6 / H6). Also seen over Cheongun Village, and once each (codcentral) over The Citadel, Imjin Farmland and Deadtown",
             findNotes: [
                 "A helicopter-sized drone with two MG turrets. It drops flares against homing missiles (SAM sites, SAM Airburst Turret, JOKR), so a captured SAM site may need several. Launchers work: one site says a single RPG-8 hit, about 10 JOKR shots.",
-                "Comes back about 7-8 minutes after it's destroyed (2 sites). Its loot can be pinged since 16 Nov.",
+                "Comes back about 7-8 minutes after it's destroyed (codcentral only), and there can be more than one. Its loot can be pinged since 16 Nov.",
                 "Threat Briefing: Deathstalker (3-15 Dec 2026): every wreck has at least one Agentic Targeting Core in a Helicopter Piece container; the whole squad gets credit. Exfil cores for: 1 = 2x Fulton Drop Marker, 3 = 2x Medkit, 5 = 3-Plate Ballistic Gel Vest (some sites say 2), 7 = 2x Medium Secure Backpack, 10 = Advanced SERE Kit."
             ],
             dogTag: null,
@@ -2156,10 +2237,10 @@ const dmzSettings = {
         },
         {
             id: "tank", name: "TANK", rank: "commander", group: "hajin-commanders",
-            location: "Road loops through NuriGO Mall, The Grid, Songdo Wharf, Heavenly Luck Casino and Imjin Farmland (H7 / D7)",
+            location: "Drives local road loops in 4 areas (dmzmap): The Grid / NuriGO Mall (H6), Songdo Wharf / Construction Zone (H7 / I7), Imjin Farmland by the Rice Mill (D8) and the road south of Heavenly Luck Casino (F4). Shows on the Tac Map only when you're near",
             findNotes: [
                 "The Main NK Battle Tank. Bullets do nothing: 6-9 JOKR hits, or one Impact Warhead.",
-                "Loot points at the front, back and top. Some matches have more than one (one site)."
+                "Loot points at the front, back and top. Some matches have more than one: codcentral saw one to five."
             ],
             dogTag: null,
             drops: [

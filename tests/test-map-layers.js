@@ -63,11 +63,26 @@ const check = (label, ok, detail = '') => {
 
     // ---------------------------------------------------------------
     console.log('\n1. Layer data');
-    const LABELS = 'EXFILS,FORTRESSES,COMPOUNDS,LIEUTENANTS,HUNT TOWERS,UAV TOWERS,SAM SITES,BOUNTY STATIONS,AMMO & ARMOR,CLINICS,POLICE STATIONS,FIRE STATIONS,GAS STATIONS,MARINE GAS,CODE DOORS';
-    check('15 layers, in Tac Map style groups', layers.map(l => l.label).join() === LABELS, layers.map(l => l.label).join());
-    check('6 groups in order: GET OUT, THREATS, INTEL & SIDE OPS, SUPPLIES, VEHICLES, DOORS',
-        [...new Set(layers.map(l => l.group))].join() === 'GET OUT,THREATS,INTEL & SIDE OPS,SUPPLIES,VEHICLES,DOORS' && layers.every(l => l.group));
-    check('The new layers each have a one-line card text', layers.filter(l => !['exfil', 'fortress', 'lieutenant', 'lt-tower', 'uav', 'code-door'].includes(l.id)).every(l => l.short && l.short.length < 100));
+    const LABELS = 'EXFILS,FORTRESSES,COMPOUNDS,LIEUTENANTS,HUNT TOWERS,TANK,COLOSSUS,DEATHSTALKER,UAV TOWERS,SAM SITES,BOUNTY STATIONS,AMMO & ARMOR,CLINICS,POLICE STATIONS,FIRE STATIONS,GAS STATIONS,MARINE GAS,CODE DOORS';
+    check('18 layers, in Tac Map style groups', layers.map(l => l.label).join() === LABELS, layers.map(l => l.label).join());
+    check('7 groups in order: GET OUT, THREATS, COMMANDERS, INTEL & SIDE OPS, SUPPLIES, VEHICLES, DOORS',
+        [...new Set(layers.map(l => l.group))].join() === 'GET OUT,THREATS,COMMANDERS,INTEL & SIDE OPS,SUPPLIES,VEHICLES,DOORS' && layers.every(l => l.group));
+    const routes = map.routes || [];
+    check('Commanders: 5 Tank areas, 12 Colossus pins (8 areas, 2 mission spots), 4 Deathstalker pins round 1 air zone',
+        byLayer('cmd-tank').length === 5 && byLayer('cmd-colossus').length === 12 && byLayer('cmd-deathstalker').length === 4
+        && routes.filter(r => r.layer === 'cmd-tank').length === 5 && routes.filter(r => r.layer === 'cmd-colossus').length === 8
+        && routes.filter(r => r.layer === 'cmd-deathstalker').length === 1);
+    check('Every route: a unique id, a known layer, an area (no site gives a real route) inside the map, and a pin that highlights it',
+        new Set(routes.map(r => r.id)).size === routes.length && routes.every(r => layers.some(l => l.id === r.layer) && r.kind === 'area'
+            && (r.circle ? r.circle[0] - r.circle[2] >= 0 && r.circle[0] + r.circle[2] <= map.size && r.circle[1] - r.circle[2] >= 0 && r.circle[1] + r.circle[2] <= map.size
+                : r.points.length >= 3 && r.points.every(([x, y]) => x >= 0 && y >= 0 && x <= map.size && y <= map.size))
+            && spots.some(p => p.routeId === r.id))
+        && spots.filter(p => p.routeId).every(p => routes.some(r => r.id === p.routeId)));
+    check('Every Commander pin opens its Boss Board page (tank, colossus, deathstalker)',
+        ['tank', 'colossus', 'deathstalker'].every(b => byLayer(`cmd-${b}`).every(p => p.bossId === b) && data.bosses.some(x => x.id === b && x.rank === 'commander')));
+    check('Single-site areas are dashed (unsure): Tank at Wolves Stadium, Colossus at the Re-Education Center',
+        routes.filter(r => r.unsure).map(r => r.id).join() === 'tank-wolves,colossus-re-education');
+    check('The new layers each have a one-line card text', layers.filter(l => !['exfil', 'fortress', 'lieutenant', 'lt-tower', 'uav', 'code-door'].includes(l.id)).every(l => l.short && l.short.length < 140));
     check('Each layer has an icon, a note and its sources', layers.every(l => l.icon && l.icon.length <= 3 && l.note.length > 40 && l.source));
     check('Counts: 23 exfils, 14 UAV spots, 7 Hunt Towers (2 marked extra), 20 Lieutenant spots, 7 fortresses, 10 code doors',
         byLayer('exfil').length === 23 && byLayer('uav').length === 14 && byLayer('lt-tower').length === 7
@@ -113,10 +128,10 @@ const check = (label, ok, detail = '') => {
     await layerBtn().click();
     check('LAYERS opens the panel (saved)', await page.locator('.map-layers-panel').isVisible() && (await saved()).ui.mapLayersOpen === true
         && (await layerBtn().getAttribute('class')).includes('active'));
-    check('15 rows, each with its icon and count, all off', await page.locator('.map-layer-row').count() === 15
-        && (await page.locator('.map-layer-row .recipe-count').allTextContents()).join() === '23,7,6,20,7,14,5,4,28,8,5,6,18,6,10'
+    check('18 rows, each with its icon and count, all off', await page.locator('.map-layer-row').count() === 18
+        && (await page.locator('.map-layer-row .recipe-count').allTextContents()).join() === '23,7,6,20,7,5,12,4,14,5,4,28,8,5,6,18,6,10'
         && await page.locator('.map-layer-row input:checked').count() === 0);
-    check('…under 6 group headings', (await page.locator('.map-layer-group').allTextContents()).join() === 'GET OUT,THREATS,INTEL & SIDE OPS,SUPPLIES,VEHICLES,DOORS');
+    check('…under 7 group headings', (await page.locator('.map-layer-group').allTextContents()).join() === 'GET OUT,THREATS,COMMANDERS,INTEL & SIDE OPS,SUPPLIES,VEHICLES,DOORS');
     await row('exfil').locator('input').check();
     check('Ticking EXFILS shows its 23 pins (saved), and the button says LAYERS · 1', await spotPins('.layer-exfil').count() === 23
         && JSON.stringify((await saved()).ui.mapLayers) === '["exfil"]' && (await layerBtn().textContent()) === 'LAYERS · 1');
@@ -127,7 +142,7 @@ const check = (label, ok, detail = '') => {
     await row('exfil').locator('.map-layer-info').click();
     check('…and hides it again', await page.locator('.map-layer-note').count() === 0);
     await page.locator('.map-layers-all').click();
-    check(`ALL: every pin (${spots.length})`, await spotPins().count() === spots.length && (await saved()).ui.mapLayers.length === 15);
+    check(`ALL: every pin (${spots.length})`, await spotPins().count() === spots.length && (await saved()).ui.mapLayers.length === 18 && await page.locator('.map-routes .map-route').count() === routes.length);
     const pos = await page.evaluate(() => [...document.querySelectorAll('.map-pin.spot')].map(n => `${Math.round(+n.dataset.x)},${Math.round(+n.dataset.y)}`));
     check('No two pins sit on the same spot (shared squares are spread out)', new Set(pos).size === pos.length);
     await page.screenshot({ path: path.join(outDir, 'map-layers-all.png') });
@@ -137,7 +152,8 @@ const check = (label, ok, detail = '') => {
     await page.waitForTimeout(300);
     check('Scrolling over the panel doesn\'t zoom the map', (await view()).s === s0);
     await page.locator('.map-layers-none').click();
-    check('NONE: no pins', await spotPins().count() === 0 && (await saved()).ui.mapLayers.length === 0);
+    check('NONE: no pins and no areas', await spotPins().count() === 0 && (await saved()).ui.mapLayers.length === 0
+        && await page.locator('.map-routes .map-route').count() === 0);
 
     // ---------------------------------------------------------------
     console.log('\n3. The Lieutenant filter');
@@ -194,6 +210,37 @@ const check = (label, ok, detail = '') => {
     await clickSpot('bounty-cheongun');
     check('A bounty station sits in the middle of its square (F4)', /middle of F4/.test(await card.locator('.map-spot-pos').textContent()));
     check('Extra spots (Deadtown clinic, 2 bounty stations) get the dashed pin', await page.locator('.map-pin.spot.extra').count() === 3);
+
+    // ---------------------------------------------------------------
+    console.log('\n4b. Commanders: roaming areas');
+    await open(mapPage({ mapLayers: ['cmd-tank'] }));
+    const routeEls = (sel = '') => page.locator(`.map-routes .map-route${sel}`);
+    check('TANK on: 5 shaded areas and 5 pins, nothing else', await routeEls('.layer-cmd-tank').count() === 5 && await routeEls().count() === 5
+        && await spotPins('.layer-cmd-tank').count() === 5);
+    check('…one area is dashed (Wolves Stadium: one site)', await routeEls('.unsure').count() === 1
+        && await page.locator('.map-routes [data-route="tank-wolves"].unsure').count() === 1);
+    await clickSpot('tank-grid-nurigo-pin');
+    check('Clicking the Grid / NuriGO pin: TANK card (H6), "not an exact route", the sites\' spots, BOSS PAGE, a hand-placed position',
+        (await card.locator('.map-spot-tag').textContent()).includes('TANK') && (await card.locator('.key-grid').textContent()) === 'H6'
+        && /not an exact route/.test(await card.locator('.map-spot-short').textContent()) && /City Hall/.test(await card.textContent())
+        && await card.locator('.map-spot-boss').count() === 1 && /placed by hand/.test(await card.locator('.map-spot-pos').textContent()));
+    check('…and its area is highlighted', await page.locator('.map-routes [data-route="tank-grid-nurigo"].picked').count() === 1
+        && await routeEls('.picked').count() === 1);
+    await page.screenshot({ path: path.join(outDir, 'map-commanders-tank.png') });
+    await card.locator('.map-spot-boss').click();
+    check('BOSS PAGE opens the Tank on the Boss Board', (await saved()).ui.dmzView === 'bosses' && (await saved()).ui.bossId === 'tank');
+    await open(mapPage({ mapLayers: ['cmd-tank', 'cmd-colossus', 'cmd-deathstalker'] }));
+    check('All three Commanders: 14 areas (the Deathstalker zone is one shape) and 21 pins', await routeEls().count() === 14
+        && await page.locator('.map-routes path.layer-cmd-deathstalker').count() === 1 && await spotPins().count() === 21);
+    await clickSpot('colossus-iron-citadel');
+    check('Colossus\' Iron Citadel pin: mission only, B5/B6 ⚠, no "Always spawns" line', /Mission only/.test(await card.textContent())
+        && /B5/.test(await card.locator('.key-flag').textContent()) && !(await card.textContent()).includes('Always spawns'));
+    await clickSpot('deathstalker-dbn');
+    check('A Deathstalker pin highlights the air zone and says it\'s sent after squads', await page.locator('.map-routes [data-route="deathstalker-east"].picked').count() === 1
+        && /threat level climbs/.test(await card.locator('.map-spot-short').textContent()));
+    await page.screenshot({ path: path.join(outDir, 'map-commanders-all.png') });
+    const w0 = await page.evaluate(() => getComputedStyle(document.querySelector('.map-routes .map-route')).vectorEffect);
+    check('Area outlines keep their width at any zoom (non-scaling stroke)', w0 === 'non-scaling-stroke');
 
     // ---------------------------------------------------------------
     console.log('\n5. Keys and layers together');

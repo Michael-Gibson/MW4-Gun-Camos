@@ -3895,6 +3895,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }));
         return (mapSpotCache[mapId] = spots);
     };
+    // Routes and roaming areas (maps.<id>.routes): shown while their layer is on
+    const mapRoutes = (mapId) => (mapInfo(mapId) || {}).routes || [];
+    const shownMapRoutes = (mapId) => mapRoutes(mapId).filter(r => state.ui.mapLayers.includes(r.layer));
     // The spots of the layers that are on (the Lieutenants layer can show just one Lieutenant)
     const shownMapSpots = (mapId) => mapSpots(mapId).filter(p => state.ui.mapLayers.includes(p.layer)
         && (p.layer !== 'lieutenant' || state.ui.mapLt === 'all' || p.bossId === state.ui.mapLt));
@@ -3997,6 +4000,14 @@ document.addEventListener('DOMContentLoaded', () => {
         gridPath.setAttribute('d', d);
         svg.appendChild(gridPath);
         world.appendChild(svg);
+        // Routes and roaming areas (the Commanders): drawn in map pixels, so they zoom with the map;
+        // the line keeps its width on screen (vector-effect: non-scaling-stroke)
+        const routeSvg = document.createElementNS(svgNS, 'svg');
+        routeSvg.setAttribute('class', 'map-routes');
+        routeSvg.setAttribute('viewBox', `0 0 ${map.size} ${map.size}`);
+        routeSvg.setAttribute('width', String(map.size));
+        routeSvg.setAttribute('height', String(map.size));
+        world.appendChild(routeSvg);
 
         // Things that stay the same size on screen: names, pins, grid letters, buttons
         const overlay = el('div', 'map-overlay');
@@ -4306,9 +4317,27 @@ document.addEventListener('DOMContentLoaded', () => {
             else n.title = `${p.name} (${p.grid})`;
             return n;
         };
+        // A route: a line through its points (closed if it loops), or a shaded area
+        const routeNode = (r, picked) => {
+            let n;
+            if (r.circle) {
+                n = document.createElementNS(svgNS, 'circle');
+                [['cx', 0], ['cy', 1], ['r', 2]].forEach(([k, i]) => n.setAttribute(k, String(r.circle[i])));
+            } else {
+                n = document.createElementNS(svgNS, 'path');
+                n.setAttribute('d', r.points.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('') + (r.kind === 'loop' || r.kind === 'area' ? 'Z' : ''));
+            }
+            n.setAttribute('class', `map-route route-${r.kind} layer-${r.layer}${picked ? ' picked' : ''}${r.unsure ? ' unsure' : ''}`);
+            n.dataset.route = r.id;
+            return n;
+        };
         const refreshPins = () => {
             pinLayer.innerHTML = '';
-            const { selected, others, spots = [], picked = null } = opts.getPins();
+            const { selected, others, spots = [], picked = null, routes = [], pickedRoute = null } = opts.getPins();
+            routeSvg.innerHTML = '';
+            // areas under lines, the picked route on top
+            [...routes].sort((a, b) => (a.kind === 'area' ? 0 : 1) - (b.kind === 'area' ? 0 : 1) || (a.id === pickedRoute) - (b.id === pickedRoute))
+                .forEach(r => routeSvg.appendChild(routeNode(r, r.id === pickedRoute)));
             spots.forEach(p => pinLayer.appendChild(spotNode(p, p.id === picked)));
             others.forEach(k => keyPinSpots(k).forEach(s => pinLayer.appendChild(pinNode(k, s, false))));
             if (selected) selected.spots.forEach(s => pinLayer.appendChild(pinNode(selected.key, s, true)));
@@ -4484,7 +4513,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!on) return;
                 if (l.id === 'lieutenant') {
                     // Show one Lieutenant's home areas, or all of them
-                    const bosses = [...new Set(allSpots.filter(p => p.bossId).map(p => p.bossId))];
+                    const bosses = [...new Set(allSpots.filter(p => p.layer === 'lieutenant' && p.bossId).map(p => p.bossId))];
                     const chips = el('div', 'map-lt-filter');
                     [['all', 'ALL'], ...bosses.map(b => [b, bossName(b).replace(/^THE /, '')])].forEach(([id, text]) => {
                         const chip = button(text, `map-lt-chip${state.ui.mapLt === id ? ' active' : ''}`, id === 'all' ? 'Show every Lieutenant' : `Show only ${bossName(id)}`, () => {
@@ -4767,7 +4796,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     selected: k ? { key: k, spots: keyPinSpots(k) } : null,
                     others: state.ui.mapAllKeys ? mapFilteredKeys().filter(x => !k || x.id !== k.id) : [],
                     spots: shownMapSpots('hajin'),
-                    picked: pickedSpot() ? mapSpotPicked : null
+                    picked: pickedSpot() ? mapSpotPicked : null,
+                    routes: shownMapRoutes('hajin'),
+                    pickedRoute: (pickedSpot() || {}).routeId || null
                 };
             },
             onPickSpot: (id) => {
