@@ -2947,16 +2947,80 @@ button.toast:hover .toast-view { color: var(--accent); }
 .map-lt-chip { padding: 2px 7px; font-size: 0.68rem; }
 .map-lt-chip.active { color: #0b120d; background: #ff9b3d; border-color: #ff9b3d; }
 .map-layers-foot { margin: 10px 0 0; font-size: 0.7rem; color: var(--text-faint); }
-.map-spot-card { left: 30px; bottom: 10px; width: 320px; max-height: calc(100% - 60px); }
+.map-spot-card, .map-key-card { left: 30px; bottom: 10px; width: 320px; max-height: calc(100% - 60px); }
 .map-spot-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--lc); }
 .map-spot-title { margin: 8px 0 4px; font-size: 1rem; }
 .map-spot-line { margin: 4px 0; font-size: 0.8rem; line-height: 1.4; }
 .map-spot-always { color: var(--lc, #4cc3ff); font-weight: 700; }
 .map-spot-pos { margin: 6px 0 0; font-size: 0.72rem; color: var(--text-faint); }
 .map-spot-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+/* FIND KEY (top right of the map) and the pinned key's card */
+.map-key-find { right: 30px; top: 30px; width: 300px; max-height: calc(100% - 140px); display: flex; flex-direction: column; overflow: hidden; }
+.map-key-find[hidden] { display: none; }
+.map-find-count { margin-left: 4px; }
+.map-find-close { margin-left: auto; padding: 2px 8px; }
+.map-find-input {
+    margin: 8px 0 6px;
+    padding: 7px 10px;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+.map-find-input:focus { outline: none; border-color: var(--accent); }
+.map-find-filters { display: flex; gap: 6px; }
+.map-find-select {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+.map-find-results { flex: 1; min-height: 0; overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.map-find-result {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    text-align: left;
+    font: inherit;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    border-left: 3px solid var(--r, var(--line));
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+.map-find-result:hover, .map-find-result:focus-visible { border-color: var(--r, var(--accent)); outline: none; }
+.map-find-result.active { background: var(--r-bg, var(--panel-2)); border-color: var(--r, var(--accent)); }
+.map-find-top { display: flex; align-items: center; gap: 6px; }
+.map-find-name { flex: 1; min-width: 0; font-size: 0.82rem; font-weight: 700; }
+.map-find-top .key-grid { font-size: 0.68rem; padding: 0 5px; }
+.map-find-where { padding-left: 16px; font-size: 0.72rem; color: var(--text-dim); }
+.map-find-empty, .map-find-foot { margin: 6px 0 0; font-size: 0.72rem; color: var(--text-faint); }
+.map-key-card .rarity-tag { font-size: 0.68rem; }
+.map-key-buildings { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 6px; }
+.map-key-building { display: flex; align-items: center; gap: 8px; margin: 0; padding: 3px 8px; font-size: 0.8rem; font-weight: 700; text-align: left; }
+.map-key-building-name { flex: 1; }
+.map-key-building-one { padding: 0; color: var(--accent); }
+.map-key-opens { color: var(--text-dim); }
+/* Keys page: the building the door is in */
+.key-where-building { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; }
+.key-building-list { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.key-building-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent); }
+.key-building { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text-dim); }
 @media (max-width: 800px) {
     .map-layers-panel { left: 8px; top: 28px; width: calc(100% - 16px); max-height: calc(100% - 40px); }
-    .map-spot-card { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: 55%; }
+    .map-key-find { left: 8px; right: 8px; top: 28px; width: auto; max-height: calc(100% - 40px); }
+    .map-spot-card, .map-key-card { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: 42%; }
 }
 
 @keyframes map-pin-drop {

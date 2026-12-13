@@ -241,6 +241,9 @@ document.addEventListener('DOMContentLoaded', () => {
             mapLayers: [],          // MAP: the LAYERS that are on (layer ids from maps.hajin.layers)
             mapLt: 'all',           // MAP: the LIEUTENANTS layer shows 'all' or one boss id
             mapLayersOpen: false,   // MAP: the LAYERS panel is open
+            mapFindOpen: false,     // MAP: the FIND KEY panel is open
+            mapKeyArea: 'all',      // MAP: FIND KEY / ALL KEYS area filter ('all' or a key area)
+            mapKeyRarity: 'all',    // MAP: FIND KEY / ALL KEYS rarity filter ('all', a rarity, or 'none')
             dmzNavCollapsed: false, // DMZ: the sections sidebar is folded down to its icons
             dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map'
             trackMode: null,        // 'mp' | 'dmz' | 'wz' | 'all': camo track view, shared by every gun
@@ -536,6 +539,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const ltIds = (((dmzSettings.maps || {}).hajin || {}).spots || []).map(p => p.bossId).filter(Boolean);
     if (state.ui.mapLt !== 'all' && !ltIds.includes(state.ui.mapLt)) state.ui.mapLt = 'all';
     state.ui.mapLayersOpen = state.ui.mapLayersOpen === true;
+    // MAP FIND KEY: the filters must name an area / rarity some Hajin key has
+    state.ui.mapFindOpen = state.ui.mapFindOpen === true;
+    const hajinKeys = (dmzSettings.keys || []).filter(k => k.map === 'hajin' && (k.grids || []).length);
+    if (state.ui.mapKeyArea !== 'all' && !hajinKeys.some(k => k.area === state.ui.mapKeyArea)) state.ui.mapKeyArea = 'all';
+    if (state.ui.mapKeyRarity !== 'all' && !hajinKeys.some(k => (k.rarity || 'none') === state.ui.mapKeyRarity)) state.ui.mapKeyRarity = 'all';
     state.ui.dmzNavCollapsed = state.ui.dmzNavCollapsed === true;
     const mv = state.ui.mapView;
     if (!mv || typeof mv !== 'object' || !['cx', 'cy', 's'].every(p => typeof mv[p] === 'number' && Number.isFinite(mv[p])) || mv.s <= 0) state.ui.mapView = null;
@@ -3280,7 +3288,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let keyListScroll = null; // where you were in the list, restored by "← All keys"
 
     // Everything a search can match: name, other spellings, area, floor, grid squares, door, source
-    const keySearchText = (k) => [k.name, ...(k.aka || []), k.area, k.floor, ...(k.grids || []), k.opens, k.directions, k.source, keyMapLabel(k.map)]
+    const keySearchText = (k) => [k.name, ...(k.aka || []), k.area, k.floor, ...(k.grids || []), ...keyBuildingNames(k), k.opens, k.directions, k.source, keyMapLabel(k.map)]
         .filter(Boolean).join(' ').toLowerCase();
     // Every word you type has to match somewhere (so "casino vault" or "x01 f4" both work)
     const keyMatches = (k, query) => {
@@ -3372,6 +3380,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     const meta = el('div', 'key-row-meta');
                     meta.appendChild(rarityBadge(k.rarity));
                     if (k.floor) meta.appendChild(el('span', 'key-floor', k.floor));
+                    const bNames = keyBuildingNames(k);
+                    if (bNames.length) meta.appendChild(el('span', 'key-building', bNames.length > 2 ? `${bNames.length} buildings` : bNames.join(' · ')));
                     if (k.verify) meta.appendChild(el('span', 'key-flag', '⚠ unconfirmed details'));
                     row.appendChild(meta);
                     row.addEventListener('click', () => openKey(k.id));
@@ -3440,6 +3450,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 gridLine.appendChild(el('span', 'key-map-none', `No ${keyMapLabel(k.map)} map in the tracker yet`));
             }
             where.appendChild(gridLine);
+        }
+        // The building the door is in (one line per place for keys with several doors)
+        const places = (k.grids && k.grids.length ? k.grids : [null]).map(g => ({ g, b: keyBuilding(k, g) })).filter(p => p.b);
+        if (places.length) {
+            const bLine = el('div', 'key-where-building');
+            bLine.appendChild(el('span', 'key-where-label', places.length > 1 ? 'Buildings' : 'Building'));
+            const list = el('span', 'key-building-list');
+            places.forEach(p => {
+                const item = el('span', 'key-building-name', p.b.name);
+                if (places.length > 1 && p.g) item.appendChild(el('span', 'key-grid', p.g));
+                list.appendChild(item);
+            });
+            bLine.appendChild(list);
+            where.appendChild(bLine);
         }
         section('WHERE TO GO',
             where,
@@ -3773,8 +3797,30 @@ document.addEventListener('DOMContentLoaded', () => {
         return col >= 0 && col < map.columns.length && row >= 0 && row < map.rows ? `${map.columns[col]}${row}` : '';
     };
 
-    // Where a key's pins go: where you moved them, else the middle of the grid square. Keys that
-    // share a square are spread round its middle, so each one can be clicked.
+    // A key's building (maps.<id>.buildings): `building` is one id, or { grid: id } for a key
+    // with doors in several places. Buildings without x/y only give the name.
+    const mapBuildings = (mapId) => ((mapInfo(mapId) || {}).buildings || []);
+    const keyBuildingId = (k, g) => (!k.building ? null
+        : typeof k.building === 'string' ? k.building : (k.building[g] || null));
+    const keyBuilding = (k, g) => {
+        const id = keyBuildingId(k, g);
+        return id ? mapBuildings(k.map).find(b => b.id === id) || null : null;
+    };
+    const keyBuildingNames = (k) => [...new Set((k.grids && k.grids.length ? k.grids : [null])
+        .map(g => keyBuilding(k, g)).filter(Boolean).map(b => b.name))];
+    let mapBuildingKeys = null;
+    const keysInBuilding = (mapId, buildingId) => {
+        if (!mapBuildingKeys) {
+            mapBuildingKeys = {};
+            keyList().filter(keyOnMap).forEach(x => new Set(x.grids.map(g => keyBuildingId(x, g)).filter(Boolean)).forEach(id => {
+                (mapBuildingKeys[`${x.map}:${id}`] = mapBuildingKeys[`${x.map}:${id}`] || []).push(x.id);
+            }));
+        }
+        return mapBuildingKeys[`${mapId}:${buildingId}`] || [];
+    };
+
+    // Where a key's pins go: where you moved them, else its building, else the middle of the grid
+    // square. Keys that share a square or a building are spread round it, so each can be clicked.
     let mapSquareKeys = null;
     const keyPinSpots = (k) => {
         const map = mapInfo(k.map);
@@ -3782,12 +3828,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!mapSquareKeys) {
             mapSquareKeys = {};
             keyList().filter(keyOnMap).forEach(x => x.grids.forEach(g => {
+                const b = keyBuilding(x, g);
+                if (b && Number.isFinite(b.x) && Number.isFinite(b.y)) return; // pinned at its building
                 (mapSquareKeys[`${x.map}:${g}`] = mapSquareKeys[`${x.map}:${g}`] || []).push(x.id);
             }));
         }
         const moved = state.keyPins[k.id] || {};
         return k.grids.map(g => {
             if (moved[g]) return { grid: g, x: moved[g][0], y: moved[g][1], moved: true };
+            const b = keyBuilding(k, g);
+            if (b && Number.isFinite(b.x) && Number.isFinite(b.y)) {
+                // At its building: keys in the same building sit in a small ring round it
+                const there = keysInBuilding(k.map, b.id);
+                if (there.length < 2) return { grid: g, x: b.x, y: b.y, moved: false, building: b };
+                const r = sq * Math.min(0.2, 0.05 + there.length * 0.012);
+                const a = -Math.PI / 2 + there.indexOf(k.id) * 2 * Math.PI / there.length;
+                // ...kept inside the building's own grid square (some sit right by a grid line)
+                const bc = map.columns.indexOf(b.grid[0]), br = Number(b.grid.slice(1)), m = sq * 0.03;
+                const clamp = (v, lo) => Math.min(lo + sq - m, Math.max(lo + m, v));
+                return { grid: g, x: clamp(b.x + Math.cos(a) * r, bc * sq), y: clamp(b.y + Math.sin(a) * r, br * sq), moved: false, building: b };
+            }
             const col = map.columns.indexOf(g[0]), row = Number(g.slice(1));
             const cx = (col + 0.5) * sq, cy = (row + 0.5) * sq;
             const sharing = mapSquareKeys[`${k.map}:${g}`] || [k.id];
@@ -3802,6 +3862,8 @@ document.addEventListener('DOMContentLoaded', () => {
         state.ui.mapKey = id;
         mapFlyPending = true;
         mapMoveMode = false;
+        mapKeyCardHidden = false;
+        mapSpotPicked = null;
         saveState();
         render();
     };
@@ -3837,6 +3899,12 @@ document.addEventListener('DOMContentLoaded', () => {
         && (p.layer !== 'lieutenant' || state.ui.mapLt === 'all' || p.bossId === state.ui.mapLt));
     let mapSpotPicked = null; // the layer pin whose card is open (not saved)
     const mapLayerInfo = new Set(); // layers whose ⓘ note is open in the LAYERS panel (not saved)
+    let mapKeyQuery = '';           // what's typed in FIND KEY (not saved)
+    let mapKeyCardHidden = false;   // the pinned key's card was closed with ✕ (until another key is picked)
+    // The Hajin keys FIND KEY and ALL KEYS show: on the map, and passing the area / rarity filters
+    const mapFilteredKeys = () => keyList().filter(k => k.map === 'hajin' && keyOnMap(k)
+        && (state.ui.mapKeyArea === 'all' || k.area === state.ui.mapKeyArea)
+        && (state.ui.mapKeyRarity === 'all' || (k.rarity || 'none') === state.ui.mapKeyRarity));
 
     window.addEventListener('resize', () => {
         updatePanelTop();
@@ -4322,7 +4390,7 @@ document.addEventListener('DOMContentLoaded', () => {
             b.addEventListener('click', fn);
             return b;
         };
-        const update = () => { fillBar(); fillLayers(); fillCard(); viewer.refreshPins(); };
+        const update = () => { fillBar(); fillLayers(); fillFind(); fillCard(); fillKeyCard(); viewer.refreshPins(); };
 
         // ---- LAYERS panel (top left of the map) and the card of a clicked layer pin ----
         const layers = mapLayerList('hajin');
@@ -4334,6 +4402,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const card = el('div', 'map-ui map-spot-card');
         card.setAttribute('role', 'dialog');
         const pickedSpot = () => (mapSpotPicked && shownMapSpots('hajin').find(p => p.id === mapSpotPicked)) || null;
+        const keyCard = el('div', 'map-ui map-key-card');
+        keyCard.setAttribute('role', 'dialog');
+        const findPanel = el('div', 'map-ui map-key-find');
+        findPanel.setAttribute('role', 'search');
+        findPanel.setAttribute('aria-label', 'Find a key on the map');
+        const narrow = () => window.matchMedia('(max-width: 800px)').matches;
+        // Pin a key, show its card and fly to it (FIND KEY results and the card's building lines)
+        const pickKey = (id, fly = true) => {
+            state.ui.mapKey = id;
+            mapMoveMode = false;
+            mapKeyCardHidden = false;
+            mapSpotPicked = null;
+            if (narrow()) state.ui.mapFindOpen = false; // phones: get the panel out of the way
+            saveState();
+            update();
+            const k = pinnedKey();
+            if (fly && k) viewer.flyToSpots(keyPinSpots(k));
+        };
         const setLayer = (id, on) => {
             state.ui.mapLayers = layers.map(l => l.id).filter(x => (x === id ? on : state.ui.mapLayers.includes(x)));
             saveState();
@@ -4452,6 +4538,153 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (links.children.length) card.appendChild(links);
         };
+        // ---- FIND KEY panel (top right): search Hajin keys by name, building, grid; filter by area / rarity ----
+        let findResults = null;
+        const findList = () => mapFilteredKeys().filter(k => keyMatches(k, mapKeyQuery));
+        const fillFindResults = () => {
+            if (!findResults) return;
+            findResults.innerHTML = '';
+            const found = findList();
+            findPanel.querySelector('.map-find-count').textContent = `${found.length} key${found.length === 1 ? '' : 's'}`;
+            if (!found.length) {
+                findResults.appendChild(el('p', 'map-find-empty', 'No key matches. Try fewer words, or set the filters back to ALL.'));
+                return;
+            }
+            found.forEach(k => {
+                const b = el('button', `map-find-result${k.rarity ? ` rarity-${k.rarity}` : ' no-rarity'}${state.ui.mapKey === k.id ? ' active' : ''}`);
+                b.type = 'button';
+                b.dataset.key = k.id;
+                const top = el('span', 'map-find-top');
+                top.appendChild(el('span', 'map-key-dot'));
+                top.appendChild(el('span', 'map-find-name', k.name));
+                top.appendChild(gridChips(k.grids));
+                b.appendChild(top);
+                const where = keyBuildingNames(k);
+                b.appendChild(el('span', 'map-find-where', where.length ? (where.length > 2 ? `${where.length} buildings` : where.join(' · ')) : k.area));
+                b.addEventListener('click', () => pickKey(k.id));
+                findResults.appendChild(b);
+            });
+        };
+        const fillFind = () => {
+            findPanel.hidden = !state.ui.mapFindOpen;
+            if (findPanel.hidden) {
+                findPanel.innerHTML = '';
+                findResults = null;
+                return;
+            }
+            if (findResults) { // already built: keep the search box (and its focus), refresh the list
+                fillFindResults();
+                return;
+            }
+            const head = el('div', 'map-layers-head');
+            head.appendChild(el('span', 'map-layers-title', 'FIND A KEY'));
+            head.appendChild(el('span', 'recipe-count map-find-count'));
+            head.appendChild(button('✕', 'map-find-close', 'Close FIND KEY', () => {
+                state.ui.mapFindOpen = false;
+                saveState();
+                update();
+            }));
+            findPanel.appendChild(head);
+            const input = document.createElement('input');
+            input.type = 'search';
+            input.className = 'map-find-input';
+            input.placeholder = 'Name, building, area or grid';
+            input.setAttribute('aria-label', 'Search Hajin keys');
+            input.value = mapKeyQuery;
+            input.addEventListener('input', () => { mapKeyQuery = input.value; fillFindResults(); });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    const first = findList()[0];
+                    if (first) pickKey(first.id);
+                } else if (e.key === 'Escape' && input.value) {
+                    e.stopPropagation();
+                    input.value = mapKeyQuery = '';
+                    fillFindResults();
+                }
+            });
+            findPanel.appendChild(input);
+            const filters = el('div', 'map-find-filters');
+            const hajin = keyList().filter(k => k.map === 'hajin' && keyOnMap(k));
+            const select = (cls, label, value, options, onChange) => {
+                const sel = document.createElement('select');
+                sel.className = `map-find-select ${cls}`;
+                sel.setAttribute('aria-label', label);
+                options.forEach(([v, t]) => {
+                    const o = document.createElement('option');
+                    o.value = v;
+                    o.textContent = t;
+                    sel.appendChild(o);
+                });
+                sel.value = value;
+                sel.addEventListener('change', () => { onChange(sel.value); saveState(); fillFindResults(); viewer.refreshPins(); });
+                filters.appendChild(sel);
+            };
+            select('map-find-area', 'Filter by area', state.ui.mapKeyArea,
+                [['all', 'ALL AREAS'], ...[...new Set(hajin.map(k => k.area))].map(a => [a, a])], v => { state.ui.mapKeyArea = v; });
+            const rarities = dmzSettings.rarities.map(r => r.id).filter(r => hajin.some(k => k.rarity === r));
+            select('map-find-rarity', 'Filter by rarity', state.ui.mapKeyRarity,
+                [['all', 'ALL RARITIES'], ...rarities.map(r => [r, rarityLabel[r] || r.toUpperCase()]),
+                    ...(hajin.some(k => !k.rarity) ? [['none', 'RARITY ?']] : [])], v => { state.ui.mapKeyRarity = v; });
+            findPanel.appendChild(filters);
+            findPanel.appendChild(el('p', 'map-find-foot', 'The filters also apply to ALL KEYS.'));
+            findResults = el('div', 'map-find-results');
+            findPanel.insertBefore(findResults, findPanel.lastChild);
+            fillFindResults();
+        };
+
+        // ---- The pinned key's card (bottom left, when no layer pin's card is open) ----
+        const fillKeyCard = () => {
+            keyCard.innerHTML = '';
+            const k = pinnedKey();
+            keyCard.hidden = !k || mapKeyCardHidden || Boolean(pickedSpot());
+            if (keyCard.hidden) return;
+            keyCard.setAttribute('aria-label', k.name);
+            const top = el('div', 'map-spot-card-top');
+            top.appendChild(rarityBadge(k.rarity));
+            top.appendChild(gridChips(k.grids));
+            top.appendChild(button('✕', 'map-spot-close map-key-card-close', 'Close the key card (the pin stays)', () => {
+                mapKeyCardHidden = true;
+                fillKeyCard();
+            }));
+            keyCard.appendChild(top);
+            keyCard.appendChild(el('h4', 'map-spot-title', k.name));
+            const spots = keyPinSpots(k);
+            const places = spots.map(sp => ({ sp, b: keyBuilding(k, sp.grid) }));
+            if (places.some(p => p.b)) {
+                const list = el('div', 'map-key-buildings');
+                places.forEach(p => {
+                    const name = p.b ? p.b.name : `Somewhere in ${p.sp.grid}`;
+                    if (places.length > 1) {
+                        // Several doors: each line flies to that one
+                        const b = button('', 'map-key-building', `Go to ${name} (${p.sp.grid})`, () => viewer.flyToSpots([p.sp]));
+                        b.appendChild(el('span', 'map-key-building-name', name));
+                        b.appendChild(el('span', 'key-grid', p.sp.grid));
+                        list.appendChild(b);
+                    } else {
+                        list.appendChild(el('p', 'map-key-building map-key-building-one', `Building: ${name}`));
+                    }
+                });
+                keyCard.appendChild(list);
+            }
+            if (k.directions) keyCard.appendChild(el('p', 'map-spot-line', k.directions));
+            if (k.opens) keyCard.appendChild(el('p', 'map-spot-line map-key-opens', `Opens: ${k.opens}`));
+            if (k.verify) keyCard.appendChild(el('p', 'map-spot-line key-flag', `⚠ ${k.verify}`));
+            const pos = spots.some(sp => sp.moved) ? 'Position: where you put it with MOVE PIN.'
+                : spots.every(sp => sp.building) ? `Position: the building, ${(places[0].b.posNote || 'approximate')}. Use MOVE PIN to put it on the door.`
+                    : spots.some(sp => sp.building) ? 'Position: the buildings that are known; the rest sit in the middle of their grid square.'
+                        : `Position: only the grid square is known, so the pin sits in the middle of ${k.grids.join(', ')}. Use MOVE PIN once you find the door.`;
+            keyCard.appendChild(el('p', 'map-spot-pos', pos));
+            const links = el('div', 'map-spot-links');
+            links.appendChild(button('KEY PAGE', 'map-key-card-page', `Open ${k.name}`, () => {
+                state.ui.dmzView = 'keys';
+                state.ui.keyId = k.id;
+                mapMoveMode = false;
+                saveState();
+                render();
+            }));
+            keyCard.appendChild(links);
+        };
+
         const fillBar = () => {
             bar.innerHTML = '';
             const k = pinnedKey();
@@ -4473,7 +4706,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     update();
                 }));
                 if (state.keyPins[k.id]) {
-                    bar.appendChild(button('RESET PIN', 'map-reset', 'Put the pin back in the middle of its grid square', () => {
+                    bar.appendChild(button('RESET PIN', 'map-reset', 'Put the pin back where it started (its building, or the middle of its grid square)', () => {
                         delete state.keyPins[k.id];
                         saveState();
                         update();
@@ -4486,12 +4719,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     update();
                 }));
             } else {
-                bar.appendChild(el('span', 'map-bar-hint', 'Open a key on KEYS and press SHOW ON MAP to pin it here, or show ALL KEYS and click one.'));
+                bar.appendChild(el('span', 'map-bar-hint', 'Press FIND KEY to search for a key, or show ALL KEYS and click one.'));
             }
+            bar.appendChild(button('FIND KEY', `map-find-btn${state.ui.mapFindOpen ? ' active' : ''}`,
+                state.ui.mapFindOpen ? 'Close FIND KEY' : 'Search for a key and show it on the map', () => {
+                    state.ui.mapFindOpen = !state.ui.mapFindOpen;
+                    if (state.ui.mapFindOpen && narrow()) state.ui.mapLayersOpen = false;
+                    saveState();
+                    update();
+                    const input = findPanel.querySelector('.map-find-input');
+                    if (input && !narrow()) input.focus();
+                }));
             const layersOn = state.ui.mapLayers.length;
             bar.appendChild(button(layersOn ? `LAYERS · ${layersOn}` : 'LAYERS', `map-layers-btn${state.ui.mapLayersOpen ? ' active' : ''}`,
                 state.ui.mapLayersOpen ? 'Close the layers panel' : 'Show exfils, UAV towers, Lieutenants and more on the map', () => {
                     state.ui.mapLayersOpen = !state.ui.mapLayersOpen;
+                    if (state.ui.mapLayersOpen && narrow()) state.ui.mapFindOpen = false;
                     saveState();
                     update();
                 }));
@@ -4514,7 +4757,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const k = pinnedKey();
                 return {
                     selected: k ? { key: k, spots: keyPinSpots(k) } : null,
-                    others: state.ui.mapAllKeys ? keyList().filter(x => x.map === 'hajin' && keyOnMap(x) && (!k || x.id !== k.id)) : [],
+                    others: state.ui.mapAllKeys ? mapFilteredKeys().filter(x => !k || x.id !== k.id) : [],
                     spots: shownMapSpots('hajin'),
                     picked: pickedSpot() ? mapSpotPicked : null
                 };
@@ -4523,15 +4766,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if ((id || null) === mapSpotPicked) return;
                 mapSpotPicked = id;
                 fillCard();
+                fillKeyCard();
                 viewer.refreshPins();
             },
             moveMode: () => mapMoveMode && Boolean(pinnedKey()),
-            onPickKey: (id) => {
-                state.ui.mapKey = id;
-                mapMoveMode = false;
-                saveState();
-                update();
-            },
+            onPickKey: (id) => pickKey(id, false),
             onMovePin: (grid, x, y) => {
                 const k = pinnedKey();
                 if (!k) return;
@@ -4541,12 +4780,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         fillBar();
-        viewer.view.append(panel, card);
+        viewer.view.append(panel, findPanel, card, keyCard);
         fillLayers();
+        fillFind();
         fillCard();
+        fillKeyCard();
         viewer.view.mapApi = viewer; // lets the browser tests read the zoom and position
         rightPanel.appendChild(viewer.view);
-        rightPanel.appendChild(el('p', 'map-note', 'Map made from your own in-game screenshots (30 Nov 2026), match icons cleaned off. Pins start in the middle of the key\'s grid square, because no site gives exact spots: use MOVE PIN to put one on the door once you find it. LAYERS pins are approximate until checked against the in-game Tac Map.'));
+        rightPanel.appendChild(el('p', 'map-note', 'Map made from your own in-game screenshots (30 Nov 2026), match icons cleaned off. Key pins sit on the key\'s building where its position is known, else in the middle of its grid square: no site gives exact door spots, so use MOVE PIN to put one on the door once you find it. LAYERS pins are approximate until checked against the in-game Tac Map.'));
         sizeMapView(viewer.view);
         viewer.init(state.ui.mapView);
         activeMap = viewer;

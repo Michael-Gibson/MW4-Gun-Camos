@@ -196,7 +196,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await page.locator('.key-map-btn').click();
     st = await settle();
     p = await pins();
-    check('A key in several squares gets a pin in each (F4, H5, D3, C5), all in view', p.map(x => x.grid).join() === 'F4,H5,D3,C5'
+    check('A key in several squares gets a pin in each (F4, H5, D3, C5, G7), all in view', p.map(x => x.grid).join() === 'F4,H5,D3,C5,G7'
         && p.every(x => sqOf(x.x, x.y) === x.grid) && p.every(x => x.r.left >= mb.x && x.r.right <= mb.x + mb.width && x.r.top >= mb.y - 5 && x.r.bottom <= mb.y + mb.height),
         JSON.stringify(p.map(x => [x.grid, Math.round(x.r.left), Math.round(x.r.top)])));
     await open(keyPage('deep-vault-301'));
@@ -241,7 +241,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     check('The moved pin is still there after a reload', near((await pins())[0].x, dragPin.x, 1) && near((await pins())[0].y, dragPin.y, 1));
     await page.locator('.map-reset').click();
     const reset = (await pins())[0];
-    check('RESET PIN puts it back in the middle of F4', near(reset.x, before.x, 0.5) && near(reset.y, before.y, 0.5) && !(await saved()).keyPins['counting-room-vault']);
+    check('RESET PIN puts it back where it started (its building, the casino)', near(reset.x, before.x, 0.5) && near(reset.y, before.y, 0.5) && !(await saved()).keyPins['counting-room-vault']);
 
     // ---------------------------------------------------------------
     console.log('\n7. ALL KEYS and taking a key off');

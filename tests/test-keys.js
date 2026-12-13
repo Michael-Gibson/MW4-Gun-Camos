@@ -139,7 +139,7 @@ const check = (label, ok, detail = '') => {
     await open(keysPage({ keyId: 'field-depot' }));
     check('Field Depot: "Also called" and a ⚠ note', (await sectionText('ALSO CALLED')).includes('Field Depot - B5') && (await page.locator('.boss-verify').textContent()).startsWith('⚠ Rarity'));
     await open(keysPage({ keyId: 'police-station-armory' }));
-    check('Police Station Armory: several grid squares + "Other sites" note', (await page.locator('.key-where .key-grid').allTextContents()).join() === 'F4,H5,D3,C5'
+    check('Police Station Armory: five grid squares + "Other sites" note', (await page.locator('.key-where-grid .key-grid').allTextContents()).join() === 'F4,H5,D3,C5,G7'
         && (await sectionText('WHERE TO GO')).includes('Other sites:'));
     await open(keysPage({ keyId: 'hotel-lucera-lobby' }));
     check('A key with no known rarity says "RARITY ?"', (await page.locator('.pinned-header .rarity-tag').textContent()) === 'RARITY ?');
