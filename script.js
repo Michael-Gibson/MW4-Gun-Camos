@@ -3868,7 +3868,8 @@ document.addEventListener('DOMContentLoaded', () => {
         render();
     };
 
-    // MAP LAYERS (exfils, UAV towers, Hunt Towers, Lieutenants, fortresses, code doors): data in
+    // MAP LAYERS (exfils, fortresses, compounds, Lieutenants, towers, SAM and bounty stations, caches,
+    // clinics, police / fire / gas stations, code doors), in groups: data in
     // mw4-data.js (maps.<id>.layers + spots). A spot with x, y has an approximate position; one
     // without sits in the middle of its grid square. Spots that land on the same place (several
     // grid-only spots in one square, a fortress and its Lieutenant) are spread round it, so each
@@ -4450,7 +4451,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 update();
             }));
             panel.appendChild(quick);
+            let group = null;
             layers.forEach(l => {
+                // A heading per group (GET OUT, THREATS, SUPPLIES ...), like the Tac Map's own layer list
+                if (l.group && l.group !== group) {
+                    group = l.group;
+                    panel.appendChild(el('div', 'map-layer-group', group));
+                }
                 const on = state.ui.mapLayers.includes(l.id);
                 const row = el('div', `map-layer-row layer-${l.id}${on ? ' on' : ''}`);
                 row.dataset.layer = l.id;
@@ -4511,13 +4518,14 @@ document.addEventListener('DOMContentLoaded', () => {
             card.appendChild(top);
             card.appendChild(el('h4', 'map-spot-title', p.name));
             card.setAttribute('aria-label', p.name);
+            if (l.short) card.appendChild(el('p', 'map-spot-line map-spot-short', l.short));
             if (p.spawn === 'always') card.appendChild(el('p', 'map-spot-line map-spot-always', 'Always spawns.'));
             else if (p.layer === 'uav') card.appendChild(el('p', 'map-spot-line', 'A possible spot: only some get a tower each match.'));
             if (p.layer === 'exfil') card.appendChild(el('p', 'map-spot-line', 'One of the possible exfils: only 3 or 4 are open each match.'));
             if (p.notes) card.appendChild(el('p', 'map-spot-line', p.notes));
             if (p.verify) card.appendChild(el('p', 'map-spot-line key-flag', `⚠ ${p.verify}`));
             card.appendChild(el('p', 'map-spot-pos', p.approx
-                ? 'Position: approximate, converted from codmunity\'s map (about a quarter of a square off).'
+                ? `Position: ${l.posNote || 'approximate, converted from codmunity\'s map (about a quarter of a square off)'}.`
                 : `Position: only the grid square is known, so the pin sits in the middle of ${p.grid}.`));
             const links = el('div', 'map-spot-links');
             if (p.bossId) {
@@ -4732,7 +4740,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }));
             const layersOn = state.ui.mapLayers.length;
             bar.appendChild(button(layersOn ? `LAYERS · ${layersOn}` : 'LAYERS', `map-layers-btn${state.ui.mapLayersOpen ? ' active' : ''}`,
-                state.ui.mapLayersOpen ? 'Close the layers panel' : 'Show exfils, UAV towers, Lieutenants and more on the map', () => {
+                state.ui.mapLayersOpen ? 'Close the layers panel' : 'Show exfils, Lieutenants, towers, caches, stations and more on the map', () => {
                     state.ui.mapLayersOpen = !state.ui.mapLayersOpen;
                     if (state.ui.mapLayersOpen && narrow()) state.ui.mapFindOpen = false;
                     saveState();

@@ -2874,6 +2874,15 @@ button.toast:hover .toast-view { color: var(--accent); }
 .layer-lieutenant { --lc: #ff9b3d; }
 .layer-fortress { --lc: #b48cff; }
 .layer-code-door { --lc: #ffd23f; }
+.layer-compound { --lc: #8f9cff; }
+.layer-sam { --lc: #d4ff4f; }
+.layer-bounty { --lc: #ffb3c7; }
+.layer-ammo-cache { --lc: #d2a86e; }
+.layer-clinic { --lc: #a6f07a; }
+.layer-police-station { --lc: #4f7dff; }
+.layer-fire-station { --lc: #ff3d8b; }
+.layer-gas { --lc: #f4f4f4; }
+.layer-marine-gas { --lc: #2fd3c8; }
 .map-spot-mark {
     position: static;
     display: inline-flex;
@@ -2927,7 +2936,7 @@ button.toast:hover .toast-view { color: var(--accent); }
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-top: 6px;
+    margin-top: 4px;
     padding: 4px 6px;
     border-radius: var(--radius);
     border-left: 3px solid transparent;
@@ -2939,6 +2948,17 @@ button.toast:hover .toast-view { color: var(--accent); }
 .map-layer-info { width: 22px; height: 22px; padding: 0; font-size: 0.72rem; font-style: italic; font-family: Georgia, serif; border-radius: 50%; }
 .map-layer-info.active { color: #0b120d; background: var(--lc); border-color: var(--lc); }
 .map-layer-row:hover { background: var(--panel-2); }
+/* A group heading in the LAYERS panel (GET OUT, THREATS, SUPPLIES ...) */
+.map-layer-group {
+    margin: 10px 0 3px;
+    padding-bottom: 2px;
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--line);
+}
 .map-layer-row.on { border-left-color: var(--lc); background: var(--panel-2); }
 .map-layer-row input { accent-color: var(--lc); margin: 0; }
 .map-layer-label { flex: 1; }

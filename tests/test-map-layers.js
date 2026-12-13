@@ -1,5 +1,6 @@
 // Headless browser test: MAP LAYERS on the Hajin map (exfils, UAV towers, Lieutenant Hunt Towers,
-// Lieutenants' home areas, fortresses, code doors): the data, the LAYERS panel (switch layers on and
+// Lieutenants' home areas, fortresses, compounds, SAM and bounty stations, caches, clinics, police / fire / gas /
+// marine gas stations, code doors): the data, the LAYERS panel (groups; switch layers on and
 // off, the Lieutenant filter, the notes), the pins, a pin's card and its links, and the saved settings.
 // usage: npm test (all suites) or: node tests/test-map-layers.js
 const { chromium } = require('playwright-core');
@@ -62,13 +63,32 @@ const check = (label, ok, detail = '') => {
 
     // ---------------------------------------------------------------
     console.log('\n1. Layer data');
-    check('6 layers: EXFILS, UAV TOWERS, HUNT TOWERS, LIEUTENANTS, FORTRESSES, CODE DOORS',
-        layers.map(l => l.label).join() === 'EXFILS,UAV TOWERS,HUNT TOWERS,LIEUTENANTS,FORTRESSES,CODE DOORS');
+    const LABELS = 'EXFILS,FORTRESSES,COMPOUNDS,LIEUTENANTS,HUNT TOWERS,UAV TOWERS,SAM SITES,BOUNTY STATIONS,AMMO & ARMOR,CLINICS,POLICE STATIONS,FIRE STATIONS,GAS STATIONS,MARINE GAS,CODE DOORS';
+    check('15 layers, in Tac Map style groups', layers.map(l => l.label).join() === LABELS, layers.map(l => l.label).join());
+    check('6 groups in order: GET OUT, THREATS, INTEL & SIDE OPS, SUPPLIES, VEHICLES, DOORS',
+        [...new Set(layers.map(l => l.group))].join() === 'GET OUT,THREATS,INTEL & SIDE OPS,SUPPLIES,VEHICLES,DOORS' && layers.every(l => l.group));
+    check('The new layers each have a one-line card text', layers.filter(l => !['exfil', 'fortress', 'lieutenant', 'lt-tower', 'uav', 'code-door'].includes(l.id)).every(l => l.short && l.short.length < 100));
     check('Each layer has an icon, a note and its sources', layers.every(l => l.icon && l.icon.length <= 3 && l.note.length > 40 && l.source));
     check('Counts: 23 exfils, 14 UAV spots, 7 Hunt Towers (2 marked extra), 20 Lieutenant spots, 7 fortresses, 10 code doors',
         byLayer('exfil').length === 23 && byLayer('uav').length === 14 && byLayer('lt-tower').length === 7
         && byLayer('lt-tower').filter(p => p.extra).length === 2 && byLayer('lieutenant').length === 20
         && byLayer('fortress').length === 7 && byLayer('code-door').length === 10);
+    check('New layers: 6 compounds, 5 SAM sites, 4 bounty stations (2 extra), 28 caches, 8 clinics (1 extra), 5 police, 6 fire, 18 gas, 6 marine gas',
+        byLayer('compound').length === 6 && byLayer('sam').length === 5 && byLayer('bounty').length === 4 && byLayer('bounty').filter(p => p.extra).length === 2
+        && byLayer('ammo-cache').length === 28 && byLayer('clinic').length === 8 && byLayer('clinic').filter(p => p.extra).length === 1
+        && byLayer('police-station').length === 5 && byLayer('fire-station').length === 6 && byLayer('gas').length === 18 && byLayer('marine-gas').length === 6);
+    const official = ['compound', 'ammo-cache', 'clinic', 'police-station', 'fire-station', 'gas', 'marine-gas'];
+    check('Official-marker layers say so (posNote), and every official spot but Deadtown\'s clinic has a position',
+        official.every(id => /official Tac Map marker/.test(layers.find(l => l.id === id).posNote || ''))
+        && official.every(id => byLayer(id).every(p => typeof p.x === 'number' || p.id === 'clinic-deadtown')));
+    check('SAM sites are flagged as one site\'s positions; bounty stations are grid squares only',
+        byLayer('sam').every(p => /one site/i.test(p.verify || '')) && byLayer('bounty').every(p => p.x === undefined));
+    const policeOff = byLayer('police-station').filter(p => !(map.buildings || []).some(b => b.id.startsWith('police-') && b.grid === p.grid
+        && Math.abs(b.x - p.x) <= 3 && Math.abs(b.y - p.y) <= 3));
+    check('The 5 police stations sit where the Police Station Armory key\'s buildings are', policeOff.length === 0, policeOff.map(p => p.id).join());
+    check('18 gas stations in their official squares; the 5 where metaradar differs are flagged',
+        byLayer('gas').map(p => p.grid).sort().join() === 'B6,B7,C5,D2,D4,D6,D8,E4,E9,F6,F7,F8,G4,G6,H5,H5,H7,I6'
+        && byLayer('gas').filter(p => /metaradar/.test(p.verify || '')).length === 5);
     const ids = spots.map(p => p.id);
     check('Every spot: a unique id, a known layer, a name and a grid square', new Set(ids).size === ids.length
         && spots.every(p => layers.some(l => l.id === p.layer) && p.name && /^[A-J][0-9]$/.test(p.grid)));
@@ -93,9 +113,10 @@ const check = (label, ok, detail = '') => {
     await layerBtn().click();
     check('LAYERS opens the panel (saved)', await page.locator('.map-layers-panel').isVisible() && (await saved()).ui.mapLayersOpen === true
         && (await layerBtn().getAttribute('class')).includes('active'));
-    check('6 rows, each with its icon and count, all off', await page.locator('.map-layer-row').count() === 6
-        && (await page.locator('.map-layer-row .recipe-count').allTextContents()).join() === '23,14,7,20,7,10'
+    check('15 rows, each with its icon and count, all off', await page.locator('.map-layer-row').count() === 15
+        && (await page.locator('.map-layer-row .recipe-count').allTextContents()).join() === '23,7,6,20,7,14,5,4,28,8,5,6,18,6,10'
         && await page.locator('.map-layer-row input:checked').count() === 0);
+    check('…under 6 group headings', (await page.locator('.map-layer-group').allTextContents()).join() === 'GET OUT,THREATS,INTEL & SIDE OPS,SUPPLIES,VEHICLES,DOORS');
     await row('exfil').locator('input').check();
     check('Ticking EXFILS shows its 23 pins (saved), and the button says LAYERS · 1', await spotPins('.layer-exfil').count() === 23
         && JSON.stringify((await saved()).ui.mapLayers) === '["exfil"]' && (await layerBtn().textContent()) === 'LAYERS · 1');
@@ -106,7 +127,7 @@ const check = (label, ok, detail = '') => {
     await row('exfil').locator('.map-layer-info').click();
     check('…and hides it again', await page.locator('.map-layer-note').count() === 0);
     await page.locator('.map-layers-all').click();
-    check(`ALL: every pin (${spots.length})`, await spotPins().count() === spots.length && (await saved()).ui.mapLayers.length === 6);
+    check(`ALL: every pin (${spots.length})`, await spotPins().count() === spots.length && (await saved()).ui.mapLayers.length === 15);
     const pos = await page.evaluate(() => [...document.querySelectorAll('.map-pin.spot')].map(n => `${Math.round(+n.dataset.x)},${Math.round(+n.dataset.y)}`));
     check('No two pins sit on the same spot (shared squares are spread out)', new Set(pos).size === pos.length);
     await page.screenshot({ path: path.join(outDir, 'map-layers-all.png') });
@@ -162,6 +183,17 @@ const check = (label, ok, detail = '') => {
     check('A code door\'s card has REFERENCE PAGE (and its B5/B6 ⚠)', await card.locator('.map-spot-ref').count() === 1 && /B5 or B6/.test(await card.textContent()));
     await card.locator('.map-spot-ref').click();
     check('…which opens the Air Base Armory page', (await saved()).ui.dmzView === 'reference' && (await saved()).ui.refId === 'hajin-air-base-armory');
+
+    await open(mapPage({ mapLayers: ['gas', 'bounty', 'clinic'] }));
+    await clickSpot('gas-songdo-wharf');
+    check('A gas station\'s card: GAS STATIONS, I6, the official-marker position line and metaradar\'s I7 ⚠',
+        (await card.locator('.map-spot-tag').textContent()).includes('GAS STATIONS') && (await card.locator('.key-grid').textContent()) === 'I6'
+        && /official Tac Map marker/.test(await card.locator('.map-spot-pos').textContent()) && /I7/.test(await card.locator('.key-flag').textContent()));
+    check('…and one line on what gas stations are for (Car Batteries)', /Car Batteries/.test(await card.locator('.map-spot-short').textContent()));
+    await page.screenshot({ path: path.join(outDir, 'map-layers-gas-card.png') });
+    await clickSpot('bounty-cheongun');
+    check('A bounty station sits in the middle of its square (F4)', /middle of F4/.test(await card.locator('.map-spot-pos').textContent()));
+    check('Extra spots (Deadtown clinic, 2 bounty stations) get the dashed pin', await page.locator('.map-pin.spot.extra').count() === 3);
 
     // ---------------------------------------------------------------
     console.log('\n5. Keys and layers together');
