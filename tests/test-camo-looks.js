@@ -57,6 +57,22 @@ const check = (label, ok, detail = '') => {
         && (await look(row('HARMONIC BREAK'), '::after')).anim === 'camo-sheen' && (await look(row('DIVERGENCE'), '::before')).anim === 'camo-shift');
     check('Military camos get no camo look', !(await row('MILITARY 1').getAttribute('class')).includes('camo-look'));
     check('The camo names stay white over the pattern', (await row('GOLD').locator('.camo-name').evaluate(n => getComputedStyle(n).color)) === 'rgb(255, 255, 255)');
+    const plat = (await look(row('PLATINUM'))).img;
+    check('Platinum is polished silver with no dark band across it', /gradient/.test(plat) && !/rgb\(26, 26, 26\)/.test(plat));
+    const harm = (await look(row('HARMONIC BREAK'))).img;
+    check('Harmonic Break is shattered red metal (angular shards and bright break lines)', (harm.match(/linear-gradient/g) || []).length >= 14 && /rgb\(255, 106, 85\)/.test(harm));
+    await row('HARMONIC BREAK').hover();
+    await page.waitForTimeout(250);
+    const hov = await look(row('HARMONIC BREAK'));
+    check('Hovering a box keeps its look and border', /gradient/.test(hov.img) && hov.edge === 'rgb(255, 74, 61)');
+    for (const tm of ['all', 'wz']) {
+        await page.evaluate((tm) => { const s = JSON.parse(localStorage.getItem('mw4-tracker-v1')); s.ui.trackMode = tm; localStorage.setItem('mw4-tracker-v1', JSON.stringify(s)); }, tm);
+        await page.reload(); await page.waitForTimeout(250);
+        const n = await page.locator('.camo-row.camo-look.done').count();
+        const inView = tm === 'all' ? await page.locator('.camo-mode-label').count() > 0 : await page.evaluate(() => JSON.parse(localStorage.getItem('mw4-tracker-v1')).ui.trackMode === 'wz');
+        check(`${tm === 'all' ? 'ALL' : 'Warzone'} view: the 4 earned Completionist boxes show their looks too`, n === 4 && inView, `${n} ${inView}`);
+    }
+    await open({ camos: { track: { [M4]: full, ...others } }, ui: { mode: 'track', view: 'detail', gun: M4, trackMode: 'mp' } });
     await row('GOLD').scrollIntoViewIfNeeded();
     await page.mouse.move(5, 5);
     await page.waitForTimeout(300);
