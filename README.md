@@ -201,6 +201,10 @@ Your raw map screenshots go in `map-screenshots/`, which isn't committed (only t
 
 Newest first. Your saved progress carries over through every change listed here.
 
+### 2026-12-15
+
+- **TODO.md:** added a to-do list file at the root of the repo, starting with configuring the Playwright MCP server. No app changes.
+
 ### 2026-12-13
 
 - **Tick many camos at once:** two new buttons next to SET LEVEL on the Camo Track and Prestige tabs.
