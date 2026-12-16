@@ -269,6 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
             mapKeyArea: 'all',      // MAP: FIND KEY / ALL KEYS area filter ('all' or a key area)
             mapKeyRarity: 'all',    // MAP: FIND KEY / ALL KEYS rarity filter ('all', a rarity, or 'none')
             mapMyPins: true,        // MAP: show your own pins (the MY PINS row in LAYERS)
+            qtMilitaryInOrder: true, // QUICK TICK: picking M5 also picks M1-M4 (Military unlocks in order)
             dmzNavCollapsed: false, // DMZ: the sections sidebar is folded down to its icons
             dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map'
             trackMode: null,        // 'mp' | 'dmz' | 'wz' | 'all': camo track view, shared by every gun
@@ -567,6 +568,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.ui.mapLayersOpen = state.ui.mapLayersOpen === true;
     // MY PINS: kept inside their map; shown unless switched off
     state.ui.mapMyPins = state.ui.mapMyPins !== false;
+    state.ui.qtMilitaryInOrder = state.ui.qtMilitaryInOrder !== false;
     state.myPins.forEach(p => {
         const size = ((dmzSettings.maps || {})[p.map] || {}).size || 4456;
         p.x = Math.min(size, Math.max(0, p.x));
@@ -1358,8 +1360,9 @@ document.addEventListener('DOMContentLoaded', () => {
         return { bar, update };
     };
 
-    // QUICK TICK: every gun down the side, the camos across the top. Pick boxes, whole rows
-    // (a gun's name) or whole columns (a camo), then TICK them all at once.
+    // QUICK TICK: every gun down the side, the camos across the top. Pick single boxes, or whole
+    // sets with their ☐ boxes: a group band (MILITARY / SPECIAL / COMPLETIONIST), a camo's column,
+    // a class or a gun's row. Then TICK them all at once.
     const QUICK_SHORT = { gold: 'GOLD', platinum: 'PLAT', harmonic: 'HB' };
     const quickLabel = (camo, key) => QUICK_SHORT[key]
         || (camo.section === 'MILITARY' ? `M${camo.name.replace(/\D+/g, '')}`
@@ -1372,21 +1375,97 @@ document.addEventListener('DOMContentLoaded', () => {
         let typeFilter = -1; // -1 = every class
         const cols = tickableEntries(mode, allGuns[0]).map(({ camo, key }) => ({
             key,
+            section: camo.section || '',
+            mil: camo.section === 'MILITARY' ? Number(camo.name.replace(/\D+/g, '')) || 0 : 0,
             label: quickLabel(camo, key),
             title: camo.section === 'SPECIAL' ? `SPECIAL ${key.replace(/\D+/g, '')}: each gun has its own (hover a box for its name)` : camo.name
         }));
+        // Columns side by side with the same section form a group band (MILITARY, SPECIAL, COMPLETIONIST)
+        const groups = [];
+        cols.forEach(c => {
+            const last = groups[groups.length - 1];
+            if (last && last.section === c.section) last.cols.push(c);
+            else groups.push({ section: c.section, cols: [c] });
+        });
+        const showBands = groups.some(g => g.section);
+        const milCols = cols.filter(c => c.mil).sort((a, b) => a.mil - b.mil);
+
         const visibleGuns = () => gunsArray.flatMap((guns, t) => (typeFilter < 0 || typeFilter === t ? guns : []));
-        const open = (gun, key) => !isChecked(mode, gun, key) && getEntries(mode, gun).some(e => e.key === key);
+        const isOpen = (gun, key) => !isChecked(mode, gun, key) && getEntries(mode, gun).some(e => e.key === key);
+        const setPick = (gun, key, on) => {
+            if (on) picked.set(pid(gun, key), { gun, key });
+            else picked.delete(pid(gun, key));
+        };
+        // Military in order (an option, saved): picking M5 also picks M1-M4, unpicking M3 also unpicks M4-M8
+        const followMilitary = (gun, key, on) => {
+            const c = cols.find(x => x.key === key);
+            if (!c || !c.mil || !state.ui.qtMilitaryInOrder) return;
+            milCols.forEach(m => {
+                if (!isOpen(gun, m.key)) return;
+                if (on && m.mil < c.mil) setPick(gun, m.key, true);
+                if (!on && m.mil > c.mil) setPick(gun, m.key, false);
+            });
+        };
+        // 'none' | 'some' | 'all' picked of the boxes still open, or 'done' when nothing is left to pick
+        const pickState = (pairs) => {
+            const open = pairs.filter(([g, k]) => isOpen(g, k));
+            if (!open.length) return 'done';
+            const n = open.filter(([g, k]) => picked.has(pid(g, k))).length;
+            return n === 0 ? 'none' : n === open.length ? 'all' : 'some';
+        };
+        // Pick every open box in the list, or unpick them all if they're all picked already
+        const toggleGroup = (pairs) => {
+            const open = pairs.filter(([g, k]) => isOpen(g, k));
+            const on = !(open.length && open.every(([g, k]) => picked.has(pid(g, k))));
+            open.forEach(([g, k]) => setPick(g, k, on));
+            if (on) open.forEach(([g, k]) => followMilitary(g, k, true));
+            drawGrid();
+        };
+        const box = (st) => {
+            const b = el('span', `qt-box ${st}`, st === 'all' || st === 'done' ? '✓' : st === 'some' ? '–' : '');
+            b.setAttribute('aria-hidden', 'true');
+            return b;
+        };
+        const stateWords = { none: 'none picked', some: 'some picked', all: 'all picked', done: 'all ticked already' };
+        // A button that picks a whole set (a group, a column, a class or a gun's row)
+        const setButton = (cls, text, title, pairs, extra = {}) => {
+            const st = pickState(pairs);
+            const b = el('button', `${cls} qt-set ${st}`);
+            b.type = 'button';
+            b.appendChild(box(st));
+            b.appendChild(el('span', 'qt-set-label', text));
+            b.title = `${title} (${stateWords[st]})`;
+            b.setAttribute('aria-label', b.title);
+            if (st === 'done') b.disabled = true;
+            else b.setAttribute('aria-pressed', st === 'all' ? 'true' : st === 'some' ? 'mixed' : 'false');
+            Object.entries(extra).forEach(([k, v]) => { b.dataset[k] = v; });
+            b.addEventListener('click', () => toggleGroup(pairs));
+            return b;
+        };
 
         const dialog = el('dialog', 'quick-tick');
         dialog.setAttribute('aria-label', 'Quick tick: many camos on many guns');
         const top = el('div', 'qt-top');
         top.appendChild(el('h3', 'level-menu-title', 'QUICK TICK'));
-        top.appendChild(el('p', 'qt-sub', `${modeLabels[mode] || mode}: tap the boxes you've done, a gun's name for its whole row, or a camo at the top for its whole column. Then TICK saves them all at once. Faint ✓ = already ticked.`));
+        top.appendChild(el('p', 'qt-sub', `${modeLabels[mode] || mode}: tap single boxes, or a ☐ to pick a whole set: ${showBands ? 'a group at the top (MILITARY, SPECIAL, COMPLETIONIST), ' : ''}a camo's column, a class or a gun's row. Tap it again to unpick. Then TICK saves them all at once. Faint ✓ = already ticked.`));
         dialog.appendChild(top);
 
         const chips = el('div', 'qt-chips');
         dialog.appendChild(chips);
+        if (milCols.length) {
+            const opt = el('label', 'qt-option');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'qt-military-order';
+            cb.checked = state.ui.qtMilitaryInOrder;
+            cb.addEventListener('change', () => {
+                state.ui.qtMilitaryInOrder = cb.checked;
+                saveState();
+            });
+            opt.appendChild(cb);
+            opt.appendChild(el('span', null, 'Military in order: picking M5 also picks M1–M4 (unpicking M3 unpicks M4–M8)'));
+            dialog.appendChild(opt);
+        }
         const scroll = el('div', 'qt-scroll');
         dialog.appendChild(scroll);
         const foot = el('div', 'qt-foot');
@@ -1418,13 +1497,6 @@ document.addEventListener('DOMContentLoaded', () => {
             tick.disabled = !n;
             clear.disabled = !n;
         };
-        // Pick every open box in the list, or unpick them all if they're all picked already
-        const toggleGroup = (pairs) => {
-            const openPairs = pairs.filter(([g, k]) => open(g, k));
-            const allPicked = openPairs.length && openPairs.every(([g, k]) => picked.has(pid(g, k)));
-            openPairs.forEach(([g, k]) => (allPicked ? picked.delete(pid(g, k)) : picked.set(pid(g, k), { gun: g, key: k })));
-            drawGrid();
-        };
 
         const drawChips = () => {
             chips.innerHTML = '';
@@ -1436,64 +1508,78 @@ document.addEventListener('DOMContentLoaded', () => {
                 chips.appendChild(b);
             });
         };
+        // The two header rows stay pinned while the grid scrolls: the second sits under the first
+        const pinHeader = () => {
+            const band = scroll.querySelector('.qt-bandrow');
+            const h = band ? band.getBoundingClientRect().height : 0;
+            scroll.querySelectorAll('.qt-colrow th').forEach(th => { th.style.top = `${h}px`; });
+        };
         const drawGrid = () => {
-            const left = scroll.scrollLeft;
+            const { scrollLeft, scrollTop } = scroll;
+            const focused = document.activeElement && scroll.contains(document.activeElement) ? document.activeElement.dataset.qt : null;
             scroll.innerHTML = '';
+            const guns = visibleGuns();
             const table = el('table', 'qt-grid');
-            const head = el('tr');
+            const thead = el('thead');
+            if (showBands) {
+                const band = el('tr', 'qt-bandrow');
+                band.appendChild(el('th', 'qt-corner'));
+                groups.forEach(g => {
+                    const th = el('th', 'qt-bandhead');
+                    th.colSpan = g.cols.length;
+                    if (g.section) {
+                        th.appendChild(setButton('qt-band', g.section, `Pick every ${g.section} camo for the guns shown`,
+                            guns.flatMap(gun => g.cols.map(c => [gun, c.key])), { qt: `band:${g.section}` }));
+                    }
+                    band.appendChild(th);
+                });
+                thead.appendChild(band);
+            }
+            const head = el('tr', 'qt-colrow');
             head.appendChild(el('th', 'qt-corner', 'WEAPON'));
-            cols.forEach(c => {
-                const th = el('th', 'qt-colhead');
-                const b = el('button', 'qt-col', c.label);
-                b.type = 'button';
-                b.title = `${c.title}: pick it on every gun shown`;
-                b.addEventListener('click', () => toggleGroup(visibleGuns().map(g => [g, c.key])));
-                th.appendChild(b);
+            cols.forEach((c, i) => {
+                const th = el('th', `qt-colhead${showBands && i && cols[i - 1].section !== c.section ? ' qt-split' : ''}`);
+                th.appendChild(setButton('qt-col', c.label, `${c.title}: pick it on every gun shown`, guns.map(g => [g, c.key]), { qt: `col:${c.key}` }));
                 head.appendChild(th);
             });
-            const thead = el('thead');
             thead.appendChild(head);
             table.appendChild(thead);
+
             const tbody = el('tbody');
-            gunsArray.forEach((guns, t) => {
+            gunsArray.forEach((classGuns, t) => {
                 if (typeFilter >= 0 && typeFilter !== t) return;
                 const typeRow = el('tr', 'qt-type');
-                const th = el('th', null, gunTypeArray[t]);
+                const th = el('th');
                 th.colSpan = cols.length + 1;
+                th.appendChild(setButton('qt-class', gunTypeArray[t], `Pick every camo you haven't ticked on every gun in ${gunTypeArray[t]}`,
+                    classGuns.flatMap(g => cols.map(c => [g, c.key])), { qt: `class:${t}` }));
                 typeRow.appendChild(th);
                 tbody.appendChild(typeRow);
-                guns.forEach(gun => {
+                classGuns.forEach(gun => {
                     const tr = el('tr');
                     tr.dataset.gun = gun;
                     const gh = el('th', 'qt-gunhead');
-                    const gb = el('button', 'qt-gun', gun);
-                    gb.type = 'button';
-                    gb.title = `Pick every camo you haven't ticked on the ${gun}`;
-                    gb.addEventListener('click', () => toggleGroup(cols.map(c => [gun, c.key])));
-                    gh.appendChild(gb);
+                    gh.appendChild(setButton('qt-gun', gun, `Pick every camo you haven't ticked on the ${gun}`, cols.map(c => [gun, c.key]), { qt: `gun:${gun}` }));
                     tr.appendChild(gh);
-                    cols.forEach(c => {
-                        const td = el('td');
-                        const has = getEntries(mode, gun).some(e => e.key === c.key);
-                        if (has) {
+                    cols.forEach((c, i) => {
+                        const td = el('td', showBands && i && cols[i - 1].section !== c.section ? 'qt-split' : null);
+                        if (getEntries(mode, gun).some(e => e.key === c.key)) {
                             const done = isChecked(mode, gun, c.key);
                             const on = picked.has(pid(gun, c.key));
                             const b = el('button', `qt-cell${done ? ' done' : ''}${on ? ' picked' : ''}`, done || on ? '✓' : '');
                             b.type = 'button';
                             b.dataset.key = c.key;
+                            b.dataset.qt = `cell:${gun}|${c.key}`;
                             b.title = `${gun} · ${camoNameOf(mode, gun, c.key)}${done ? ' (already ticked)' : ''}`;
                             b.setAttribute('aria-label', b.title);
                             if (done) b.disabled = true;
                             else {
                                 b.setAttribute('aria-pressed', String(on));
                                 b.addEventListener('click', () => {
-                                    const id = pid(gun, c.key);
-                                    if (picked.has(id)) picked.delete(id); else picked.set(id, { gun, key: c.key });
-                                    const now = picked.has(id);
-                                    b.classList.toggle('picked', now);
-                                    b.textContent = now ? '✓' : '';
-                                    b.setAttribute('aria-pressed', String(now));
-                                    updateFoot();
+                                    const now = !picked.has(pid(gun, c.key));
+                                    setPick(gun, c.key, now);
+                                    followMilitary(gun, c.key, now);
+                                    drawGrid();
                                 });
                             }
                             td.appendChild(b);
@@ -1505,14 +1591,20 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             table.appendChild(tbody);
             scroll.appendChild(table);
-            scroll.scrollLeft = left;
+            scroll.scrollLeft = scrollLeft;
+            scroll.scrollTop = scrollTop;
+            pinHeader();
+            if (focused) {
+                const again = [...scroll.querySelectorAll('[data-qt]')].find(n => n.dataset.qt === focused);
+                if (again && !again.disabled) again.focus({ preventScroll: true });
+            }
             updateFoot();
         };
         drawChips();
-        drawGrid();
         dialog.addEventListener('close', () => dialog.remove());
         document.body.appendChild(dialog);
         dialog.showModal();
+        drawGrid();
         const firstChip = chips.querySelector('.qt-chip');
         if (firstChip) firstChip.focus();
     };
@@ -1738,10 +1830,46 @@ document.addEventListener('DOMContentLoaded', () => {
         const listEl = el('div', 'camo-list');
         let lastSection = null;
         const lockUpdaters = []; // refresh every lock line after any tick on this page
+        const sectionPainters = []; // SELECT: the PICK ALL buttons on the section headings
 
         entries.forEach(({ camo, key }) => {
             if (camo.section && camo.section !== lastSection) {
-                listEl.appendChild(el('h3', 'camo-section', camo.section));
+                const heading = el('h3', 'camo-section', camo.section);
+                // SELECT: pick (or unpick) every camo in this section that isn't ticked yet
+                const sectionOpen = sel ? entries.filter(e => e.camo.section === camo.section && !(isTrack && e.camo.account)
+                    && !isChecked(mode, gunName, e.key)).map(e => e.key) : [];
+                if (sectionOpen.length) {
+                    const b = el('button', 'section-pick');
+                    b.type = 'button';
+                    b.dataset.section = camo.section;
+                    const mark = el('span', 'qt-box');
+                    const words = el('span');
+                    b.appendChild(mark);
+                    b.appendChild(words);
+                    const section = camo.section;
+                    const paint = () => {
+                        const n = sectionOpen.filter(k => selectMode && selectMode.picked.has(k)).length;
+                        const st = n === 0 ? 'none' : n === sectionOpen.length ? 'all' : 'some';
+                        b.className = `section-pick ${st}`;
+                        mark.className = `qt-box ${st}`;
+                        mark.textContent = st === 'all' ? '✓' : st === 'some' ? '–' : '';
+                        words.textContent = st === 'all' ? 'UNPICK ALL' : `PICK ALL ${sectionOpen.length}`;
+                        b.title = `${st === 'all' ? 'Unpick' : 'Pick'} every ${section} camo you haven't ticked on the ${gunName}`;
+                        b.setAttribute('aria-pressed', st === 'all' ? 'true' : st === 'some' ? 'mixed' : 'false');
+                    };
+                    paint();
+                    sectionPainters.push(paint);
+                    b.addEventListener('click', () => {
+                        const allIn = sectionOpen.every(k => selectMode.picked.has(k));
+                        sectionOpen.forEach(k => (allIn ? selectMode.picked.delete(k) : selectMode.picked.add(k)));
+                        rerenderCamoPanel(gunName);
+                        const again = rightPanel.querySelector(`.section-pick[data-section="${section}"]`);
+                        if (again) again.focus({ preventScroll: true });
+                    });
+                    heading.classList.add('has-pick');
+                    heading.appendChild(b);
+                }
+                listEl.appendChild(heading);
                 lastSection = camo.section;
             }
 
@@ -1822,6 +1950,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (checkbox.checked) selectMode.picked.add(key); else selectMode.picked.delete(key);
                     row.classList.toggle('picked', checkbox.checked);
                     if (selectBar) selectBar.update();
+                    sectionPainters.forEach(paint => paint());
                     return;
                 }
                 setChecked(mode, gunName, key, checkbox.checked);

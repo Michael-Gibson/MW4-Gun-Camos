@@ -170,6 +170,102 @@ const check = (label, ok, detail = '') => {
     check(`Harmonic Break on all ${data.all.length} guns: Divergence fills in on this gun`, (await row('DIVERGENCE').getAttribute('class')).includes('done'));
 
     // ---------------------------------------------------------------
+    // ---------------------------------------------------------------
+    console.log('\n2b. Picking many faster (all boxes, group bands, classes, Military in order, SELECT sections)');
+    const ALL14 = { mil1: true, mil2: true, mil3: true, mil4: true, mil5: true, mil6: true, mil7: true, mil8: true, sp1: true, sp2: true, sp3: true, gold: true, platinum: true, harmonic: true };
+    const G3 = data.all[2];
+    const AR = data.byType[data.types[0]];
+    await open({ camos: { track: { [G]: { mil1: true, gold: true }, [G3]: ALL14 } }, ui: trackUi() });
+    await page.click('.quick-tick-btn');
+    const q = page.locator('dialog.quick-tick');
+    const picks = () => q.locator('.qt-cell.picked').count();
+    const pickedKeys = (gun) => q.locator(`tr[data-gun="${gun}"] .qt-cell.picked`).evaluateAll(ns => ns.map(n => n.dataset.key));
+    const qcell = (gun, key) => q.locator(`tr[data-gun="${gun}"] .qt-cell[data-key="${key}"]`);
+    const stateOf = (sel) => q.locator(sel).getAttribute('class');
+    check('Group bands across the top: MILITARY, SPECIAL, COMPLETIONIST', (await q.locator('.qt-band').allTextContents()).join(',') === 'MILITARY,SPECIAL,COMPLETIONIST');
+    check('Every camo column, class and gun name has a ☐ box', await q.locator('.qt-col .qt-box').count() === 14
+        && await q.locator('.qt-class .qt-box').count() === data.types.length && await q.locator('.qt-gun .qt-box').count() === data.all.length);
+    check('A gun with every camo ticked: its box shows a faint ✓ and can\'t be pressed', await q.locator(`[data-qt="gun:${G3}"]`).isDisabled()
+        && /done/.test(await stateOf(`[data-qt="gun:${G3}"]`)));
+    check('"Military in order" is on by default', await q.locator('.qt-military-order').isChecked());
+    await qcell(G2, 'mil5').click();
+    check('Picking M5 also picks M1–M4', (await pickedKeys(G2)).join(',') === 'mil1,mil2,mil3,mil4,mil5');
+    await qcell(G2, 'mil3').click();
+    check('Unpicking M3 also unpicks M4–M5 (M1–M2 stay)', (await pickedKeys(G2)).join(',') === 'mil1,mil2');
+    await qcell(G, 'mil4').click();
+    check('Already-ticked Military camos are skipped (HAN 86 has M1: M2–M4 picked)', (await pickedKeys(G)).join(',') === 'mil2,mil3,mil4');
+    check('Partly picked: the gun\'s box shows –', /\bsome\b/.test(await stateOf(`[data-qt="gun:${G2}"]`)) && (await q.locator(`[data-qt="gun:${G2}"] .qt-box`).textContent()) === '–');
+    await q.locator('.qt-clear').click();
+    await q.locator('.qt-military-order').uncheck();
+    await qcell(G2, 'mil5').click();
+    check('With it off, M5 is picked on its own, and the choice is saved', (await pickedKeys(G2)).join(',') === 'mil5' && (await saved()).ui.qtMilitaryInOrder === false);
+    await q.locator('.qt-clear').click();
+    await q.locator('.qt-military-order').check();
+
+    await q.locator('[data-qt="band:SPECIAL"]').click();
+    check(`The SPECIAL band picks S1–S3 on every gun shown (${(data.all.length - 1) * 3}, not the one already done)`, await picks() === (data.all.length - 1) * 3
+        && /\ball\b/.test(await stateOf('[data-qt="band:SPECIAL"]')) && /\ball\b/.test(await stateOf('[data-qt="col:sp2"]')));
+    check('…and the boxes of every class and gun show –', /\bsome\b/.test(await stateOf('[data-qt="class:0"]')) && /\bsome\b/.test(await stateOf(`[data-qt="gun:${G2}"]`)));
+    await q.locator('[data-qt="band:SPECIAL"]').click();
+    check('Tapping the band again unpicks them', await picks() === 0);
+    await q.locator('.qt-chip', { hasText: data.types[0] }).click();
+    await q.locator('[data-qt="band:MILITARY"]').click();
+    const arMil = AR.reduce((n, g) => n + ['mil1', 'mil2', 'mil3', 'mil4', 'mil5', 'mil6', 'mil7', 'mil8'].filter(k => !(g === G ? ['mil1'] : g === G3 ? Object.keys(ALL14) : []).includes(k)).length, 0);
+    check(`Class filter + MILITARY band = Military on every ${data.types[0]} (${arMil})`, await picks() === arMil);
+    await q.locator('.qt-clear').click();
+    await q.locator('.qt-chip', { hasText: /^ALL$/ }).click();
+    await q.locator('[data-qt="class:1"]').click();
+    const smgs = data.byType[data.types[1]];
+    check(`A class heading picks every camo on every gun in it (${data.types[1]}: ${smgs.length * 14})`, await picks() === smgs.length * 14
+        && /\ball\b/.test(await stateOf('[data-qt="class:1"]')));
+    await q.locator('[data-qt="class:1"]').click();
+    check('…and tapping it again unpicks the class', await picks() === 0);
+    await q.locator('.qt-scroll').evaluate(n => { n.scrollTop = 900; });
+    const pin = await q.evaluate(d => {
+        const top = d.querySelector('.qt-scroll').getBoundingClientRect().top;
+        const band = d.querySelector('.qt-bandrow th:nth-child(2)').getBoundingClientRect();
+        const col = d.querySelector('.qt-colrow th:nth-child(2)').getBoundingClientRect();
+        return { band: Math.round(band.top - top), gap: Math.round(col.top - band.bottom) };
+    });
+    check('Scrolling down: the band row and the camo row stay pinned, one under the other', pin.band <= 2 && Math.abs(pin.gap) <= 1, JSON.stringify(pin));
+    await q.locator('.qt-scroll').evaluate(n => { n.scrollTop = 0; });
+    await q.locator('[data-qt="band:COMPLETIONIST"]').click();
+    await qcell(G2, 'mil6').click();
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(outDir, 'quick-tick-groups.png') });
+    await q.locator('.qt-tick').click();
+    await page.waitForTimeout(200);
+    s = (await saved()).camos.track;
+    check('TICK saves the group picks (Gold/Plat/HB everywhere, M1–M6 on the M4)', data.all.every(g => s[g]?.harmonic && s[g]?.platinum)
+        && ['mil1', 'mil2', 'mil3', 'mil4', 'mil5', 'mil6'].every(k => s[G2][k]) && !s[G2].mil7);
+
+    // Prestige tab: no Military, so no bands and no Military option
+    await open({ camos: {}, ui: { mode: 'prestige', view: 'detail', gun: G } });
+    await page.click('.quick-tick-btn');
+    check('Prestige tab: no group bands or Military option, the ☐ boxes still work', await page.locator('dialog.quick-tick .qt-band').count() === 0
+        && await page.locator('.qt-military-order').count() === 0 && await page.locator('dialog.quick-tick .qt-col .qt-box').count() === 4);
+    await page.keyboard.press('Escape');
+
+    // SELECT on a gun page: PICK ALL on each section heading
+    await open({ camos: { track: { [G]: { mil1: true, gold: true } } }, ui: trackUi() });
+    check('No PICK ALL on the headings until SELECT is on', await page.locator('.section-pick').count() === 0);
+    await page.click('.select-btn');
+    const sp = (sec) => page.locator(`.section-pick[data-section="${sec}"]`);
+    check('SELECT: MILITARY, SPECIAL and COMPLETIONIST headings get PICK ALL (open camos only, no Divergence)', (await sp('MILITARY').textContent()) === 'PICK ALL 7'
+        && (await sp('SPECIAL').textContent()) === 'PICK ALL 3' && (await sp('COMPLETIONIST').textContent()) === 'PICK ALL 2');
+    await sp('MILITARY').click();
+    check('PICK ALL picks the whole section and turns into UNPICK ALL', /7 camos picked/.test(await barText()) && /UNPICK ALL/.test(await sp('MILITARY').textContent()));
+    await row('SMOKE').click();
+    check('Tapping one row updates its heading straight away (–)', /\bsome\b/.test(await sp('SPECIAL').getAttribute('class')) && (await sp('SPECIAL').locator('.qt-box').textContent()) === '–');
+    await sp('MILITARY').click();
+    check('UNPICK ALL drops just that section', /1 camo picked/.test(await barText()));
+    await sp('COMPLETIONIST').click();
+    await page.click('.select-tick');
+    await page.waitForTimeout(150);
+    s = (await saved()).camos.track[G];
+    check('TICK saves them (Smoke, Platinum, Harmonic Break)', s.sp1 && s.platinum && s.harmonic && !s.mil2);
+
     console.log('\n3. Phone');
     await page.setViewportSize({ width: 390, height: 844 });
     await open({ camos: { track: { [G]: { mil1: true } } }, ui: trackUi() });
