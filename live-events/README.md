@@ -5,6 +5,10 @@ This folder holds MW4's live and upcoming events in one standard format. The **l
 - **`events.js`**: the events. It's the only file the app reads from here.
 - **Checker:** `node tools/check-live-events.js` checks the file. An update goes in only if it passes (and the tests pass).
 
+## How an update gets in
+
+The agent puts its update on a new branch and opens a pull request to `main`. The GitHub workflow `.github/workflows/checks.yml` then runs the checker (against the version on `main`), a syntax check and every browser test. If the pull request changes **only `live-events/events.js`** and everything passes, the workflow merges it by itself. Anything else (another file changed, a failed check) waits for the owner. After that, `git pull` brings the update to your copy.
+
 ## How the app uses it
 
 - An event whose `id` matches a built-in event in `mw4-data.js` **replaces** it. Your saved ticks and counts carry over, because they're saved by event id plus camo or task id.

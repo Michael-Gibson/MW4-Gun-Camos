@@ -74,6 +74,18 @@ const has = (res, re) => res.errors.some(e => re.test(e));
     check('…but it can once it\'s been over for 30 days', run([], { baseText: base, today: new Date('2027-02-10T00:00:00Z') }).errors.length === 0);
 
     // ---------------------------------------------------------------
+    console.log('\n1b. The auto-merge rule (.github/workflows/checks.yml)');
+    const wf = fs.readFileSync(path.join(projectDir, '.github', 'workflows', 'checks.yml'), 'utf8');
+    const mergeStep = wf.slice(wf.indexOf('- name: Merge'));
+    check('Runs on pull requests to main, on Windows (Edge for the tests)', /pull_request:\s*\n\s*branches: \[main\]/.test(wf) && /runs-on: windows-latest/.test(wf));
+    check('Runs the checker against the version on main, the syntax check and npm test', /check-live-events\.js live-events\/events\.js --base/.test(wf) && /node --check/.test(wf) && /npm test/.test(wf));
+    check('"Only live-events/events.js changed" is an exact match on every changed file', wf.includes(`! grep -qvx 'live-events/events.js'`));
+    check('Merges only then, only from this repository, and only the commit that was checked',
+        /if: steps\.files\.outputs\.live_only == 'true' && github\.event\.pull_request\.head\.repo\.full_name == github\.repository/.test(mergeStep)
+        && /--match-head-commit "\$HEAD_SHA"/.test(mergeStep));
+    check('The merge is the last step (it runs only after every check passed)', (wf.match(/- name: /g) || []).length >= 5 && !/- (name|uses): /.test(mergeStep.slice(8)));
+
+    // ---------------------------------------------------------------
     console.log('\n2. The app reads the live file');
     const browser = await chromium.launch({ channel: 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, timezoneId: 'America/Los_Angeles' });

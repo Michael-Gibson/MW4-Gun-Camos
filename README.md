@@ -87,7 +87,7 @@ Everything on in MW4 right now and what's coming, across Multiplayer, DMZ and Wa
 - **Event camos:** tick each one as you earn it, with its Multiplayer, DMZ and Warzone challenge. A mastery camo (e.g. Woodfall) ticks itself once the rest are done. Your counts and ticks are saved, so a returning event (like Natural Concealment round 2) keeps them.
 - **Trade lists:** events where you trade items in (like **Resupply Run: X01**) list every trade with its costs as coloured chips (by rarity, like the 3D Printer). Tick each trade when you've done it; the reward for doing them all (the Advanced SERE Kit) ticks itself.
 - Each card lists its rewards, notes, sources, and a ⚠ note where sites disagree or a fact comes from one site only.
-- **Live updates (the `live-events/` folder):** events can also come from `live-events/events.js`, written in one standard format (see [live-events/README.md](live-events/README.md)) so a daily agent can keep them up to date. A live event replaces the built-in event with the same id (your ticks and counts carry over) or is added; its card says **LIVE UPDATE · checked (date)**, and anything from one source only shows as the ⚠ line by itself. Resupply Run: X01 is the first one. `node tools/check-live-events.js` checks the file: it must be data only, with times in a time zone, sources, unconfirmed facts listed, and no camo or trade id removed. Entries that don't fit are skipped, so a bad update can't break the app.
+- **Live updates (the `live-events/` folder):** events can also come from `live-events/events.js`, written in one standard format (see [live-events/README.md](live-events/README.md)) so a daily agent can keep them up to date. A live event replaces the built-in event with the same id (your ticks and counts carry over) or is added; its card says **LIVE UPDATE · checked (date)**, and anything from one source only shows as the ⚠ line by itself. Resupply Run: X01 is the first one. `node tools/check-live-events.js` checks the file: it must be data only, with times in a time zone, sources, unconfirmed facts listed, and no camo or trade id removed. Entries that don't fit are skipped, so a bad update can't break the app. On GitHub, a pull request that changes only `live-events/events.js` is merged automatically once the checker and every test pass (`.github/workflows/checks.yml`); every other pull request is only checked, and waits for you.
 
 ### Challenges
 
@@ -217,6 +217,11 @@ Your raw map screenshots go in `map-screenshots/`, which isn't committed (only t
 Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-15
+
+- **Automatic checks on GitHub, and auto-merge for live event updates (step 2):** a new GitHub workflow (`.github/workflows/checks.yml`) runs on every pull request to `main`, on a Windows machine with Edge: the live-events checker (against the version on `main`, so no ids can vanish), a syntax check and all the browser tests.
+  - A pull request that changes **only** `live-events/events.js`, from a branch in this repository, is then **merged by itself**, and only the exact commit that was checked. Anything else is only checked and waits for you.
+  - CLAUDE.md has the owner-approved exception for this one file; everything else still waits for your go-ahead.
+- **Tests:** `test-live-events.js` also checks the workflow keeps those limits (47 checks).
 
 - **Live events folder (step 1 of automatic event updates):** a new `live-events/` folder holds events in one standard format ([live-events/README.md](live-events/README.md)), ready for a daily live event data agent.
   - The app reads `live-events/events.js` on start: each event replaces the built-in event with the same id (saved ticks carry over) or is added. Its card says **LIVE UPDATE · checked (date)**, the footnote says when the folder was last checked, and its `unconfirmed` list (or a single source) becomes the ⚠ line. Broken entries are skipped.

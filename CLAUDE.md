@@ -21,6 +21,10 @@ Show their findings to the owner. Flag anything single-sourced or unconfirmed in
 4. Report, then **wait for the owner's go-ahead**.
 5. On go-ahead, run the usual cycle: move the Unreleased entries under today's date, commit, `git push -u origin <branch>`, `git checkout main`, `git pull`, `git merge <branch>`, `git push`, delete the branch locally and on GitHub, and confirm `main` matches `origin/main`.
 
+### The one exception: live event updates (approved by the owner, 15 Dec 2026)
+
+A pull request that changes **only `live-events/events.js`**, from a branch in this repository, is merged automatically by the GitHub workflow `.github/workflows/checks.yml` once the checker (`tools/check-live-events.js`), the syntax check and the tests pass. That's how the live event data agent's daily updates get in. Everything else follows the routine above and waits for the owner. Don't widen the exception (more files, skipped checks) without the owner's OK. In a session, I still ask before merging anything myself, live events included.
+
 ## Starting a session (every logon)
 
 The owner wants the context restored every time they reopen this folder. At the start of each session:

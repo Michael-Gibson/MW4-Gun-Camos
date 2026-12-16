@@ -1,0 +1,77 @@
+# Runs on every pull request to main: the live-events checker, a syntax check and the browser tests.
+#
+# LIVE EVENT AUTO-MERGE (the owner's OK, 15 Dec 2026): a pull request that changes ONLY
+# live-events/events.js, from a branch in this repository, is merged by itself once everything
+# passes. That's how the live event data agent's daily updates reach main without waiting.
+# Any other pull request is only checked: it waits for the owner as usual.
+name: Checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write       # to merge a live-events-only pull request
+  pull-requests: write
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: windows-latest # has Microsoft Edge, which the browser tests drive
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Which files changed
+        id: files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only "$BASE_SHA"...HEAD > "$RUNNER_TEMP/changed.txt"
+          cat "$RUNNER_TEMP/changed.txt"
+          if [ -s "$RUNNER_TEMP/changed.txt" ] && ! grep -qvx 'live-events/events.js' "$RUNNER_TEMP/changed.txt"; then
+            echo "live_only=true" >> "$GITHUB_OUTPUT"
+            echo "Only live-events/events.js changed: this will be merged by itself if every check passes."
+          else
+            echo "live_only=false" >> "$GITHUB_OUTPUT"
+            echo "Other files changed: checks only, the owner merges this."
+          fi
+
+      - name: Check live-events/events.js (format, sources, ids kept)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          BASE_FILE="$RUNNER_TEMP/events-on-main.js"
+          git show "$BASE_SHA:live-events/events.js" > "$BASE_FILE" 2>/dev/null || rm -f "$BASE_FILE"
+          node tools/check-live-events.js live-events/events.js --base "$BASE_FILE"
+
+      - name: Syntax check
+        run: for f in script.js mw4-data.js live-events/events.js tools/*.js; do node --check "$f"; done
+
+      - name: Browser tests (headless Microsoft Edge)
+        working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+      - name: Merge (live-events/events.js only)
+        if: steps.files.outputs.live_only == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        # --match-head-commit: only the exact commit that was checked gets merged
+        run: gh pr merge "$PR_URL" --repo "$GITHUB_REPOSITORY" --merge --delete-branch --match-head-commit "$HEAD_SHA"
