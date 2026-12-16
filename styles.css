@@ -20,6 +20,8 @@
     --accent-dim: #4f7d33;
     --accent-glow: rgba(143, 220, 90, 0.35);
     --amber: #f0a43a;           /* warnings / reset */
+    --untick: #ff5a4d;          /* UNTICK mode (QUICK TICK, SELECT) */
+    --untick-glow: rgba(255, 90, 77, 0.45);
 
     --radius: 8px;
     --font-display: 'Rajdhani', 'Arial Narrow', Arial, sans-serif;
@@ -3734,6 +3736,24 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 }
 .selecting .camo-row.picked input[type="checkbox"] { border-color: var(--amber); background: var(--amber); }
 .selecting .camo-row.pick-done { opacity: 0.55; cursor: default; }
+/* SELECT's TICK / UNTICK switch (the .qt-mode look) and UNTICK mode: the bar turns red, a ticked
+   camo picked to untick gets a red dashed outline and an empty box until UNTICK takes it off */
+.select-bar .qt-mode { flex: 0 0 auto; }
+.unticking .select-bar { background: rgba(255, 90, 77, 0.08); border-color: var(--untick); }
+.unticking .select-bar-info { color: var(--untick); }
+.unticking .select-bar .select-tick { color: #fff; background: var(--untick); border-color: var(--untick); }
+.selecting.unticking .camo-row.picked {
+    border-color: var(--untick);
+    border-style: dashed;
+    background: rgba(255, 90, 77, 0.08);
+    box-shadow: none;
+}
+.selecting.unticking .camo-row.picked input[type="checkbox"] { border-color: var(--untick); background: transparent; }
+.unticking .section-pick { color: var(--untick); background: rgba(255, 90, 77, 0.06); border-color: var(--untick); }
+.unticking .section-pick:hover { background: rgba(255, 90, 77, 0.14); }
+.unticking .section-pick .qt-box { border-color: var(--untick); }
+.unticking .section-pick .qt-box.some { background: color-mix(in srgb, var(--untick) 45%, var(--panel-2)); }
+.unticking .section-pick .qt-box.all { color: #fff; background: var(--untick); border-color: var(--untick); }
 
 /* QUICK TICK dialog */
 .quick-tick {
@@ -3878,7 +3898,6 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 /* TICK / UNTICK switch next to the title */
 .qt-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .qt-title-row .level-menu-title { margin: 0; }
-.quick-tick { --untick: #ff5a4d; --untick-glow: rgba(255, 90, 77, 0.45); }
 .qt-mode { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 7px; overflow: hidden; }
 .qt-mode-btn {
     padding: 5px 14px;

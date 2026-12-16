@@ -1351,7 +1351,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.removeEventListener('keydown', onSelectKey);
     };
     const startSelect = (gunName, mode) => {
-        selectMode = { gun: gunName, mode, picked: new Set() };
+        selectMode = { gun: gunName, mode, picked: new Set(), untick: false }; // untick: the reverse (UNTICK switch)
         document.addEventListener('keydown', onSelectKey);
         rerenderCamoPanel(gunName);
         const first = rightPanel.querySelector('.camo-row.pickable input');
@@ -1359,13 +1359,16 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const applySelect = () => {
         if (!selectMode) return;
-        const { gun, mode, picked } = selectMode;
-        const added = tickMany(mode, [...picked].map(key => ({ gun, key })));
+        const { gun, mode, picked, untick } = selectMode;
+        const picks = [...picked].map(key => ({ gun, key }));
+        const changed = untick ? untickMany(mode, picks) : tickMany(mode, picks);
         endSelect();
         rerenderCamoPanel(gun);
         updateAllColors(); // Harmonic Break counts for every weapon
-        if (added.length) ticksToast(mode, added);
+        if (changed.length) ticksToast(mode, changed, untick ? 'UNTICKED' : 'TICKED');
     };
+    // SELECT can pick this camo: not ticked yet (TICK), or ticked (UNTICK)
+    const selectCanPick = (mode, gunName, key) => isChecked(mode, gunName, key) === Boolean(selectMode && selectMode.untick);
 
     // The bar under the gun's header while SELECT is on. Returns { bar, update }.
     const buildSelectBar = (gunName, mode, view) => {
@@ -1375,15 +1378,33 @@ document.addEventListener('DOMContentLoaded', () => {
         const info = el('p', 'select-bar-info');
         info.setAttribute('aria-live', 'polite');
         bar.appendChild(info);
-        const btn = (text, cls, onClick) => {
+        const btn = (text, cls, onClick, parent = bar) => {
             const b = el('button', cls, text);
             b.type = 'button';
             b.addEventListener('click', onClick);
-            bar.appendChild(b);
+            parent.appendChild(b);
             return b;
         };
+        // TICK / UNTICK switch (same look as QUICK TICK's): switching drops the picks
+        const untick = selectMode.untick;
+        const modeSwitch = el('div', 'qt-mode select-mode');
+        modeSwitch.setAttribute('role', 'group');
+        modeSwitch.setAttribute('aria-label', 'Tick or untick');
+        [['TICK', false, 'Pick camos you haven\'t ticked, then tick them'], ['UNTICK', true, 'Pick camos you ticked, then untick them']].forEach(([text, value, title]) => {
+            const b = btn(text, `qt-mode-btn qt-mode-${text.toLowerCase()}${untick === value ? ' on' : ''}`, () => {
+                if (selectMode.untick === value) return;
+                selectMode.untick = value;
+                selectMode.picked.clear(); // a pick means something else in the other mode
+                rerenderCamoPanel(gunName);
+                const again = rightPanel.querySelector(`.select-mode .qt-mode-${text.toLowerCase()}`);
+                if (again) again.focus({ preventScroll: true });
+            }, modeSwitch);
+            b.title = title;
+            b.setAttribute('aria-pressed', String(untick === value));
+        });
+        bar.insertBefore(modeSwitch, info);
         btn('PICK ALL', 'ghost-button select-all', () => {
-            tickableEntries(mode, gunName, view).forEach(({ key }) => { if (!isChecked(mode, gunName, key)) selectMode.picked.add(key); });
+            tickableEntries(mode, gunName, view).forEach(({ key }) => { if (selectCanPick(mode, gunName, key)) selectMode.picked.add(key); });
             rerenderCamoPanel(gunName);
         });
         const clear = btn('CLEAR', 'ghost-button select-clear', () => {
@@ -1397,11 +1418,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const tick = btn('TICK', 'level-menu-save select-tick', applySelect);
         const update = () => {
             const n = selectMode ? selectMode.picked.size : 0;
-            info.textContent = n
-                ? `${plural(n, 'camo')} picked. Pick more, or TICK to save ${n === 1 ? 'it' : 'them'}.`
-                : "SELECT: tap the camos you've done, then TICK them together. Nothing is saved until you do.";
-            tick.textContent = n ? `TICK ${n}` : 'TICK';
+            info.textContent = untick
+                ? (n ? `${plural(n, 'camo')} picked to untick. Pick more, or UNTICK to take ${n === 1 ? 'it' : 'them'} off.`
+                    : 'UNTICK: tap the ticked camos to take off, then UNTICK them together. Nothing changes until you do.')
+                : (n ? `${plural(n, 'camo')} picked. Pick more, or TICK to save ${n === 1 ? 'it' : 'them'}.`
+                    : "SELECT: tap the camos you've done, then TICK them together. Nothing is saved until you do.");
+            const verb = untick ? 'UNTICK' : 'TICK';
+            tick.textContent = n ? `${verb} ${n}` : verb;
             tick.disabled = !n;
+            // CLEAR drops every pick, however many
             clear.disabled = !n;
         };
         update();
@@ -1920,7 +1945,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return b;
             };
             const tools = [
-                tool(sel ? 'SELECTING' : 'SELECT', 'select-btn', 'Tick several camos on this gun at once', () => {
+                tool(sel ? 'SELECTING' : 'SELECT', 'select-btn', 'Tick or untick several camos on this gun at once', () => {
                     if (selectMode) { endSelect(); rerenderCamoPanel(gunName); } else startSelect(gunName, mode);
                 }),
                 tool('QUICK TICK', 'quick-tick-btn', 'Tick or untick camos on many guns at once', () => openQuickTick(mode))
@@ -1934,6 +1959,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         rightPanel.classList.toggle('selecting', Boolean(sel));
+        rightPanel.classList.toggle('unticking', Boolean(sel && sel.untick));
         rightPanel.appendChild(header);
 
         const listEl = el('div', 'camo-list');
@@ -1944,9 +1970,9 @@ document.addEventListener('DOMContentLoaded', () => {
         entries.forEach(({ camo, key }) => {
             if (camo.section && camo.section !== lastSection) {
                 const heading = el('h3', 'camo-section', camo.section);
-                // SELECT: pick (or unpick) every camo in this section that isn't ticked yet
+                // SELECT: pick (or unpick) every camo in this section that isn't ticked yet (UNTICK: that is ticked)
                 const sectionOpen = sel ? entries.filter(e => e.camo.section === camo.section && !(isTrack && e.camo.account)
-                    && !isChecked(mode, gunName, e.key)).map(e => e.key) : [];
+                    && selectCanPick(mode, gunName, e.key)).map(e => e.key) : [];
                 if (sectionOpen.length) {
                     const b = el('button', 'section-pick');
                     b.type = 'button';
@@ -1963,7 +1989,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         mark.className = `qt-box ${st}`;
                         mark.textContent = st === 'all' ? '✓' : st === 'some' ? '–' : '';
                         words.textContent = st === 'all' ? 'UNPICK ALL' : `PICK ALL ${sectionOpen.length}`;
-                        b.title = `${st === 'all' ? 'Unpick' : 'Pick'} every ${section} camo you haven't ticked on the ${gunName}`;
+                        b.title = sel.untick
+                            ? `${st === 'all' ? 'Unpick' : 'Pick'} every ticked ${section} camo on the ${gunName}${st === 'all' ? '' : ', to untick'}`
+                            : `${st === 'all' ? 'Unpick' : 'Pick'} every ${section} camo you haven't ticked on the ${gunName}`;
                         b.setAttribute('aria-pressed', st === 'all' ? 'true' : st === 'some' ? 'mixed' : 'false');
                     };
                     paint();
@@ -1993,16 +2021,20 @@ document.addEventListener('DOMContentLoaded', () => {
             checkbox.type = 'checkbox';
             checkbox.checked = isChecked(mode, gunName, key);
             const saved = checkbox.checked;
-            // SELECT: unticked camos can be picked (the box shows the pick); ticked ones are left alone
+            // SELECT: unticked camos can be picked (the box shows the pick); ticked ones are left alone.
+            // UNTICK, the reverse: ticked camos can be picked, and a pick clears the box (red dashed
+            // outline) until UNTICK takes it off; camos not ticked are left alone.
             if (sel && !auto) {
-                if (saved) {
+                if (!selectCanPick(mode, gunName, key)) {
                     checkbox.disabled = true;
                     row.classList.add('pick-done');
-                    row.title = 'Already ticked';
+                    row.title = sel.untick ? 'Not ticked: nothing to untick' : 'Already ticked';
                 } else {
-                    checkbox.checked = sel.picked.has(key);
+                    const on = sel.picked.has(key);
+                    checkbox.checked = sel.untick ? !on : on;
                     row.classList.add('pickable');
-                    row.classList.toggle('picked', checkbox.checked);
+                    row.classList.toggle('picked', on);
+                    if (sel.untick) row.title = on ? 'Picked: UNTICK takes it off' : 'Ticked: tap to pick it to untick';
                 }
             }
 
@@ -2055,9 +2087,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             checkbox.addEventListener('change', () => {
-                if (selectMode) { // picking, not saving
-                    if (checkbox.checked) selectMode.picked.add(key); else selectMode.picked.delete(key);
-                    row.classList.toggle('picked', checkbox.checked);
+                if (selectMode) { // picking, not saving (UNTICK: clearing the box picks it)
+                    const on = selectMode.untick ? !checkbox.checked : checkbox.checked;
+                    if (on) selectMode.picked.add(key); else selectMode.picked.delete(key);
+                    row.classList.toggle('picked', on);
+                    if (selectMode.untick) row.title = on ? 'Picked: UNTICK takes it off' : 'Ticked: tap to pick it to untick';
                     if (selectBar) selectBar.update();
                     sectionPainters.forEach(paint => paint());
                     return;
@@ -6230,7 +6264,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const scrollBefore = rightPanel.scrollTop;
         // SELECT (tick several on one gun) ends when you leave that gun's page
         if (selectMode && !(state.ui.view === 'detail' && state.ui.mode === selectMode.mode && state.ui.gun === selectMode.gun)) endSelect();
-        if (!selectMode) rightPanel.classList.remove('selecting');
+        if (!selectMode) rightPanel.classList.remove('selecting', 'unticking');
         // These tabs aren't per weapon (or have their own weapon cards), so the weapons sidebar is hidden.
         leftPanel.hidden = state.ui.view === 'detail' && [LOADOUT_MODE, CHALLENGE_MODE, MASTERY_MODE, EVENTS_MODE].includes(state.ui.mode);
         // The DMZ screen has its sections down the left instead
