@@ -106,6 +106,50 @@ const check = (label, ok, detail = '') => {
     check('Not earned: no look on any Mastery card', await page.locator('.mastery-card.camo-look').count() === 0);
 
     // ---------------------------------------------------------------
+    console.log('\n2b. Camo-like tier colours: Harmonic Break red, Divergence rainbow mirror');
+    const fullGuns = (n) => Object.fromEntries(data.all.slice(0, n).map(g => [g, { ...full }]));
+    const item = (g) => page.locator('.gun-list-item', { hasText: g }).first();
+    const css = (loc, pseudo) => loc.evaluate((n, pseudo) => { const c = getComputedStyle(n, pseudo || null); return { border: c.borderTopColor, left: c.borderLeftColor, bottom: c.borderBottomColor, img: c.backgroundImage, color: c.color, shadow: c.boxShadow }; }, pseudo);
+    const PINK = /rgb\(255, 95, 162\)/, CYAN = /rgb\(95, 212, 255\)/;
+    // 32 guns with Harmonic Break: Harmonic Break is their tier, Divergence not open yet
+    await open({ camos: { track: fullGuns(32) }, ui: { mode: 'track', view: 'detail', gun: M4, trackMode: 'mp' } });
+    let it = await css(item(M4));
+    check('Harmonic Break guns: metallic red border (not teal)', (await item(M4).getAttribute('class')).includes('tier-harmonic') && it.border === 'rgb(255, 74, 61)' && it.left === 'rgb(255, 74, 61)');
+    check('…with a dark red metal background and angular lines', /rgb\(106, 18, 26\)/.test(it.img) && (it.img.match(/linear-gradient/g) || []).length >= 4);
+    const pill = await css(page.locator('.tier-pill.tiered'));
+    check('The pill next to the gun name is red too', (await page.locator('.tier-pill').textContent()) === 'HARMONIC BREAK' && pill.border === 'rgb(255, 74, 61)');
+    const swH = await css(page.locator('.legend-swatch.tier-harmonic'));
+    const swD = await css(page.locator('.legend-swatch.tier-divergence'));
+    check('The colour key: Harmonic Break red metal, Divergence a rainbow frame', /rgb\(212, 42, 52\)/.test(swH.img) && swD.border === 'rgba(0, 0, 0, 0)' && PINK.test(swD.img) && CYAN.test(swD.img));
+    const sum = await css(page.locator('.gun-type-summary.tier-harmonic').first());
+    check('A class where every gun has Harmonic Break: red header', sum.bottom === 'rgb(255, 74, 61)');
+    const divName = await row('DIVERGENCE').locator('.camo-name').evaluate(n => { const c = getComputedStyle(n); return { color: c.color, img: c.backgroundImage, clip: c.backgroundClip || c.webkitBackgroundClip }; });
+    check('Divergence not earned yet: its name is in rainbow letters', divName.color === 'rgba(0, 0, 0, 0)' && PINK.test(divName.img) && /text/.test(divName.clip));
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(outDir, 'tier-colors-harmonic.png') });
+
+    // 33 guns: Divergence opens, and every gun with Harmonic Break has it
+    await open({ camos: { track: fullGuns(33) }, ui: { mode: 'track', view: 'detail', gun: M4, trackMode: 'mp' } });
+    it = await css(item(M4));
+    check('Divergence guns: a rainbow mirror border (pink to cyan), not purple', (await item(M4).getAttribute('class')).includes('tier-divergence')
+        && it.border === 'rgba(0, 0, 0, 0)' && PINK.test(it.img) && CYAN.test(it.img));
+    check('…a mirror-silver sheen inside and a two-colour glow', /rgb\(58, 65, 82\)/.test(it.img) && /rgba\(255, 95, 162/.test(it.shadow) && /rgba\(95, 212, 255/.test(it.shadow));
+    check('…the selected gun\'s side bar is a rainbow too', PINK.test((await css(item(M4), '::before')).img));
+    const pillD = await css(page.locator('.tier-pill.tiered'));
+    check('The DIVERGENCE pill has a rainbow frame', (await page.locator('.tier-pill').textContent()) === 'DIVERGENCE' && pillD.border === 'rgba(0, 0, 0, 0)' && PINK.test(pillD.img));
+    const sumD = await css(page.locator('.gun-type-summary.tier-divergence').first());
+    check('A class where every gun has Divergence: a rainbow header line', sumD.bottom === 'rgba(0, 0, 0, 0)' && PINK.test(sumD.img));
+    const fill = await page.locator('.gun-list-item.tier-divergence .gun-progress-fill').first().evaluate(n => getComputedStyle(n).backgroundImage);
+    check('Its progress bar is a rainbow', PINK.test(fill));
+    await row('DIVERGENCE').scrollIntoViewIfNeeded();
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(outDir, 'tier-colors-divergence.png') });
+    await open({ camos: { track: fullGuns(33) }, ui: { mode: 'mastery', view: 'detail' } });
+    const gate = await css(page.locator('.mastery-gate.ready'));
+    check('MASTERY tab: the Divergence box gets the rainbow frame once 33 are in', gate.border === 'rgba(0, 0, 0, 0)' && PINK.test(gate.img));
+
     console.log('\n3. Reduced motion');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open({ camos: { track: { [M4]: full, ...others } }, ui: { mode: 'track', view: 'detail', gun: M4, trackMode: 'mp' } });

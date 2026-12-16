@@ -140,8 +140,9 @@ const check = (label, ok, detail = '') => {
         && (await lock('DIVERGENCE')) === "✓ EARNED · 33/33 Harmonic Breaks + this weapon's");
     await page.mouse.move(5, 5);
     await page.waitForTimeout(300); // let the colour fade finish
-    const look = await row('DIVERGENCE').evaluate(n => { const c = getComputedStyle(n); return { img: getComputedStyle(n, '::before').backgroundImage, border: c.borderTopColor, cls: n.className }; });
-    check('…the box fills in: the Divergence camo look as background, the purple Divergence border', look.cls.includes('look-divergence') && /gradient/.test(look.img) && look.border === 'rgb(183, 124, 255)');
+    const look = await row('DIVERGENCE').evaluate(n => { const c = getComputedStyle(n); return { img: getComputedStyle(n, '::before').backgroundImage, border: c.borderTopColor, frame: c.backgroundImage, cls: n.className }; });
+    check('…the box fills in: the Divergence camo look inside a rainbow mirror border', look.cls.includes('look-divergence') && /gradient/.test(look.img)
+        && look.border === 'rgba(0, 0, 0, 0)' && /rgb\(255, 95, 162\)/.test(look.frame) && /rgb\(95, 212, 255\)/.test(look.frame));
     await page.screenshot({ path: path.join(outDir, 'locks-divergence-earned.png'), fullPage: true });
     await open({ ...(await saved()), ui: ui(M4) });
     check(`${M4} (Harmonic Break, 33 in total) shows it too`, await isDone('DIVERGENCE'));

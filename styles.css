@@ -31,8 +31,8 @@
    (gun items, class headers, pills, legend swatches) use them for color. */
 .tier-gold       { --t: #e9b949; --t-bg: #332a10; --t-text: #ffe7a6; }
 .tier-platinum   { --t: #dfe6ee; --t-bg: #2a3037; --t-text: #ffffff; }
-.tier-harmonic   { --t: #2fd3c6; --t-bg: #0c322e; --t-text: #b9fff8; }
-.tier-divergence { --t: #b77cff; --t-bg: #29163f; --t-text: #eedfff; }
+.tier-harmonic   { --t: #ff4a3d; --t-bg: #3a0a0f; --t-text: #ffd3cd; } /* metallic red, like the camo */
+.tier-divergence { --t: #d6defa; --t-bg: #1b1f2b; --t-text: #ffffff; } /* mirror silver; borders and fills get the rainbow (end of file) */
 
 /* Mastery tabs (MP / DMZ / Warzone) */
 .tier-m1 { --t: #5aa9ff; --t-bg: #0f253d; --t-text: #d4e8ff; }
@@ -3609,7 +3609,7 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 }
 /* DIVERGENCE: animated "reflective silver geometric shapes with rainbow highlights" */
 .look-divergence {
-    --look-edge: #b77cff; /* the tracker's Divergence colour (the owner's rule: fills with its colour, background and border) */
+    --look-edge: #d6defa; /* the border is the rainbow mirror (CAMO-LIKE TIER COLOURS, end of file) */
     --look:
         linear-gradient(100deg, rgba(255, 95, 162, 0.32), rgba(255, 216, 74, 0.28) 30%, rgba(79, 214, 255, 0.32) 60%, rgba(154, 107, 255, 0.34)),
         linear-gradient(60deg, rgba(255, 255, 255, 0.28) 25%, transparent 25% 50%, rgba(0, 0, 0, 0.18) 50% 75%, transparent 75%) 0 0 / 36px 62px,
@@ -3812,3 +3812,88 @@ body.map-expanded #gunListContainer { margin-top: 0; }
     .qt-gun { min-width: 104px; padding: 6px 6px; font-size: 0.72rem; white-space: normal; }
     .qt-cell { width: 32px; height: 30px; }
 }
+
+/* =========================================================================
+   CAMO-LIKE TIER COLOURS (the owner's request, 15 Dec 2026)
+   Harmonic Break = metallic red with angular lines, like the camo (its colour is
+   --t in .tier-harmonic). Divergence = a prismatic rainbow mirror: one colour can't
+   be a rainbow, so its borders, bars and swatches get the --prism gradient here,
+   painted as a border-box background behind a padding-box fill (keeps the rounded
+   corners). The rainbow slowly flows round the border (off with reduced motion).
+   ========================================================================= */
+:root {
+    --prism: linear-gradient(110deg, #ff5fa2 0%, #ffb35c 10%, #fff27a 20%, #6dffb0 30%, #5fd4ff 40%, #9b7bff 50%,
+        #ff5fa2 60%, #ffb35c 70%, #fff27a 80%, #6dffb0 90%, #5fd4ff 100%);
+    --prism-v: linear-gradient(180deg, #ff5fa2, #fff27a 25%, #6dffb0 50%, #5fd4ff 75%, #9b7bff);
+    --prism-glow: -3px 0 10px rgba(255, 95, 162, 0.35), 3px 0 12px rgba(95, 212, 255, 0.35);
+    --hb-metal:
+        linear-gradient(112deg, transparent 0 63%, rgba(255, 95, 80, 0.4) 63% 63.5%, transparent 63.5%),
+        linear-gradient(66deg, transparent 0 81%, rgba(255, 95, 80, 0.32) 81% 81.5%, transparent 81.5%),
+        linear-gradient(150deg, transparent 0 44%, rgba(255, 95, 80, 0.18) 44% 44.4%, transparent 44.4%),
+        linear-gradient(110deg, #2a070b 0%, #440b12 45%, #6a121a 58%, #3a090e 100%);
+}
+@keyframes prism-flow { from { background-position: 0 0, 0% 0; } to { background-position: 0 0, 100% 0; } }
+
+/* ---- Harmonic Break: dark metallic red with faint angular lines ---- */
+.gun-list-item.tier-harmonic,
+.gun-type-summary.tier-harmonic,
+.tier-pill.tiered.tier-harmonic { background-image: var(--hb-metal); }
+.legend-swatch.tier-harmonic { background: linear-gradient(135deg, #6a121a, #d42a34 55%, #4a0c12); }
+
+/* ---- Divergence: rainbow mirror ---- */
+.gun-list-item.tier-divergence,
+.gun-type-summary.tier-divergence {
+    border-color: transparent;
+    background:
+        linear-gradient(110deg, var(--t-bg) 30%, #3a4152 50%, var(--t-bg) 70%) padding-box,
+        var(--prism) border-box;
+    background-size: 250% 100%, 250% 100%;
+    animation: shimmer 6s linear infinite;
+    box-shadow: var(--prism-glow);
+}
+.gun-list-item.tier-divergence { border-left-color: transparent; }
+.gun-type-summary.tier-divergence { border-bottom-color: transparent; }
+.gun-list-item.tier-divergence .gun-progress-fill { background: var(--prism); }
+.gun-list-item.tiered.tier-divergence.selected {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), -3px 0 14px rgba(255, 95, 162, 0.5), 3px 0 16px rgba(95, 212, 255, 0.5);
+}
+.gun-list-item.tiered.tier-divergence.selected::before { background: var(--prism-v); }
+.tier-pill.tiered.tier-divergence {
+    border: 2px solid transparent;
+    padding: 2px 9px;
+    background: linear-gradient(var(--t-bg), var(--t-bg)) padding-box, var(--prism) border-box;
+    background-size: 100% 100%, 250% 100%;
+    animation: prism-flow 6s linear infinite alternate;
+    box-shadow: var(--prism-glow);
+}
+.legend-swatch.tier-divergence {
+    border-color: transparent;
+    background: linear-gradient(var(--t-bg), var(--t-bg)) padding-box, var(--prism) border-box;
+    box-shadow: -2px 0 6px rgba(255, 95, 162, 0.45), 2px 0 6px rgba(95, 212, 255, 0.45);
+}
+/* the Divergence row before it's earned: the name in rainbow letters */
+.camo-row.milestone.tier-divergence:not(.done) .camo-name {
+    color: transparent;
+    background: var(--prism);
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+}
+/* earned: the camo look inside a rainbow mirror border */
+.camo-row.camo-look.look-divergence.done {
+    border-color: transparent;
+    border-left-color: transparent;
+    background: linear-gradient(#0b0d0c, #0b0d0c) padding-box, var(--prism) border-box;
+    background-size: 100% 100%, 250% 100%;
+    animation: prism-flow 6s linear infinite alternate;
+    box-shadow: var(--prism-glow);
+}
+/* MASTERY tab: the Divergence box once 33 Harmonic Breaks are in */
+.mastery-gate.ready {
+    border-color: transparent;
+    background: linear-gradient(135deg, #1f2433 0%, var(--panel-2) 55%) padding-box, var(--prism) border-box;
+    box-shadow: var(--prism-glow);
+}
+.mastery-gate.ready .mastery-gate-name { color: #ffffff; }
+.mastery-gate.ready .mastery-gate-count { color: #d6defa; }
+.mastery-gate.ready .mat-progress-fill { background: var(--prism); }
