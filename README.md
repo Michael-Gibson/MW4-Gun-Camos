@@ -133,6 +133,16 @@ npm test      # runs every suite and prints a summary
 
 You can also run one suite on its own, for example `node tests/test-mastery.js`. Screenshots and files the tests create go to `tests/output/`, which isn't committed. The app itself still has no dependencies.
 
+### A live browser for Claude (Playwright MCP)
+
+The tests check the app by script. Claude Code can also open the app in a live browser while you work together, to click around, look at a design or reproduce a bug you describe. This uses the [Playwright MCP server](https://github.com/microsoft/playwright-mcp), set up in `.mcp.json`:
+- It runs Microsoft Edge in the background (headless, 1400 × 1000), so no window pops up over your game, and with a fresh profile each time (`--isolated`), so it never touches your real browser or its saved progress.
+- It's pinned to version 0.0.87 and downloaded by `npx` the first time it starts. To update, change the version in `.mcp.json`.
+- Screenshots it takes go to `tests/output/playwright-mcp/` (not committed).
+- It blocks `file://` pages, so the app is opened through a small local server: `node tools/serve.js` serves this folder at `http://127.0.0.1:8123/`, only to this computer, read-only, and nothing outside the folder. Claude starts it when needed; stop it with Ctrl+C.
+- Claude Code asks once whether to allow the project's MCP server: say yes. It loads when Claude Code starts, so restart it (or reload the VS Code window) after the first setup.
+- To check the setup: `node tests/check-playwright-mcp.js` (12 checks; not part of `npm test`, because the first run needs the internet).
+
 ## Customizing the data
 
 All game data is in [`mw4-data.js`](mw4-data.js), and the app logic in [`script.js`](script.js) reads it from `window.MW4_TRACKER_DATA`. Comments throughout the data file explain each section. Common edits:
@@ -191,8 +201,9 @@ CLAUDE.md     Working notes for Claude Code (change routine, research agents)
   mw4-dmz-auditor.md    Checks every 3D Printer recipe and printer upgrade tier
 reference/    Pictures for DMZ > REFERENCE, one folder per map (e.g. reference/x01/)
 maps/hajin/   The Hajin map as zoom-level tiles (<level>/<column>_<row>.webp, level 0 = full size)
-tools/        build-map-tiles.js: cuts a map image into those tiles
-tests/        Browser tests (npm test), one file per area, plus run-all.js
+tools/        build-map-tiles.js: cuts a map image into those tiles; serve.js: serves the app at http://127.0.0.1:8123/
+tests/        Browser tests (npm test), one file per area, plus run-all.js; check-playwright-mcp.js
+.mcp.json     The Playwright MCP server: a live browser for Claude Code
 ```
 
 Your raw map screenshots go in `map-screenshots/`, which isn't committed (only the tiles are). Your own `cod-pics/` (in-game pictures) and `in-game-checks/` folders aren't committed either: pictures the app uses are copied into `reference/`.
@@ -203,6 +214,9 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-15
 
+- **A live browser for Claude (Playwright MCP):** `.mcp.json` sets up the Playwright MCP server (version 0.0.87, Microsoft Edge, headless, a fresh profile each time) so Claude Code can open the app, click around and take screenshots while you work. New `tools/serve.js` serves the app at `http://127.0.0.1:8123/` (this computer only, read-only, this folder only), because the server blocks `file://` pages. No app changes.
+- **Tests:** new `tests/check-playwright-mcp.js` (12 checks: the local server's limits, and the MCP server starting, opening the app, reading it, clicking a tab and taking a screenshot). Run on its own, not part of `npm test`.
+- **TODO.md:** the Playwright MCP item is done.
 - **TODO.md:** added a to-do list file at the root of the repo, starting with configuring the Playwright MCP server. No app changes.
 
 ### 2026-12-13

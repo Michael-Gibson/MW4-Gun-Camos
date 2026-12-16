@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@playwright/mcp@0.0.87",
+        "--browser",
+        "msedge",
+        "--headless",
+        "--isolated",
+        "--viewport-size",
+        "1400x1000",
+        "--output-dir",
+        "tests/output/playwright-mcp"
+      ]
+    }
+  }
+}
