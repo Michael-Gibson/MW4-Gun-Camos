@@ -221,7 +221,8 @@ document.addEventListener('DOMContentLoaded', () => {
         .filter(([, v]) => v && typeof v === 'object')
         .map(([id, v]) => [id, {
             count: toCount(v.count),
-            camos: Object.fromEntries(Object.entries(v.camos && typeof v.camos === 'object' ? v.camos : {}).filter(([, t]) => t === true))
+            camos: Object.fromEntries(Object.entries(v.camos && typeof v.camos === 'object' ? v.camos : {}).filter(([, t]) => t === true)),
+            tasks: Object.fromEntries(Object.entries(v.tasks && typeof v.tasks === 'object' ? v.tasks : {}).filter(([, t]) => t === true))
         }]));
 
     const defaultState = () => ({
@@ -233,7 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
         keyPins: {}, // keyPins[keyId] = { F4: [x, y] }: MAP pins you moved onto the door
         myPins: [],  // MAP: your own pins [{ id, map, x, y, type, note }]
         refNotes: {}, // refNotes[referenceId] = your own notes on a REFERENCE page
-        events: {},  // events[eventId] = { count, camos }: EVENTS reward counters and event camo ticks
+        events: {},  // events[eventId] = { count, camos, tasks }: EVENTS reward counters, event camo ticks, task ticks (e.g. trades)
         dmz: {},   // dmz[gun] = { manuals: 0-3, blueprints: [{ name, claimed, rarity }] }
         gear: [],    // 3D Printer recipes: [{ category, name, rarity, obtained }]
         seededRecipes: [], // starter recipes already added once (so deleted ones stay deleted)
@@ -3123,7 +3124,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (t.status === 'live') return t.end === null ? 'LIVE · NO END DATE YET' : `LIVE · ENDS IN ${about}${fmtSpan(t.end - now)}`;
         return `ENDED ${fmtWhen(t.end, false).toUpperCase()}`;
     };
-    const getEventState = (id) => state.events[id] || { count: 0, camos: {} };
+    const getEventState = (id) => ({ count: 0, camos: {}, tasks: {}, ...(state.events[id] || {}) });
     const setEventState = (id, patch) => {
         state.events[id] = { ...getEventState(id), ...patch };
         saveState();
@@ -3133,6 +3134,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const ticks = getEventState(ev.id).camos;
         if (camo.auto === 'all') return (ev.camos || []).filter(c => c.auto !== 'all').every(c => ticks[c.id]);
         return Boolean(ticks[camo.id]);
+    };
+    // Event tasks (e.g. the Resupply Run trades): tick each one; an "auto" task ticks itself when the rest are done
+    const eventTaskDone = (ev, task) => {
+        const ticks = getEventState(ev.id).tasks || {};
+        if (task.auto === 'all') return (ev.tasks || []).filter(t => t.auto !== 'all').every(t => ticks[t.id]);
+        return Boolean(ticks[task.id]);
     };
     const ENDED_SHOWN_DAYS = 21; // ended events stay listed this long
 
@@ -3323,6 +3330,50 @@ document.addEventListener('DOMContentLoaded', () => {
                     body.appendChild(line);
                 });
                 if (camo.note) body.appendChild(el('span', 'event-note', camo.note));
+                row.appendChild(body);
+                list.appendChild(row);
+            });
+            card.appendChild(list);
+        }
+
+        // Event tasks: tick each (e.g. a trade); costs show as material chips, coloured by rarity when known
+        if ((ev.tasks || []).length) {
+            const done = ev.tasks.filter(t => eventTaskDone(ev, t)).length;
+            const label = el('p', 'boss-drop-label event-camo-label', ev.tasksLabel || 'TASKS');
+            label.appendChild(el('span', `recipe-count${done === ev.tasks.length ? ' complete' : ''}`, `${done}/${ev.tasks.length}`));
+            card.appendChild(label);
+            const rarityOfMat = Object.fromEntries(getMaterialGroups().flatMap(([, items]) => items.map(i => [i.name, i.rarity])));
+            const list = el('div', 'event-camos event-tasks');
+            ev.tasks.forEach(task => {
+                const isDone = eventTaskDone(ev, task);
+                const row = el('label', `event-camo event-task${isDone ? ' done' : ''}${task.auto ? ' auto' : ''}`);
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.checked = isDone;
+                box.disabled = task.auto === 'all';
+                box.setAttribute('aria-label', `${task.name}: done`);
+                box.addEventListener('change', () => {
+                    const tasks = { ...(getEventState(ev.id).tasks || {}) };
+                    if (box.checked) tasks[task.id] = true;
+                    else delete tasks[task.id];
+                    setEventState(ev.id, { tasks });
+                    render({ keepScroll: true });
+                });
+                row.appendChild(box);
+                const body = el('div', 'event-camo-body');
+                const nameLine = el('span', `event-camo-name${rarityClass(task.rarity)}`, task.name);
+                if (task.type) nameLine.appendChild(el('span', 'event-camo-group', task.type));
+                body.appendChild(nameLine);
+                if ((task.cost || []).length) {
+                    const costs = el('span', 'event-task-costs');
+                    costs.appendChild(el('span', 'event-task-costs-label', 'COSTS'));
+                    task.cost.forEach(([name, qty, rarity]) => {
+                        const r = rarityOfMat[matKey(name)] || rarity;
+                        costs.appendChild(el('span', `mat-chip event-task-chip${rarityClass(r)}`, `${qty} ${name}`));
+                    });
+                    body.appendChild(costs);
+                }
+                if (task.note) body.appendChild(el('span', 'event-note', task.note));
                 row.appendChild(body);
                 list.appendChild(row);
             });

@@ -1,5 +1,6 @@
 // Headless browser test: the EVENTS tab (live countdowns in local time, Live / Upcoming / Every
-// week / Ended sections, filters, reward counters, event camos with an automatic mastery camo).
+// week / Ended sections, filters, reward counters, event camos with an automatic mastery camo,
+// trade lists with costs and an automatic reward for doing them all).
 // The clock is frozen with Playwright's fake clock so countdowns are predictable.
 // usage: npm test (all suites) or: node tests/test-events.js
 const { chromium } = require('playwright-core');
@@ -172,6 +173,43 @@ const span = (ms) => {
     await page.screenshot({ path: path.join(outDir, 'events-camos.png') });
 
     // ---------------------------------------------------------------
+    console.log('\n6b. Trade list (Resupply Run: X01)');
+    const x01 = ev('resupply-run-x01'), xCard = card('resupply-run-x01');
+    const trades = x01.tasks.filter(t => !t.auto), sere = x01.tasks.find(t => t.auto);
+    check('Data: 6 trades + the SERE Kit for doing all of them, unique ids, every trade has 3 costs',
+        trades.length === 6 && sere && sere.auto === 'all' && new Set(x01.tasks.map(t => t.id)).size === x01.tasks.length
+        && trades.every(t => Array.isArray(t.cost) && t.cost.length === 3 && t.cost.every(([n, q]) => n && q > 0)));
+    check('Data: the unconfirmed costs are flagged (verify note names codcentral)', /codcentral/.test(x01.verify || ''));
+    await xCard.scrollIntoViewIfNeeded();
+    check(`Card shows "${x01.tasksLabel}" with 0/${x01.tasks.length}`, (await xCard.locator('.event-camo-label').first().textContent()).startsWith(x01.tasksLabel)
+        && (await xCard.locator('.event-camo-label .recipe-count').first().textContent()) === `0/${x01.tasks.length}`);
+    check(`${x01.tasks.length} rows, each trade lists its 3 costs`, await xCard.locator('.event-task').count() === x01.tasks.length
+        && (await xCard.locator('.event-task:not(.auto)').evaluateAll(rs => rs.map(r => r.querySelectorAll('.event-task-chip').length))).every(n => n === 3));
+    const chipText = await xCard.locator('.event-task-chip').allTextContents();
+    check('Cost chips read "amount name" (6 High-Tenacity Fibers, 2 Weapons Grade Isotope)', chipText.includes('6 High-Tenacity Fibers') && chipText.includes('2 Weapons Grade Isotope'), chipText.slice(0, 4).join(' | '));
+    const isotope = xCard.locator('.event-task-chip', { hasText: 'Weapons Grade Isotope' });
+    check('A valuable that isn\'t a printer material takes its rarity from the data (Isotope = legendary)', (await isotope.getAttribute('class')).includes('rarity-legendary'));
+    check('Every cost chip is coloured by rarity', (await xCard.locator('.event-task-chip').evaluateAll(cs => cs.every(c => /rarity-/.test(c.className)))));
+    const gg = xCard.locator('.event-task', { hasText: 'GILDED GUARDIAN' }).locator('.event-camo-name');
+    check('Trade names coloured by rarity (Gilded Guardian = ultra red)', (await gg.getAttribute('class')).includes('rarity-ultra')
+        && await gg.evaluate(n => getComputedStyle(n).color) === 'rgb(255, 77, 94)', await gg.evaluate(n => getComputedStyle(n).color));
+    check('The ⚠ unconfirmed line shows on the card', (await xCard.textContent()).includes('Unconfirmed'));
+    check(`${sere.name} can't be ticked by hand`, await xCard.locator('.event-task.auto input').isDisabled());
+    for (let i = 0; i < trades.length; i++) await xCard.locator('.event-task:not(.auto) input').nth(i).check();
+    check(`All six trades → ${sere.name} ticks itself, ${x01.tasks.length}/${x01.tasks.length}`, await xCard.locator('.event-task.auto input').isChecked()
+        && (await xCard.locator('.event-camo-label .recipe-count').first().textContent()) === `${x01.tasks.length}/${x01.tasks.length}`);
+    check('Ticks saved by trade id (the auto one isn\'t saved)', Object.keys((await saved()).events['resupply-run-x01'].tasks).sort().join() === trades.map(t => t.id).sort().join());
+    check('Done trades are dimmed', await xCard.locator('.event-task.done').count() === x01.tasks.length);
+    await xCard.locator('.event-task:not(.auto) input').first().uncheck();
+    check(`Untick one → ${sere.name} not done, ${trades.length - 1}/${x01.tasks.length}`, !(await xCard.locator('.event-task.auto input').isChecked())
+        && (await xCard.locator('.event-camo-label .recipe-count').first().textContent()) === `${trades.length - 1}/${x01.tasks.length}`);
+    check('Trade ticks don\'t touch the event camo ticks', JSON.stringify((await saved()).events['resupply-run-x01'].camos) === '{}');
+    await page.setViewportSize({ width: 1400, height: 2000 }); // the whole card in one shot
+    await xCard.scrollIntoViewIfNeeded();
+    await xCard.screenshot({ path: path.join(outDir, 'events-trades.png') });
+    await page.setViewportSize({ width: 1400, height: 900 });
+
+    // ---------------------------------------------------------------
     console.log('\n7. Time moves on');
     const before = await clockOf(ds.id);
     await page.clock.fastForward('01:00:00');
@@ -189,8 +227,10 @@ const span = (ms) => {
     await open({ camos: { track: { M4: { mil1: true } } }, ui: { mode: 'events', view: 'detail' } });
     check('A save from before EVENTS opens fine (filters default to ALL)', (await saved()).ui.eventFilter === 'all' && (await saved()).ui.eventMode === 'all'
         && await page.locator('.event-card').count() > 0);
-    await open({ events: { 'natural-concealment': { count: 'x', camos: { 'nc-ar': true, junk: 'yes' } } }, ...eventsUi() });
-    check('Bad saved values are cleaned (count 0, only true ticks kept)', JSON.stringify((await saved()).events['natural-concealment']) === JSON.stringify({ count: 0, camos: { 'nc-ar': true } }));
+    await open({ events: { 'natural-concealment': { count: 'x', camos: { 'nc-ar': true, junk: 'yes' } }, 'resupply-run-x01': { count: 2, tasks: { 'survivor-box': true, junk: 1 } } }, ...eventsUi() });
+    check('Bad saved values are cleaned (count 0, only true ticks kept)', JSON.stringify((await saved()).events['natural-concealment']) === JSON.stringify({ count: 0, camos: { 'nc-ar': true }, tasks: {} }));
+    check('Trade ticks are cleaned the same way', JSON.stringify((await saved()).events['resupply-run-x01'].tasks) === JSON.stringify({ 'survivor-box': true })
+        && await card('resupply-run-x01').locator('.event-task input:checked').count() === 1);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(200);
     check('Phone width: cards fit the screen', await page.locator('.event-card').first().evaluate(c => c.getBoundingClientRect().right <= window.innerWidth + 1));

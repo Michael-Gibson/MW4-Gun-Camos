@@ -2773,22 +2773,40 @@ const events = [
         sources: "theclick, lfcarry, gamerant"
     },
 
-    // ===== UPCOMING =====
+    // Resupply Run: X01 (researcher 15 Dec): dates, rewards and the SERE Kit agree across the official
+    // blog and 8+ sites; the trades (costs, "each gives 2", Grigori) are codcentral only, so `verify`.
+    // Cost entries are [material, amount, rarity?] (rarity colours the chip when it isn't a 3D Printer material).
     {
-        id: "resupply-run-x01", name: "RESUPPLY RUN: X01", modes: ["dmz"], kind: "Orders",
+        id: "resupply-run-x01", name: "RESUPPLY RUN: X01", modes: ["dmz"], kind: "Trades",
         start: "2026-12-15T10:00:00-08:00", end: "2027-01-05T10:00:00-08:00", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
-        summary: "DMZ orders inside X01 (always PvP). The orders aren't published yet.",
-        rewards: [
-            { text: "2x Gilded Guardian of Allegiance" },
-            { text: "2x Survivor Box" },
-            { text: "Deep Vault 406 Keycards" },
-            { text: "2x Large Weapon Backpack" },
-            { text: "2x Door Breacher Charge" },
-            { text: "2x 3.5-Plate Armor Vest" },
-            { text: "Advanced SERE Kit for completing every order" }
+        summary: "Trade X01 loot for high-value items (X01 is always PvP). Get the items out to your Stash (items already there count, and every squad member needs their own), then trade in the Events menu. Each trade gives 2. Do all six for an Advanced SERE Kit.",
+        tasksLabel: "TRADES (EACH GIVES 2)",
+        tasks: [
+            { id: "gilded-guardian", name: "GILDED GUARDIAN OF ALLEGIANCE", type: "ULTRA VALUABLE · $30,000 EACH", rarity: "ultra",
+              cost: [["High-Tenacity Fibers", 6], ["Reactive Metals", 8], ["Medal of Unquestioning Service", 10, "rare"]] },
+            { id: "survivor-box", name: "SURVIVOR BOX", type: "ULTRA FIELD UPGRADE", rarity: "ultra",
+              cost: [["Binding Catalyst", 6], ["Biomaterials", 8], ["Animal Trial Records: R-4", 10, "rare"]] },
+            { id: "deep-vault-keycard", name: "DEEP VAULT 406 KEYCARD", type: "LEGENDARY KEY", rarity: "legendary",
+              cost: [["CPU", 6], ["Nano-Structured Alloy", 6], ["R-4 Bio-Compound", 10, "rare"]],
+              note: "The official list gives no number of keycards; 2 is from codcentral's \"each trade gives 2\"." },
+            { id: "large-weapon-backpack", name: "LARGE WEAPON BACKPACK", type: "LEGENDARY BACKPACK", rarity: "legendary",
+              cost: [["Nylon Cloth", 6], ["Rigid Synthetics", 8], ["Gilded Maritime Relic", 5, "epic"]],
+              note: "New, and only from this trade (not a 3D Printer recipe): 18 slots + 2 secure, 1 weapon slot (the tooltip says 2; one looks bugged), 200 of each resource, sells for $5,000 (codcentral only)." },
+            { id: "door-breacher", name: "DOOR BREACHER CHARGE", type: "ULTRA KEY", rarity: "ultra",
+              cost: [["Stock Rod", 6], ["Detonators", 8], ["Ceramic Pup of Loyalty", 5, "epic"]] },
+            { id: "plate-vest", name: "3.5-PLATE ARMOR VEST", type: "ULTRA PLATE CARRIER", rarity: "ultra",
+              cost: [["Structural Alloy", 6], ["Reactive Metals", 10], ["Weapons Grade Isotope", 2, "legendary"]] },
+            { id: "sere-kit", name: "ADVANCED SERE KIT", type: "LEGENDARY · ALL SIX TRADES", rarity: "legendary", auto: "all",
+              note: "Ticks itself when all six trades are done. Usually 3 Medkits, 3 Self-Revive Kits, 1 Weapon Insurance Contract and 1 Operator Rescue Beacon (contents can vary)." }
         ],
-        sources: "official blog (quoted by theclick, metaradar), dmzmap, gamerfuzion, games.gg (8+ agree on the dates)"
+        notes: [
+            "The trade valuables are only found in X01, mostly in safes and weapons lockers in the key rooms: Medal of Unquestioning Service (Rare, $2,500), Animal Trial Records: R-4 (Rare, $3,000), R-4 Bio-Compound (Rare, $3,000; common: the flooded barracks, Deep Vault, Executive Room), Gilded Maritime Relic (Epic, $7,000; key-room safes, most often the Tech Lab), Ceramic Pup of Loyalty (Epic, $6,000; key rooms and hidden rooms), Weapons Grade Isotope (Legendary, $12,000, dmzmap says $24,000; behind keycard doors only). Keep them for the trades instead of selling."
+        ],
+        verify: "Unconfirmed: the trade costs, the vendor (Grigori), \"each trade gives 2\" and the 2 keycards come from one site only (codcentral, 15 Dec). Check them on the in-game Events screen.",
+        sources: "official blog (via GamesBeat, GamingTrend: dates, rewards, SERE Kit), codcentral (trades, costs, valuables), dmzmap, dmzcodex, theclick, metaradar, gamerfuzion, dmztracker, ggranked (8+ agree on the dates and rewards)"
     },
+
+    // ===== UPCOMING =====
     {
         id: "seasonal-supply-crates", name: "SEASONAL SUPPLY CRATES", modes: ["wz"], kind: "Warzone",
         start: "2026-12-16T10:00:00-08:00", end: null, endNote: "not announced", timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",

@@ -85,7 +85,8 @@ Everything on in MW4 right now and what's coming, across Multiplayer, DMZ and Wa
 - **Countdowns in your local time:** each card says "LIVE · ENDS IN 2D 22H" or "STARTS IN 3D 4H" and ticks by itself. A bar shows how much of the event has gone by, and the card turns amber with under 48 hours left. When an event starts or ends it moves section on its own. Most events don't publish a time, only dates: those count from 10 AM PT (the usual reset), show a "~" in the countdown, and say so on the card.
 - **Reward counters:** events with reward tiers (Threat Briefing cores and helmets, the Event Pass's free tiers, Joint Fire XP, Grinding for Royalty) have a − / + counter. Each reward lights up when you reach it, and "Next: 5 → 3-Plate Ballistic Gel Vest (2 to go)" says what's next.
 - **Event camos:** tick each one as you earn it, with its Multiplayer, DMZ and Warzone challenge. A mastery camo (e.g. Woodfall) ticks itself once the rest are done. Your counts and ticks are saved, so a returning event (like Natural Concealment round 2) keeps them.
-- Each card lists its rewards, notes, sources, and a ⚠ note where sites disagree.
+- **Trade lists:** events where you trade items in (like **Resupply Run: X01**) list every trade with its costs as coloured chips (by rarity, like the 3D Printer). Tick each trade when you've done it; the reward for doing them all (the Advanced SERE Kit) ticks itself.
+- Each card lists its rewards, notes, sources, and a ⚠ note where sites disagree or a fact comes from one site only.
 
 ### Challenges
 
@@ -184,7 +185,7 @@ Challenge text comes from Infinity Ward's progression blog and community camo gu
 
 The camo looks (13 Dec 2026) are look-alikes drawn in CSS from the official camo descriptions (the Activision blog's image text, via unplayed and timesaver), not the real artwork, and the colours are estimates. Gold has no published description, so its polished-gold look is a guess. They can be swapped for in-game swatch screenshots later.
 
-Events (checked 12 Dec 2026) come from codcentral, timesaver, unplayed, lfcarry, theclick, gamerant, gamer.org, games.gg, dmzmap, metaradar and the official patch notes (via patchbot.io; callofduty.com wouldn't load). Most events only publish dates, not times. Disputed details (the Natural Concealment DMZ sniper challenge, the Event Pass end date, the Resolution: Kill points, the Christmas Truce dog tag rule) are marked on their cards. Whether Season 1 guns count toward the 33s isn't officially confirmed (guides say they can stand in). The tracker counts every weapon it lists. Check entries against the game and update `mw4-data.js` as needed.
+Events (checked 12 Dec 2026) come from codcentral, timesaver, unplayed, lfcarry, theclick, gamerant, gamer.org, games.gg, dmzmap, metaradar and the official patch notes (via patchbot.io; callofduty.com wouldn't load). Most events only publish dates, not times. The Resupply Run: X01 trades (checked 15 Dec) come from codcentral only, so they're flagged as unconfirmed; its dates and rewards are confirmed by the official blog. Disputed details (the Natural Concealment DMZ sniper challenge, the Event Pass end date, the Resolution: Kill points, the Christmas Truce dog tag rule) are marked on their cards. Whether Season 1 guns count toward the 33s isn't officially confirmed (guides say they can stand in). The tracker counts every weapon it lists. Check entries against the game and update `mw4-data.js` as needed.
 
 ## Project structure
 
@@ -213,6 +214,11 @@ Your raw map screenshots go in `map-screenshots/`, which isn't committed (only t
 Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-15
+
+- **Resupply Run: X01 (DMZ, 15 Dec – 5 Jan) is filled in:** the six trades (Gilded Guardian of Allegiance, Survivor Box, Deep Vault 406 Keycard, Large Weapon Backpack, Door Breacher Charge, 3.5-Plate Armor Vest), each with its 3 costs, plus the Advanced SERE Kit for doing all six. A note says where the X01 valuables are found and what they're worth. It's live now (it was listed as upcoming).
+  - ⚠ **Unconfirmed:** the trade costs, the vendor (Grigori), "each trade gives 2" and the 2 keycards come from one site only (codcentral). The dates, the rewards and the SERE Kit are confirmed by the official blog and 8+ sites. Check the costs on the in-game Events screen.
+- **Trade lists on event cards:** tick each trade, see its costs as rarity-coloured chips, with a done count; an "all done" reward ticks itself. Saved per event (older saves load fine).
+- **Tests:** the EVENTS suite checks the trade list (rows, chips, colours, ticking, the automatic SERE Kit, saving and cleaning bad saves). The DMZ Reference picture check now waits for the picture to load, so it no longer fails now and then on a slow load.
 
 - **QUICK TICK: pick many at once:** fewer single taps.
   - **☐ boxes** on every camo column, class heading and gun name show what's picked (empty, – some, ✓ all, faint ✓ = nothing left to tick); tap one to pick the whole set, again to unpick.

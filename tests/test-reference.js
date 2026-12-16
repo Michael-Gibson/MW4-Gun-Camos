@@ -34,7 +34,9 @@ const check = (label, ok, detail = '') => {
     const ref = (ui = {}) => ({ ui: { mode: 'loadout', view: 'detail', dmzGun: null, dmzView: 'reference', ...ui } });
     const h2 = () => page.locator('#rightPanel .pinned-header h2').first().textContent();
     const cards = () => page.locator('.ref-card');
-    const imgLoaded = (sel) => page.locator(sel).first().evaluate(i => i.complete && i.naturalWidth > 0);
+    // waits (up to 5 s) for the picture to finish loading, so a slow disk doesn't fail the check
+    const imgLoaded = (sel) => page.waitForFunction(s => { const i = document.querySelector(s); return i && i.complete && i.naturalWidth > 0; }, sel, { timeout: 5000 })
+        .then(() => true, () => false);
     const data = await (async () => { await page.goto(url); return page.evaluate(() => window.MW4_TRACKER_DATA.dmzSettings); })();
 
     // ---------------------------------------------------------------
