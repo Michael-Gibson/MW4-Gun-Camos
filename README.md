@@ -222,6 +222,8 @@ Newest first. Your saved progress carries over through every change listed here.
 - **CLEAR** drops every pick in both modes, with one, some or everything picked.
 - **Tests:** `test-bulk-tick.js` checks UNTICK and CLEAR (84 checks).
 
+- **Fix: daily live event updates can merge again.** `test-live-events.js` expected the dates in `live-events/events.js` to stay at 2026-12-15, so the first real daily update (PR #3, 16 Dec: Slay Drop crates) failed the checks and wasn't merged. The test now reads the expected dates, sources and ⚠ line from the file itself.
+
 ### 2026-12-15
 
 - **Automatic checks on GitHub, and auto-merge for live event updates (step 2):** a new GitHub workflow (`.github/workflows/checks.yml`) runs on every pull request to `main`, on a Windows machine with Edge: the live-events checker (against the version on `main`, so no ids can vanish), a syntax check and all the browser tests.
