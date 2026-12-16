@@ -5,6 +5,40 @@ document.addEventListener('DOMContentLoaded', () => {
     // All weapons, camos, and challenge text live in mw4-data.js.
     const appData = window.MW4_TRACKER_DATA || {};
 
+    // LIVE EVENTS (live-events/events.js, format in live-events/README.md): events the live event
+    // data agent keeps up to date. Each one replaces the built-in event with the same id (so saved
+    // ticks carry over) or is added. An entry that doesn't look right is skipped, so a bad update
+    // can't break the app. Sources come as a list; "unconfirmed" facts, or an event with only one
+    // source, become the card's ⚠ line.
+    const mergeLiveEvents = (live) => {
+        if (!live || typeof live !== 'object' || !Array.isArray(live.events)) return;
+        const list = Array.isArray(appData.events) ? appData.events : (appData.events = []);
+        const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+        const strings = (v) => (Array.isArray(v) ? v.filter(t => typeof t === 'string' && t.trim()) : []);
+        live.events.forEach((raw) => {
+            const ok = isObj(raw) && typeof raw.id === 'string' && raw.id && typeof raw.name === 'string' && raw.name
+                && Array.isArray(raw.modes) && raw.modes.length
+                && (isObj(raw.weekly) ? !isNaN(Date.parse(raw.weekly.first)) : !isNaN(Date.parse(raw.start)))
+                && (raw.end == null || !isNaN(Date.parse(raw.end)));
+            if (!ok) { console.warn('Live event skipped (not in the expected format):', raw && raw.id); return; }
+            const ev = { ...raw, live: true };
+            ['rewards', 'camos', 'tasks'].forEach((k) => {
+                if (k in ev) ev[k] = Array.isArray(ev[k]) ? ev[k].filter(isObj) : [];
+                if (k !== 'rewards' && ev[k]) ev[k] = ev[k].filter(item => typeof item.id === 'string' && item.id);
+            });
+            if (ev.tasks) ev.tasks.forEach(t => { if ('cost' in t && !Array.isArray(t.cost)) delete t.cost; if (t.cost) t.cost = t.cost.filter(c => Array.isArray(c) && typeof c[0] === 'string'); });
+            if ('notes' in ev) ev.notes = strings(ev.notes);
+            const sources = strings(raw.sources), unconfirmed = strings(raw.unconfirmed);
+            ev.sources = Array.isArray(raw.sources) ? sources.join(', ') : (typeof raw.sources === 'string' ? raw.sources : '');
+            if (unconfirmed.length) ev.verify = `Unconfirmed: ${unconfirmed.join('; ')}. Check in game.`;
+            else if (Array.isArray(raw.sources) && sources.length < 2) ev.verify = 'Unconfirmed: from one source only. Check in game.';
+            const i = list.findIndex(e => e.id === ev.id);
+            if (i >= 0) list[i] = ev; else list.push(ev);
+        });
+        if (typeof live.updated === 'string' && !isNaN(Date.parse(live.updated))) appData.liveEventsUpdated = live.updated;
+    };
+    mergeLiveEvents(window.MW4_LIVE_EVENTS);
+
     const gunTypeArray = appData.gunTypes || [];
     const weapons = appData.weapons || {};
     const weaponsByType = appData.weaponsByType || {};
@@ -3215,6 +3249,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!shown) rightPanel.appendChild(el('p', 'bp-empty', 'No events match this filter.'));
         if (appData.eventsChecked) rightPanel.appendChild(el('p', 'event-footnote', appData.eventsChecked));
+        if (appData.liveEventsUpdated) rightPanel.appendChild(el('p', 'event-footnote', `Live event updates (live-events folder) last checked ${appData.liveEventsUpdated}.`));
     };
 
     const buildEventCard = (ev, t, now) => {
@@ -3383,6 +3418,7 @@ document.addEventListener('DOMContentLoaded', () => {
         (ev.notes || []).forEach(n => card.appendChild(el('p', 'event-note', n)));
         if (ev.verify) card.appendChild(el('p', 'upg-verify event-verify', `⚠ ${ev.verify}`));
         if (ev.sources) card.appendChild(el('p', 'event-sources', `Sources: ${ev.sources}`));
+        if (ev.live) card.appendChild(el('p', 'event-sources event-live-note', `LIVE UPDATE${ev.checked ? ` · checked ${ev.checked}` : ''}`));
         return card;
     };
 

@@ -1,0 +1,133 @@
+// Live events: the checker (tools/check-live-events.js) refuses bad updates, and the app merges
+// live-events/events.js over the built-in events (replace by id, add new, skip broken entries).
+// usage: npm test (all suites) or: node tests/test-live-events.js
+const { chromium } = require('playwright-core');
+const path = require('path');
+const fs = require('fs');
+
+const projectDir = process.argv[2] || path.resolve(__dirname, '..');
+const outDir = path.join(__dirname, 'output');
+fs.mkdirSync(outDir, { recursive: true });
+const url = 'file:///' + path.join(projectDir, 'index.html').split(path.sep).join('/');
+const KEY = 'mw4-tracker-v1';
+const NOW = '2026-12-16T12:00:00-08:00'; // X01 is live
+const { checkLiveEvents, loadBuiltInEvents } = require(path.join(projectDir, 'tools', 'check-live-events.js'));
+
+let pass = 0, fail = 0;
+const check = (label, ok, detail = '') => {
+    if (ok) { pass++; console.log('  PASS ' + label); }
+    else { fail++; console.log('  FAIL ' + label + (detail ? '  -> ' + detail : '')); }
+};
+
+const shippedText = fs.readFileSync(path.join(projectDir, 'live-events', 'events.js'), 'utf8');
+const builtIn = loadBuiltInEvents(projectDir);
+const today = new Date(NOW);
+const asFile = (obj) => `// test\nwindow.MW4_LIVE_EVENTS = ${JSON.stringify(obj, null, 2)};\n`;
+const good = () => ({
+    id: 'test-event', name: 'TEST EVENT', modes: ['dmz'], kind: 'Trades', start: '2026-12-15T10:00:00-08:00', end: '2027-01-05T10:00:00-08:00',
+    summary: 'A test.', checked: '2026-12-15', sources: ['site one', 'site two'],
+    tasks: [{ id: 'trade-a', name: 'TRADE A', rarity: 'epic', cost: [['CPU', 6], ['Gilded Maritime Relic', 5, 'epic']] }, { id: 'all-done', name: 'ALL', auto: 'all' }]
+});
+const run = (events, opts = {}) => checkLiveEvents(asFile({ format: 1, updated: '2026-12-15', events }), { builtIn, today, ...opts });
+const has = (res, re) => res.errors.some(e => re.test(e));
+
+(async () => {
+    // ---------------------------------------------------------------
+    console.log('\n1. The checker');
+    const shipped = checkLiveEvents(shippedText, { builtIn, today });
+    check('The shipped live-events/events.js passes', shipped.errors.length === 0, shipped.errors.join(' | '));
+    check('It holds Resupply Run: X01 (moved out of mw4-data.js)', shipped.data.events.some(e => e.id === 'resupply-run-x01') && !builtIn.some(e => e.id === 'resupply-run-x01'));
+    check('A good event passes', run([good()]).errors.length === 0, run([good()]).errors.join(' | '));
+    const weekly = { ...good(), id: 'weekly-test', start: undefined, end: undefined, weekly: { first: '2026-11-21T10:00:00-08:00', hours: 24, label: 'Every Friday' } };
+    delete weekly.start; delete weekly.end;
+    check('A weekly event passes', run([weekly]).errors.length === 0, run([weekly]).errors.join(' | '));
+
+    const code = shippedText.replace(/;\s*$/, '; alert("hi");\n');
+    check('Refuses code after the data', has(checkLiveEvents(code, { builtIn, today }), /JSON|data, no code/));
+    check('Refuses a file that does something else', has(checkLiveEvents('fetch("https://example.com");', { builtIn, today }), /data, no code/));
+    check('Refuses a /* */ comment (only // lines are allowed around the data)', has(checkLiveEvents(shippedText.replace(/^window\.MW4/m, '/* x */ window.MW4'), { builtIn, today }), /data, no code/));
+    check('Refuses an unknown top-level key', has(checkLiveEvents(asFile({ format: 1, updated: '2026-12-15', events: [], extra: 1 }), { builtIn, today }), /Unknown top-level key/));
+    check('Refuses a start with no time zone', has(run([{ ...good(), start: '2026-12-15T10:00:00' }]), /"start" must be a time with its time zone/));
+    check('Refuses an end before the start', has(run([{ ...good(), end: '2026-12-01T10:00:00-08:00' }]), /after "start"/));
+    check('Refuses end: null without an endNote', has(run([{ ...good(), end: null }]), /endNote/));
+    check('Refuses the same id twice', has(run([good(), good()]), /same id is used twice/));
+    check('Refuses an id with capitals or spaces', has(run([{ ...good(), id: 'Test Event' }]), /"id" must be lowercase/));
+    check('Refuses an unknown mode', has(run([{ ...good(), modes: ['dmz', 'zombies'] }]), /"modes"/));
+    check('One source → must say what is unconfirmed', has(run([{ ...good(), sources: ['codcentral'] }]), /only one source/)
+        && run([{ ...good(), sources: ['codcentral'], unconfirmed: ['the costs (codcentral only)'] }]).errors.length === 0);
+    check('Refuses "verify" (the agent writes "unconfirmed": [...])', has(run([{ ...good(), verify: 'x' }]), /unknown key "verify".*unconfirmed/));
+    check('Refuses a misspelt key', has(run([{ ...good(), sumary: 'x' }]), /unknown key "sumary"/));
+    check('Refuses a missing "checked" date, and one in the future', has(run([{ ...good(), checked: undefined }]), /"checked"/) && has(run([{ ...good(), checked: '2027-02-01' }]), /future/));
+    check('Refuses a bad rarity on a cost', has(run([{ ...good(), tasks: [{ id: 'a', name: 'A', cost: [['CPU', 6, 'mythic']] }] }]), /"cost"/));
+    check('Refuses an amount that isn\'t a whole number above 0', has(run([{ ...good(), tasks: [{ id: 'a', name: 'A', cost: [['CPU', 0]] }] }]), /"cost"/));
+    check('Refuses two "auto" tasks', has(run([{ ...good(), tasks: [{ id: 'a', name: 'A', auto: 'all' }, { id: 'b', name: 'B', auto: 'all' }] }]), /only one task/));
+    check('Refuses HTML in any text', has(run([{ ...good(), summary: 'Hi <img src=x onerror=alert(1)>' }]), /no HTML/));
+    check('Refuses rewards that don\'t go up with a counter', has(run([{ ...good(), counter: true, rewards: [{ at: 5, text: 'a' }, { at: 3, text: 'b' }] }]), /going up/));
+    const nc = builtIn.find(e => e.id === 'natural-concealment');
+    const ncLive = { ...nc, checked: '2026-12-15', sources: ['a', 'b'] };
+    delete ncLive.verify;
+    check('Replacing a built-in event: allowed, with a note', run([ncLive]).errors.length === 0 && run([ncLive]).warnings.some(w => /replaces the built-in event "natural-concealment"/.test(w)), run([ncLive]).errors.join(' | '));
+    check('…but it must keep every camo id (saved ticks)', has(run([{ ...ncLive, camos: ncLive.camos.slice(1) }]), new RegExp(`camo "${nc.camos[0].id}", which is gone`)));
+    const base = asFile({ format: 1, updated: '2026-12-14', events: [good()] });
+    check('Compared with main: a task id can\'t disappear', has(run([{ ...good(), tasks: good().tasks.slice(1) }], { baseText: base }), /task "trade-a", which is gone/));
+    check('Compared with main: an event can\'t be removed while it\'s on or recently over', has(run([], { baseText: base }), /"test-event" was removed/));
+    check('…but it can once it\'s been over for 30 days', run([], { baseText: base, today: new Date('2027-02-10T00:00:00Z') }).errors.length === 0);
+
+    // ---------------------------------------------------------------
+    console.log('\n2. The app reads the live file');
+    const browser = await chromium.launch({ channel: 'msedge', headless: true });
+    const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, timezoneId: 'America/Los_Angeles' });
+    const page = await context.newPage();
+    await page.clock.install({ time: new Date(NOW) });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
+    const card = (id) => page.locator(`.event-card[data-event="${id}"]`);
+    const ui = { ui: { mode: 'events', view: 'detail', eventFilter: 'all', eventMode: 'all' } };
+    await page.goto(url);
+    await page.evaluate(([KEY, s]) => localStorage.setItem(KEY, JSON.stringify(s)), [KEY, ui]);
+    await page.reload();
+    const x01 = await page.evaluate(() => window.MW4_TRACKER_DATA.events.find(e => e.id === 'resupply-run-x01'));
+    check('index.html loads live-events/events.js and X01 is in the app\'s events', !!x01 && x01.live === true);
+    check('Its list of sources becomes the sources line', /^official blog/.test(x01.sources) && /codcentral/.test(x01.sources));
+    check('Its "unconfirmed" list becomes the ⚠ line', (await card('resupply-run-x01').locator('.event-verify').textContent()).startsWith('⚠ Unconfirmed: the trade costs'));
+    check('The card says LIVE UPDATE and when it was checked', (await card('resupply-run-x01').locator('.event-live-note').textContent()) === 'LIVE UPDATE · checked 2026-12-15');
+    check('The footnote says when the live events were last checked', (await page.locator('.event-footnote').allTextContents()).some(t => t.includes('last checked 2026-12-15')));
+    check('Built-in events don\'t say LIVE UPDATE', await card('natural-concealment').locator('.event-live-note').count() === 0);
+    await page.setViewportSize({ width: 1400, height: 2000 });
+    await card('resupply-run-x01').scrollIntoViewIfNeeded();
+    await card('resupply-run-x01').screenshot({ path: path.join(outDir, 'live-events.png') });
+    await page.setViewportSize({ width: 1400, height: 900 });
+
+    // ---------------------------------------------------------------
+    console.log('\n3. Replace, add and skip (test data in place of the file)');
+    const ncCamo = nc.camos.find(c => !c.auto).id;
+    const fake = {
+        format: 1, updated: '2026-12-16', events: [
+            { ...ncLive, name: 'NATURAL CONCEALMENT (UPDATED)', sources: ['only-one-site'] },
+            { ...good(), id: 'brand-new-event', name: 'BRAND NEW EVENT', start: '2026-12-16T10:00:00-08:00' },
+            { id: 'broken-no-name', modes: ['dmz'], start: '2026-12-16T10:00:00-08:00' },
+            { id: 'bad-lists', name: 'BAD LISTS', modes: ['mp'], kind: 'Test', summary: 'x', start: '2026-12-16T10:00:00-08:00', end: '2026-12-20T10:00:00-08:00',
+              tasks: 'nope', camos: [null, { name: 'no id' }], notes: 'not a list', rewards: [1, { text: 'ok' }] }
+        ]
+    };
+    await context.addInitScript((fake) => {
+        Object.defineProperty(window, 'MW4_LIVE_EVENTS', { get: () => fake, set: () => {}, configurable: true });
+    }, fake);
+    await page.evaluate(([KEY, s]) => localStorage.setItem(KEY, JSON.stringify(s)), [KEY, { ...ui, events: { 'natural-concealment': { count: 0, camos: { [ncCamo]: true } } } }]);
+    await page.reload();
+    const ids = await page.evaluate(() => window.MW4_TRACKER_DATA.events.map(e => e.id));
+    check('A live event with a built-in id replaces it (no duplicate)', ids.filter(i => i === 'natural-concealment').length === 1
+        && (await card('natural-concealment').locator('.event-name').textContent()).includes('(UPDATED)'));
+    check('…and your saved ticks on it carry over', await card('natural-concealment').locator(`.event-camo input:checked`).count() === 1);
+    check('…with one source only, the ⚠ line says so by itself', (await card('natural-concealment').locator('.event-verify').textContent()) === '⚠ Unconfirmed: from one source only. Check in game.');
+    check('A new event is added (BRAND NEW EVENT, live)', await card('brand-new-event').count() === 1 && await page.locator('.event-heading-live + .event-list .event-card[data-event="brand-new-event"]').count() === 1);
+    check('…with its trades and costs', await card('brand-new-event').locator('.event-task').count() === 2 && await card('brand-new-event').locator('.event-task-chip').count() === 2);
+    check('A broken entry (no name) is skipped', !ids.includes('broken-no-name'));
+    check('Bad lists inside an entry are dropped, the card still shows', await card('bad-lists').count() === 1 && await card('bad-lists').locator('.event-task, .event-camo').count() === 0);
+    check('No JS errors from any of it', errors.length === 0, errors.join(' | '));
+
+    await browser.close();
+    console.log(`\n${pass} passed, ${fail} failed`);
+    process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

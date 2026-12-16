@@ -30,6 +30,7 @@ const suites = [
     ['test-my-pins.js', 'MY PINS (add, note, type, move, delete, list, saved)'],
     ['test-reference.js', 'DMZ Reference (pictures, codes, your notes)'],
     ['test-events.js', 'EVENTS tab (countdowns, counters, event camos)'],
+    ['test-live-events.js', 'Live events (live-events folder, checker, merge over built-in events)'],
     ['test-mastery.js', 'Mastery tab'],
     ['test-backup.js', 'Export / Reset / Import']
 ];

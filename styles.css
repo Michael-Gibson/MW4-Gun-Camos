@@ -4006,3 +4006,6 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 .mat-chip.event-task-chip[class*="rarity-"]:hover { color: var(--r); border-color: color-mix(in srgb, var(--r) 55%, transparent); background: transparent; }
 .event-task.done .mat-chip.event-task-chip { opacity: 0.55; }
 .event-task:not(.done) .event-camo-name[class*="rarity-"] { color: var(--r); }
+
+/* EVENTS: an event from the live-events folder says so (and when it was checked) */
+.event-live-note { font: 700 0.62rem var(--font-display); letter-spacing: 0.12em; color: var(--accent); opacity: 0.8; }

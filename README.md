@@ -87,6 +87,7 @@ Everything on in MW4 right now and what's coming, across Multiplayer, DMZ and Wa
 - **Event camos:** tick each one as you earn it, with its Multiplayer, DMZ and Warzone challenge. A mastery camo (e.g. Woodfall) ticks itself once the rest are done. Your counts and ticks are saved, so a returning event (like Natural Concealment round 2) keeps them.
 - **Trade lists:** events where you trade items in (like **Resupply Run: X01**) list every trade with its costs as coloured chips (by rarity, like the 3D Printer). Tick each trade when you've done it; the reward for doing them all (the Advanced SERE Kit) ticks itself.
 - Each card lists its rewards, notes, sources, and a ⚠ note where sites disagree or a fact comes from one site only.
+- **Live updates (the `live-events/` folder):** events can also come from `live-events/events.js`, written in one standard format (see [live-events/README.md](live-events/README.md)) so a daily agent can keep them up to date. A live event replaces the built-in event with the same id (your ticks and counts carry over) or is added; its card says **LIVE UPDATE · checked (date)**, and anything from one source only shows as the ⚠ line by itself. Resupply Run: X01 is the first one. `node tools/check-live-events.js` checks the file: it must be data only, with times in a time zone, sources, unconfirmed facts listed, and no camo or trade id removed. Entries that don't fit are skipped, so a bad update can't break the app.
 
 ### Challenges
 
@@ -121,6 +122,7 @@ The `tests/` folder has browser tests that drive the real app in headless Micros
 - DMZ Reference (the list, search and filter, codes, steps and places, pictures full size, your notes, links with key pages);
 - Notes & Materials (layout, shopping list, messages, sorting);
 - 3D Printer upgrades and costs;
+- the EVENTS tab, and live events (the `live-events/` checker, and merging them over the built-in events);
 - the Mastery tab;
 - Export, Reset and Import, including old backups.
 
@@ -170,6 +172,7 @@ All game data is in [`mw4-data.js`](mw4-data.js), and the app logic in [`script.
 | 3D Printer categories and recipes | `dmzSettings.recipeCategories`, `recipeCatalog` (optional `note` shows on the card) and `upgradeCatalog` (bump `catalogVersion` after changing rarity or obtained flags on existing items) |
 | Materials and crafting costs | `dmzSettings.materialCatalog` and `craftingRecipes` (add a `materialRenames` entry when you rename a material) |
 | 3D Printer upgrade costs per tier | `dmzSettings.upgradeCosts` (cash, items, what the tier gives, and an optional `verify` note) |
+| Live and upcoming events kept up to date | `live-events/events.js` (format in `live-events/README.md`; check with `node tools/check-live-events.js`). Built-in events stay in `events` in `mw4-data.js`; a live event with the same id replaces one |
 | Challenge quick-start buttons | `dmzSettings.challengeTemplates` |
 
 Tier and rarity colors are defined in [`styles.css`](styles.css) under **TIER COLORS** and **RARITY COLORS**. Harmonic Break and Divergence also have a block at the end, **CAMO-LIKE TIER COLOURS**: Harmonic Break is metallic red with angled lines, and Divergence is a rainbow mirror (the `--prism` gradient on its borders, bars and swatches, because one colour can't be a rainbow).
@@ -214,6 +217,12 @@ Your raw map screenshots go in `map-screenshots/`, which isn't committed (only t
 Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-15
+
+- **Live events folder (step 1 of automatic event updates):** a new `live-events/` folder holds events in one standard format ([live-events/README.md](live-events/README.md)), ready for a daily live event data agent.
+  - The app reads `live-events/events.js` on start: each event replaces the built-in event with the same id (saved ticks carry over) or is added. Its card says **LIVE UPDATE · checked (date)**, the footnote says when the folder was last checked, and its `unconfirmed` list (or a single source) becomes the ⚠ line. Broken entries are skipped.
+  - **Resupply Run: X01 moved there** from `mw4-data.js` (same id, so ticks are kept).
+  - **Checker:** `node tools/check-live-events.js [file] [--base <version on main>]` refuses anything that isn't plain data, times without a time zone, single-source facts not marked unconfirmed, HTML, unknown keys, and removed camo, trade or event ids.
+- **Tests:** new `tests/test-live-events.js` (42 checks): the checker accepts the real file and refuses 20+ kinds of bad update; the app loads the file, replaces and adds events, keeps your ticks and skips broken entries without errors.
 
 - **The earned Divergence box is the rainbow all over:** it used to be silver with a faint tint inside the rainbow border. Now the whole box is the same flowing rainbow as the border (slowly moving, still if your system is set to reduce motion), with silver mirror diamonds on top and a lighter dark fade so the colours show right across. The EARNED badge and the small note get a dark backing, and the description and AUTOMATIC line are brighter, so the text stays readable over the bright colours.
 - **Tests:** `test-camo-looks.js` checks that the box uses the same rainbow colours as its border, the lighter fade and the EARNED badge's backing (36 checks).

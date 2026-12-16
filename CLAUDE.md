@@ -1,6 +1,6 @@
 # MW4 Camo Tracker: working notes for Claude
 
-A plain HTML/CSS/JS tracker for Call of Duty: Modern Warfare 4. Game data is in `mw4-data.js`, app logic in `script.js`, styles in `styles.css`. The README explains the features and data layout.
+A plain HTML/CSS/JS tracker for Call of Duty: Modern Warfare 4. Game data is in `mw4-data.js` (live and upcoming events can also be in `live-events/events.js`, a data-only file in the format of `live-events/README.md`, checked by `node tools/check-live-events.js`), app logic in `script.js`, styles in `styles.css`. The README explains the features and data layout.
 
 ## MW4 research agents: use them every session
 
