@@ -3957,6 +3957,37 @@ body.map-expanded #gunListContainer { margin-top: 0; }
     animation: prism-flow 6s linear infinite alternate;
     box-shadow: var(--prism-glow);
 }
+/* earned: the whole box is the same rainbow mirror as its border (the owner's request, 15 Dec):
+   the --prism rainbow flowing slowly under silver mirror diamonds, and a lighter dark fade on the
+   left than the other looks so the colours show across the box while the text stays readable */
+.camo-row.camo-look.look-divergence.done::before {
+    background:
+        linear-gradient(60deg, rgba(255, 255, 255, 0.3) 25%, transparent 25% 50%, rgba(0, 0, 0, 0.16) 50% 75%, transparent 75%) 0 0 / 36px 62px,
+        linear-gradient(-60deg, rgba(255, 255, 255, 0.2) 25%, transparent 25% 50%, rgba(0, 0, 0, 0.12) 50% 75%, transparent 75%) 0 0 / 36px 62px,
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 45%, rgba(0, 0, 0, 0.18)),
+        var(--prism) 0 0 / 160% 100%;
+    animation: divergence-flow 6s linear infinite alternate;
+}
+.camo-row.camo-look.look-divergence.done::after {
+    background:
+        linear-gradient(90deg, rgba(6, 8, 7, 0.55) 0%, rgba(6, 8, 7, 0.3) 45%, rgba(6, 8, 7, 0) 100%),
+        linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%) 0 0 / 300% 100%;
+}
+@keyframes divergence-flow { from { background-position: 0 0, 0 0, 0 0, 0% 0; } to { background-position: 0 0, 0 0, 0 0, 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .camo-row.camo-look.look-divergence.done::before { animation: none; } }
+/* the small text and the EARNED badge keep a dark backing over the bright colours */
+.camo-row.camo-look.look-divergence.done .camo-lock.open { background: rgba(6, 8, 7, 0.78); }
+.camo-row.camo-look.look-divergence.done .camo-unlock,
+.camo-row.camo-look.look-divergence.done .camo-challenge { color: #eef1f4; text-shadow: 0 1px 3px rgba(0, 0, 0, 1), 0 0 8px rgba(0, 0, 0, 0.9); }
+.camo-row.camo-look.look-divergence.done .camo-unlock { opacity: 1; }
+.camo-row.camo-look.look-divergence.done .camo-lock-note,
+.camo-row.camo-look.look-divergence.done .camo-lock-detail {
+    display: table; /* the backing hugs the text */
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(6, 8, 7, 0.6);
+    color: #e4e8ec;
+}
 /* MASTERY tab: the Divergence box once 33 Harmonic Breaks are in */
 .mastery-gate.ready {
     border-color: transparent;

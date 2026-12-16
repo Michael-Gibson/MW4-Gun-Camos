@@ -54,7 +54,18 @@ const check = (label, ok, detail = '') => {
     }
     check('Gold and Platinum are still (not animated in game); Harmonic Break and Divergence move',
         (await look(row('GOLD'), '::after')).anim === 'none' && (await look(row('PLATINUM'), '::after')).anim === 'none'
-        && (await look(row('HARMONIC BREAK'), '::after')).anim === 'camo-sheen' && (await look(row('DIVERGENCE'), '::before')).anim === 'camo-shift');
+        && (await look(row('HARMONIC BREAK'), '::after')).anim === 'camo-sheen' && (await look(row('DIVERGENCE'), '::before')).anim === 'divergence-flow');
+    const divFill = await look(row('DIVERGENCE'));
+    const divBorder = await row('DIVERGENCE').evaluate(n => getComputedStyle(n).backgroundImage);
+    check('Divergence: the whole box is the rainbow mirror, the same colours as its border (pink to cyan under silver diamonds)',
+        ['rgb(255, 95, 162)', 'rgb(255, 242, 122)', 'rgb(95, 212, 255)', 'rgb(155, 123, 255)'].every(c => divFill.img.includes(c) && divBorder.includes(c))
+        && (divFill.img.match(/linear-gradient/g) || []).length >= 4, divFill.img.slice(0, 120));
+    check('Divergence: a lighter dark fade than the other looks, so the colours show across the box',
+        /rgba\(6, 8, 7, 0\.55\)/.test((await look(row('DIVERGENCE'), '::after')).img) && /rgba\(6, 8, 7, 0\.78\)/.test((await look(row('GOLD'), '::after')).img));
+    const badgeBg = await row('DIVERGENCE').locator('.camo-lock.open').evaluate(n => getComputedStyle(n).backgroundColor);
+    check('Divergence: the EARNED badge has a dark backing over the rainbow', badgeBg === 'rgba(6, 8, 7, 0.78)', badgeBg);
+    await row('DIVERGENCE').scrollIntoViewIfNeeded();
+    await row('DIVERGENCE').screenshot({ path: path.join(outDir, 'looks-divergence-card.png') });
     check('Military camos get no camo look', !(await row('MILITARY 1').getAttribute('class')).includes('camo-look'));
     check('The camo names stay white over the pattern', (await row('GOLD').locator('.camo-name').evaluate(n => getComputedStyle(n).color)) === 'rgb(255, 255, 255)');
     const plat = (await look(row('PLATINUM'))).img;
