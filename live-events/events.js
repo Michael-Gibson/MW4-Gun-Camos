@@ -5,7 +5,7 @@
 // Updates arrive as pull requests that change only this file: GitHub merges them once every check passes.
 window.MW4_LIVE_EVENTS = {
   "format": 1,
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "events": [
     {
       "id": "resupply-run-x01",
@@ -161,7 +161,7 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "The trade valuables are only found in X01, mostly in safes and weapons lockers in the key rooms: Medal of Unquestioning Service (Rare, $2,500), Animal Trial Records: R-4 (Rare, $3,000), R-4 Bio-Compound (Rare, $3,000; common: the flooded barracks, Deep Vault, Executive Room), Gilded Maritime Relic (Epic, $7,000; key-room safes, most often the Tech Lab), Ceramic Pup of Loyalty (Epic, $6,000; key rooms and hidden rooms), Weapons Grade Isotope (Legendary, $12,000, dmzmap says $24,000; behind keycard doors only). Keep them for the trades instead of selling."
       ],
-      "checked": "2026-12-15",
+      "checked": "2026-12-16",
       "sources": [
         "official blog (via GamesBeat, GamingTrend): dates, rewards, SERE Kit",
         "codcentral: trades, costs, valuables",
@@ -175,6 +175,47 @@ window.MW4_LIVE_EVENTS = {
       ],
       "unconfirmed": [
         "the trade costs, the vendor (Grigori), \"each trade gives 2\" and the 2 keycards come from one site only (codcentral, 15 Dec)"
+      ]
+    },
+    {
+      "id": "seasonal-supply-crates",
+      "name": "SEASONAL SUPPLY CRATES",
+      "modes": [
+        "wz"
+      ],
+      "kind": "Warzone",
+      "start": "2026-12-16T10:00:00-08:00",
+      "end": null,
+      "endNote": "not announced",
+      "timeUnknown": true,
+      "timeNote": "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+      "summary": "Slay Drop, a holiday public event in Warzone Battle Royale and Resurgence: a festive aircraft drops several Holiday Gift Crates into the match. Open 3 Slay Drop crates for the Slay Drop camo, but watch out: some gifts explode.",
+      "camos": [
+        {
+          "id": "slay-drop",
+          "name": "SLAY DROP",
+          "group": "WEAPON CAMO",
+          "challenge": {
+            "wz": "Open 3 Slay Drop Crates in Warzone"
+          }
+        }
+      ],
+      "notes": [
+        "Crates can hold Specialist or Classified Weapons, but not every crate has one. Some hold an explosive \"surprise\" instead.",
+        "The 16 Dec Scheduled Operation names Hajin; the public event is reported for Core Battle Royale and Resurgence maps.",
+        "In game (12 Dec) Slay Drop was already listed with the event camos, locked: \"Open 3 Slay Drop Crates\". It isn't the Christmas Truce camo (that one is Printed)."
+      ],
+      "checked": "2026-12-16",
+      "sources": [
+        "official Season 1 Reloaded announcement (quoted by theclick, theloadout, dotesports): Slay Drop public event, gift crates, explosive surprises, 16 Dec",
+        "theclick, ksgamingmedia, gfuel, games.gg, unplayed: 16 Dec date, Hajin",
+        "DETONATED (X), theclick, boostingfactory: Open 3 Slay Drop Crates for the camo",
+        "codcentral, gamerant, mmoexp (built-in sources)"
+      ],
+      "unconfirmed": [
+        "The official notes quoted by sites don't state the camo's \"Open 3 crates\" challenge; it comes from community sites and the in-game listing (12 Dec). Check the challenge in game.",
+        "Which maps have Slay Drop: one site (theclick, 16 Dec) says all Core Battle Royale and Resurgence maps; the 16 Dec operation names only Hajin.",
+        "No end date or start time has been published."
       ]
     }
   ]
