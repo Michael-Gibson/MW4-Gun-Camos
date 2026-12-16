@@ -266,6 +266,111 @@ const check = (label, ok, detail = '') => {
     s = (await saved()).camos.track[G];
     check('TICK saves them (Smoke, Platinum, Harmonic Break)', s.sp1 && s.platinum && s.harmonic && !s.mil2);
 
+    // ---------------------------------------------------------------
+    console.log('\n2c. QUICK TICK in reverse: UNTICK, and CLEAR');
+    const SOME = { mil1: true, mil2: true, mil3: true, mil4: true, mil5: true, gold: true };
+    await open({ camos: { track: { [G]: ALL14, [G2]: SOME } }, ui: trackUi() });
+    await page.click('.quick-tick-btn');
+    const u = page.locator('dialog.quick-tick');
+    const ucell = (gun, key) => u.locator(`tr[data-gun="${gun}"] .qt-cell[data-key="${key}"]`);
+    const upicked = (gun) => u.locator(`tr[data-gun="${gun}"] .qt-cell.picked`).evaluateAll(ns => ns.map(n => n.dataset.key));
+    const ucount = () => u.locator('.qt-count').textContent();
+    const upicks = () => u.locator('.qt-cell.picked').count();
+    check('QUICK TICK opens on TICK, with a TICK / UNTICK switch', (await u.locator('.qt-mode-tick').getAttribute('aria-pressed')) === 'true'
+        && (await u.locator('.qt-mode-untick').getAttribute('aria-pressed')) === 'false' && !(await u.getAttribute('class')).includes('untick'));
+    await ucell(data.all[3], 'mil1').click();
+    await u.locator('.qt-mode-untick').click();
+    check('Switching to UNTICK drops the TICK picks; the button reads UNTICK', /Nothing picked yet/.test(await ucount())
+        && (await u.locator('.qt-tick').textContent()) === 'UNTICK' && await u.locator('.qt-tick').isDisabled() && (await u.getAttribute('class')).includes('untick'));
+    check('UNTICK: ticked boxes can be picked, boxes not ticked can\'t', await ucell(G2, 'gold').isEnabled() && (await ucell(G2, 'gold').getAttribute('class')).includes('ticked')
+        && await ucell(G2, 'mil6').isDisabled() && (await ucell(G2, 'mil6').getAttribute('class')).includes('off'));
+    check('The help line and the Military option explain the reverse', /UNTICK takes them all off/.test(await u.locator('.qt-sub').textContent())
+        && /picking M3 to untick also picks M4–M8/.test(await u.locator('.qt-option').textContent()));
+    await ucell(G2, 'gold').click();
+    check('Tapping a ticked box picks it to untick (✕); the footer counts', (await ucell(G2, 'gold').textContent()) === '✕'
+        && /1 camo picked to untick on 1 weapon/.test(await ucount()) && (await u.locator('.qt-tick').textContent()) === 'UNTICK 1');
+    await ucell(G2, 'gold').click();
+    check('Tapping it again unpicks it', /Nothing picked yet/.test(await ucount()) && (await ucell(G2, 'gold').textContent()) === '✓');
+    await ucell(G2, 'mil3').click();
+    check('Military in order, reversed: picking M3 to untick also picks M4–M5 (M1–M2 stay)', (await upicked(G2)).join(',') === 'mil3,mil4,mil5');
+    await ucell(G2, 'mil4').click();
+    check('…unpicking M4 also unpicks M3 (you keep M4, so you keep M1–M3)', (await upicked(G2)).join(',') === 'mil5');
+    await u.locator('.qt-clear').click();
+    await u.locator(`[data-qt="gun:${G}"]`).click();
+    check('A gun\'s name picks its whole row to untick (all 14)', (await upicked(G)).length === 14 && /\ball\b/.test(await u.locator(`[data-qt="gun:${G}"]`).getAttribute('class')));
+    await u.locator(`[data-qt="gun:${G}"]`).click();
+    check('…and tapping it again unpicks the row', await upicks() === 0);
+    await u.locator('[data-qt="col:mil1"]').click();
+    check('A camo at the top picks it on every gun that has it ticked, plus the Military above it (M1–M8 + M1–M5 = 13)', await upicks() === 13
+        && (await upicked(G2)).join(',') === 'mil1,mil2,mil3,mil4,mil5');
+    await u.locator('.qt-clear').click();
+    await u.locator('.qt-military-order').uncheck();
+    await u.locator('[data-qt="col:mil1"]').click();
+    check('…with Military in order off, just M1 on both guns (2)', await upicks() === 2);
+    await u.locator('.qt-clear').click();
+    await u.locator('.qt-military-order').check();
+    await u.locator('[data-qt="band:COMPLETIONIST"]').click();
+    check('A group band picks that group\'s ticked camos (Gold/Plat/HB on one gun, Gold on the other: 4)', await upicks() === 4);
+    check('A class with nothing ticked can\'t be pressed, and its box is empty', await u.locator('[data-qt="class:1"]').isDisabled()
+        && (await u.locator('[data-qt="class:1"] .qt-box').textContent()) === '');
+    // CLEAR with some picked
+    check('CLEAR is ready as soon as something is picked', await u.locator('.qt-clear').isEnabled());
+    await u.locator('.qt-clear').click();
+    check('CLEAR with some picked drops them all', await upicks() === 0 && await u.locator('.qt-clear').isDisabled() && /Nothing picked yet/.test(await ucount()));
+    // CLEAR with everything picked
+    await u.locator('[data-qt="class:0"]').click();
+    check('A class heading picks everything ticked in it (14 + 6 = 20)', await upicks() === 20 && /\ball\b/.test(await u.locator('[data-qt="class:0"]').getAttribute('class')));
+    await u.locator('.qt-clear').click();
+    check('CLEAR with everything picked drops them all too', await upicks() === 0 && /\bnone\b/.test(await u.locator('[data-qt="class:0"]').getAttribute('class')));
+    // CLEAR works the same in TICK mode, with everything picked
+    await u.locator('.qt-mode-tick').click();
+    for (const g of ['MILITARY', 'SPECIAL', 'COMPLETIONIST']) await u.locator(`[data-qt="band:${g}"]`).click();
+    const allOpen = await upicks();
+    await u.locator('.qt-clear').click();
+    check(`TICK mode: CLEAR with every open camo picked (${allOpen}) drops them all`, allOpen > 100 && await upicks() === 0);
+    // UNTICK saves
+    await u.locator('.qt-mode-untick').click();
+    await u.locator('[data-qt="band:COMPLETIONIST"]').click();
+    await ucell(G2, 'mil5').click();
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(outDir, 'quick-tick-untick.png') });
+    await u.locator('.qt-tick').click();
+    await page.waitForTimeout(200);
+    s = (await saved()).camos.track;
+    check('UNTICK 5 takes them all off at once and closes', await page.locator('dialog.quick-tick').count() === 0
+        && !s[G].gold && !s[G].platinum && !s[G].harmonic && s[G].mil1 && s[G].sp3
+        && !s[G2].gold && !s[G2].mil5 && s[G2].mil4 && s[G2].mil1);
+    const utoast = await page.locator('.toast').first().textContent();
+    check('A message says what was unticked', /✕ 5 CAMOS UNTICKED/.test(utoast) && /on 2 weapons/.test(utoast), utoast);
+    check('The gun page updates (Gold no longer ticked)', !(await row('GOLD').getAttribute('class')).includes('done'));
+    await page.click('.quick-tick-btn');
+    check('QUICK TICK opens on TICK again next time', (await page.locator('dialog.quick-tick .qt-mode-tick').getAttribute('aria-pressed')) === 'true');
+    await page.locator('dialog.quick-tick .qt-mode-untick').click();
+    await page.locator('dialog.quick-tick [data-qt="class:0"]').click();
+    await page.locator('dialog.quick-tick .qt-tick').click();
+    await page.waitForTimeout(200);
+    s = (await saved()).camos.track;
+    check('Untick everything in one go: nothing ticked is left', Object.keys(s[G] || {}).length === 0 && Object.keys(s[G2] || {}).length === 0);
+    await page.click('.quick-tick-btn');
+    await page.locator('dialog.quick-tick .qt-mode-untick').click();
+    check('With nothing ticked, UNTICK has nothing to pick', await page.locator('dialog.quick-tick .qt-cell:not(:disabled)').count() === 0
+        && await page.locator('dialog.quick-tick .qt-tick').isDisabled());
+    await page.keyboard.press('Escape');
+    // Divergence follows: untick one gun's Harmonic Break and its Divergence goes
+    await open({ camos: { track: Object.fromEntries(data.all.map(g => [g, { harmonic: true }])) }, ui: trackUi() });
+    check('(Harmonic Break on every gun: Divergence is on)', (await row('DIVERGENCE').getAttribute('class')).includes('done'));
+    await page.click('.quick-tick-btn');
+    await page.locator('dialog.quick-tick .qt-mode-untick').click();
+    await page.locator(`dialog.quick-tick tr[data-gun="${G}"] .qt-cell[data-key="harmonic"]`).click();
+    await page.locator('dialog.quick-tick .qt-tick').click();
+    await page.waitForTimeout(200);
+    check('Unticking this gun\'s Harmonic Break takes its Divergence off', !(await row('DIVERGENCE').getAttribute('class')).includes('done'));
+    await page.click('.quick-tick-btn');
+    await page.locator('dialog.quick-tick .qt-mode-untick').click();
+    check('Divergence has no box to untick (it\'s automatic)', await page.locator('dialog.quick-tick .qt-cell[data-key="divergence"]').count() === 0);
+    await page.keyboard.press('Escape');
+
     console.log('\n3. Phone');
     await page.setViewportSize({ width: 390, height: 844 });
     await open({ camos: { track: { [G]: { mil1: true } } }, ui: trackUi() });

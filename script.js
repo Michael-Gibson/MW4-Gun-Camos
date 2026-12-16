@@ -1303,13 +1303,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (added.length) saveState();
         return added;
     };
+    // The reverse (QUICK TICK's UNTICK mode): unticks every { gun, key } that is ticked, saves once.
+    // Returns the ones that were removed.
+    const untickMany = (mode, picks) => {
+        const removed = [];
+        picks.forEach(({ gun, key }) => {
+            if (mode === 'track' && key === 'divergence') return; // automatic, nothing to untick
+            if (!state.camos?.[mode]?.[gun]?.[key]) return;
+            delete state.camos[mode][gun][key];
+            removed.push({ gun, key });
+        });
+        if (removed.length) saveState();
+        return removed;
+    };
     // The camos you tick by hand (Divergence fills in by itself)
     const tickableEntries = (mode, gunName, view) => getEntries(mode, gunName, view).filter(e => !(mode === 'track' && e.camo.account));
     const camoNameOf = (mode, gunName, key) => (getEntries(mode, gunName).find(e => e.key === key) || {}).camo?.name || key;
-    const ticksToast = (mode, added) => {
+    const ticksToast = (mode, added, verb = 'TICKED') => {
         const guns = [...new Set(added.map(a => a.gun))];
         showToast({
-            label: `✓ ${added.length} CAMO${added.length === 1 ? '' : 'S'} TICKED`,
+            label: `${verb === 'TICKED' ? '✓' : '✕'} ${added.length} CAMO${added.length === 1 ? '' : 'S'} ${verb}`,
             name: guns.length === 1 ? describeTicked(added.map(a => camoNameOf(mode, a.gun, a.key))) : `on ${guns.length} weapons`,
             detail: guns.length === 1 ? guns[0] : guns.slice(0, 4).join(' · ') + (guns.length > 4 ? ` +${guns.length - 4} more` : '')
         });
@@ -1425,20 +1438,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const showBands = groups.some(g => g.section);
         const milCols = cols.filter(c => c.mil).sort((a, b) => a.mil - b.mil);
 
+        // TICK picks camos you haven't ticked; UNTICK (the reverse) picks ticked ones to take off.
+        // Every way of picking works the same in both. Switching drops the picks. Always opens on TICK.
+        let untick = false;
         const visibleGuns = () => gunsArray.flatMap((guns, t) => (typeFilter < 0 || typeFilter === t ? guns : []));
-        const isOpen = (gun, key) => !isChecked(mode, gun, key) && getEntries(mode, gun).some(e => e.key === key);
+        const hasCamo = (gun, key) => getEntries(mode, gun).some(e => e.key === key);
+        // A box you can pick: not ticked yet (TICK), or ticked (UNTICK)
+        const isOpen = (gun, key) => hasCamo(gun, key) && isChecked(mode, gun, key) === untick;
         const setPick = (gun, key, on) => {
             if (on) picked.set(pid(gun, key), { gun, key });
             else picked.delete(pid(gun, key));
         };
-        // Military in order (an option, saved): picking M5 also picks M1-M4, unpicking M3 also unpicks M4-M8
+        // Military in order (an option, saved). TICK: picking M5 also picks M1-M4, unpicking M3 also
+        // unpicks M4-M8. UNTICK, the other way round: picking M3 also picks M4-M8 (you can't keep M4
+        // without M3), unpicking M5 also unpicks M1-M4.
         const followMilitary = (gun, key, on) => {
             const c = cols.find(x => x.key === key);
             if (!c || !c.mil || !state.ui.qtMilitaryInOrder) return;
             milCols.forEach(m => {
                 if (!isOpen(gun, m.key)) return;
-                if (on && m.mil < c.mil) setPick(gun, m.key, true);
-                if (!on && m.mil > c.mil) setPick(gun, m.key, false);
+                const below = m.mil < c.mil, above = m.mil > c.mil;
+                if (on && (untick ? above : below)) setPick(gun, m.key, true);
+                if (!on && (untick ? below : above)) setPick(gun, m.key, false);
             });
         };
         // 'none' | 'some' | 'all' picked of the boxes still open, or 'done' when nothing is left to pick
@@ -1457,11 +1478,13 @@ document.addEventListener('DOMContentLoaded', () => {
             drawGrid();
         };
         const box = (st) => {
-            const b = el('span', `qt-box ${st}`, st === 'all' || st === 'done' ? '✓' : st === 'some' ? '–' : '');
+            // (UNTICK: a set with nothing ticked shows an empty faint box)
+            const b = el('span', `qt-box ${st}`, st === 'all' || (st === 'done' && !untick) ? '✓' : st === 'some' ? '–' : '');
             b.setAttribute('aria-hidden', 'true');
             return b;
         };
         const stateWords = { none: 'none picked', some: 'some picked', all: 'all picked', done: 'all ticked already' };
+        const untickWords = { ...stateWords, done: 'nothing ticked to untick' };
         // A button that picks a whole set (a group, a column, a class or a gun's row)
         const setButton = (cls, text, title, pairs, extra = {}) => {
             const st = pickState(pairs);
@@ -1469,7 +1492,7 @@ document.addEventListener('DOMContentLoaded', () => {
             b.type = 'button';
             b.appendChild(box(st));
             b.appendChild(el('span', 'qt-set-label', text));
-            b.title = `${title} (${stateWords[st]})`;
+            b.title = `${title} (${(untick ? untickWords : stateWords)[st]})`;
             b.setAttribute('aria-label', b.title);
             if (st === 'done') b.disabled = true;
             else b.setAttribute('aria-pressed', st === 'all' ? 'true' : st === 'some' ? 'mixed' : 'false');
@@ -1481,12 +1504,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const dialog = el('dialog', 'quick-tick');
         dialog.setAttribute('aria-label', 'Quick tick: many camos on many guns');
         const top = el('div', 'qt-top');
-        top.appendChild(el('h3', 'level-menu-title', 'QUICK TICK'));
-        top.appendChild(el('p', 'qt-sub', `${modeLabels[mode] || mode}: tap single boxes, or a ☐ to pick a whole set: ${showBands ? 'a group at the top (MILITARY, SPECIAL, COMPLETIONIST), ' : ''}a camo's column, a class or a gun's row. Tap it again to unpick. Then TICK saves them all at once. Faint ✓ = already ticked.`));
+        const titleRow = el('div', 'qt-title-row');
+        titleRow.appendChild(el('h3', 'level-menu-title', 'QUICK TICK'));
+        // TICK / UNTICK switch
+        const modeSwitch = el('div', 'qt-mode');
+        modeSwitch.setAttribute('role', 'group');
+        modeSwitch.setAttribute('aria-label', 'Tick or untick');
+        const modeBtns = [['TICK', false, 'Pick camos you haven\'t ticked, then tick them'], ['UNTICK', true, 'Pick camos you ticked, then untick them']].map(([text, value, title]) => {
+            const b = el('button', `qt-mode-btn qt-mode-${text.toLowerCase()}`, text);
+            b.type = 'button';
+            b.title = title;
+            b.addEventListener('click', () => {
+                if (untick === value) return;
+                untick = value;
+                picked.clear(); // a pick means something else in the other mode
+                drawMode();
+                drawGrid();
+            });
+            modeSwitch.appendChild(b);
+            return [b, value];
+        });
+        titleRow.appendChild(modeSwitch);
+        top.appendChild(titleRow);
+        const sub = el('p', 'qt-sub');
+        top.appendChild(sub);
         dialog.appendChild(top);
 
         const chips = el('div', 'qt-chips');
         dialog.appendChild(chips);
+        const optText = el('span');
         if (milCols.length) {
             const opt = el('label', 'qt-option');
             const cb = document.createElement('input');
@@ -1498,7 +1544,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveState();
             });
             opt.appendChild(cb);
-            opt.appendChild(el('span', null, 'Military in order: picking M5 also picks M1–M4 (unpicking M3 unpicks M4–M8)'));
+            opt.appendChild(optText);
             dialog.appendChild(opt);
         }
         const scroll = el('div', 'qt-scroll');
@@ -1516,21 +1562,41 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         const clear = footBtn('CLEAR', 'ghost-button qt-clear', () => { picked.clear(); drawGrid(); });
         footBtn('CANCEL', 'ghost-button qt-cancel', () => dialog.close());
+        // TICK n saves the picks; in UNTICK mode the same button reads UNTICK n and takes them off
         const tick = footBtn('TICK', 'level-menu-save qt-tick', () => {
-            const added = tickMany(mode, [...picked.values()]);
+            const picks = [...picked.values()];
+            const changed = untick ? untickMany(mode, picks) : tickMany(mode, picks);
             dialog.close();
             render({ keepScroll: true });
-            if (added.length) ticksToast(mode, added);
+            if (changed.length) ticksToast(mode, changed, untick ? 'UNTICKED' : 'TICKED');
         });
         dialog.appendChild(foot);
 
         const updateFoot = () => {
             const n = picked.size;
             const guns = new Set([...picked.values()].map(p => p.gun)).size;
-            count.textContent = n ? `${plural(n, 'camo')} picked on ${plural(guns, 'weapon')}` : 'Nothing picked yet';
-            tick.textContent = n ? `TICK ${n}` : 'TICK';
+            const verb = untick ? 'UNTICK' : 'TICK';
+            count.textContent = n ? `${plural(n, 'camo')} picked ${untick ? 'to untick ' : ''}on ${plural(guns, 'weapon')}` : 'Nothing picked yet';
+            tick.textContent = n ? `${verb} ${n}` : verb;
             tick.disabled = !n;
+            // CLEAR drops every pick, however many: one, some, or everything
             clear.disabled = !n;
+            clear.title = n ? `Drop all ${plural(n, 'pick')} (nothing is saved)` : 'Nothing picked';
+        };
+        // The words that change with TICK / UNTICK
+        const drawMode = () => {
+            modeBtns.forEach(([b, value]) => {
+                b.classList.toggle('on', untick === value);
+                b.setAttribute('aria-pressed', String(untick === value));
+            });
+            dialog.classList.toggle('untick', untick);
+            const sets = `${showBands ? 'a group at the top (MILITARY, SPECIAL, COMPLETIONIST), ' : ''}a camo's column, a class or a gun's row`;
+            sub.textContent = untick
+                ? `${modeLabels[mode] || mode}, UNTICK: pick the ticked camos to take off: single boxes, or a ☐ for a whole set: ${sets}. Tap it again to unpick. Then UNTICK takes them all off at once. Empty boxes aren't ticked, so there's nothing to untick.`
+                : `${modeLabels[mode] || mode}: tap single boxes, or a ☐ to pick a whole set: ${sets}. Tap it again to unpick. Then TICK saves them all at once. Faint ✓ = already ticked.`;
+            optText.textContent = untick
+                ? 'Military in order: picking M3 to untick also picks M4–M8 (unpicking M5 unpicks M1–M4)'
+                : 'Military in order: picking M5 also picks M1–M4 (unpicking M3 unpicks M4–M8)';
         };
 
         const drawChips = () => {
@@ -1563,7 +1629,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const th = el('th', 'qt-bandhead');
                     th.colSpan = g.cols.length;
                     if (g.section) {
-                        th.appendChild(setButton('qt-band', g.section, `Pick every ${g.section} camo for the guns shown`,
+                        th.appendChild(setButton('qt-band', g.section, untick ? `Pick every ticked ${g.section} camo on the guns shown, to untick` : `Pick every ${g.section} camo for the guns shown`,
                             guns.flatMap(gun => g.cols.map(c => [gun, c.key])), { qt: `band:${g.section}` }));
                     }
                     band.appendChild(th);
@@ -1574,7 +1640,7 @@ document.addEventListener('DOMContentLoaded', () => {
             head.appendChild(el('th', 'qt-corner', 'WEAPON'));
             cols.forEach((c, i) => {
                 const th = el('th', `qt-colhead${showBands && i && cols[i - 1].section !== c.section ? ' qt-split' : ''}`);
-                th.appendChild(setButton('qt-col', c.label, `${c.title}: pick it on every gun shown`, guns.map(g => [g, c.key]), { qt: `col:${c.key}` }));
+                th.appendChild(setButton('qt-col', c.label, `${c.title}: ${untick ? 'pick it to untick on every gun shown that has it' : 'pick it on every gun shown'}`, guns.map(g => [g, c.key]), { qt: `col:${c.key}` }));
                 head.appendChild(th);
             });
             thead.appendChild(head);
@@ -1586,7 +1652,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const typeRow = el('tr', 'qt-type');
                 const th = el('th');
                 th.colSpan = cols.length + 1;
-                th.appendChild(setButton('qt-class', gunTypeArray[t], `Pick every camo you haven't ticked on every gun in ${gunTypeArray[t]}`,
+                th.appendChild(setButton('qt-class', gunTypeArray[t], untick ? `Pick every ticked camo on every gun in ${gunTypeArray[t]}, to untick` : `Pick every camo you haven't ticked on every gun in ${gunTypeArray[t]}`,
                     classGuns.flatMap(g => cols.map(c => [g, c.key])), { qt: `class:${t}` }));
                 typeRow.appendChild(th);
                 tbody.appendChild(typeRow);
@@ -1594,20 +1660,27 @@ document.addEventListener('DOMContentLoaded', () => {
                     const tr = el('tr');
                     tr.dataset.gun = gun;
                     const gh = el('th', 'qt-gunhead');
-                    gh.appendChild(setButton('qt-gun', gun, `Pick every camo you haven't ticked on the ${gun}`, cols.map(c => [gun, c.key]), { qt: `gun:${gun}` }));
+                    gh.appendChild(setButton('qt-gun', gun, untick ? `Pick every ticked camo on the ${gun}, to untick` : `Pick every camo you haven't ticked on the ${gun}`, cols.map(c => [gun, c.key]), { qt: `gun:${gun}` }));
                     tr.appendChild(gh);
                     cols.forEach((c, i) => {
                         const td = el('td', showBands && i && cols[i - 1].section !== c.section ? 'qt-split' : null);
-                        if (getEntries(mode, gun).some(e => e.key === c.key)) {
-                            const done = isChecked(mode, gun, c.key);
+                        if (hasCamo(gun, c.key)) {
+                            const ticked = isChecked(mode, gun, c.key);
                             const on = picked.has(pid(gun, c.key));
-                            const b = el('button', `qt-cell${done ? ' done' : ''}${on ? ' picked' : ''}`, done || on ? '✓' : '');
+                            // TICK: ticked boxes are done (faint ✓). UNTICK: they're the ones you pick (✓,
+                            // ✕ once picked); boxes not ticked can't be picked (shown empty and faint).
+                            const locked = !isOpen(gun, c.key);
+                            const cls = untick
+                                ? `qt-cell${locked ? ' off' : ' ticked'}${on ? ' picked' : ''}`
+                                : `qt-cell${ticked ? ' done' : ''}${on ? ' picked' : ''}`;
+                            const mark = untick ? (on ? '✕' : ticked ? '✓' : '') : (ticked || on ? '✓' : '');
+                            const b = el('button', cls, mark);
                             b.type = 'button';
                             b.dataset.key = c.key;
                             b.dataset.qt = `cell:${gun}|${c.key}`;
-                            b.title = `${gun} · ${camoNameOf(mode, gun, c.key)}${done ? ' (already ticked)' : ''}`;
+                            b.title = `${gun} · ${camoNameOf(mode, gun, c.key)}${untick ? (ticked ? (on ? ' (will be unticked)' : ' (ticked)') : ' (not ticked)') : ticked ? ' (already ticked)' : ''}`;
                             b.setAttribute('aria-label', b.title);
-                            if (done) b.disabled = true;
+                            if (locked) b.disabled = true;
                             else {
                                 b.setAttribute('aria-pressed', String(on));
                                 b.addEventListener('click', () => {
@@ -1636,6 +1709,7 @@ document.addEventListener('DOMContentLoaded', () => {
             updateFoot();
         };
         drawChips();
+        drawMode();
         dialog.addEventListener('close', () => dialog.remove());
         document.body.appendChild(dialog);
         dialog.showModal();
@@ -1849,7 +1923,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 tool(sel ? 'SELECTING' : 'SELECT', 'select-btn', 'Tick several camos on this gun at once', () => {
                     if (selectMode) { endSelect(); rerenderCamoPanel(gunName); } else startSelect(gunName, mode);
                 }),
-                tool('QUICK TICK', 'quick-tick-btn', 'Tick camos on many guns at once', () => openQuickTick(mode))
+                tool('QUICK TICK', 'quick-tick-btn', 'Tick or untick camos on many guns at once', () => openQuickTick(mode))
             ];
             tools[0].setAttribute('aria-pressed', String(Boolean(sel)));
             tools[1].setAttribute('aria-haspopup', 'dialog');
