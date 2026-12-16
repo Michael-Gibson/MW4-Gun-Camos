@@ -2,6 +2,7 @@
 // DATA ONLY: one JSON object after "window.MW4_LIVE_EVENTS =". tools/check-live-events.js refuses
 // anything else, so this file can never run code in the app. Each event replaces the built-in event
 // with the same id in mw4-data.js (saved ticks carry over) or is added to the EVENTS tab.
+// Updates arrive as pull requests that change only this file: GitHub merges them once every check passes.
 window.MW4_LIVE_EVENTS = {
   "format": 1,
   "updated": "2026-12-15",
