@@ -110,6 +110,62 @@ const check = (label, ok, detail = '') => {
     await page.screenshot({ path: path.join(outDir, 'bulk-select.png') });
 
     // ---------------------------------------------------------------
+    console.log('\n1b. SELECT in reverse: UNTICK');
+    await open({ camos: { track: { [G]: { mil1: true, mil2: true, mil3: true, gold: true } } }, ui: trackUi() });
+    await page.click('.select-btn');
+    const smode = (m) => page.locator(`.select-bar .qt-mode-${m}`);
+    const ssp = (sec) => page.locator(`.section-pick[data-section="${sec}"]`);
+    const rowBox = (name) => row(name).locator('input');
+    check('SELECT has a TICK / UNTICK switch, on TICK to start', (await smode('tick').getAttribute('aria-pressed')) === 'true'
+        && (await smode('untick').getAttribute('aria-pressed')) === 'false');
+    await row('MILITARY 5').click();
+    await smode('untick').click();
+    check('Switching to UNTICK drops the picks; the bar turns to UNTICK', /^UNTICK: tap the ticked camos/.test(await barText())
+        && (await page.locator('.select-tick').textContent()) === 'UNTICK' && await page.locator('.select-tick').isDisabled()
+        && /\bunticking\b/.test(await page.locator('#rightPanel').getAttribute('class')));
+    check('UNTICK: ticked camos can be picked, ones not ticked can\'t', await rowBox('MILITARY 1').isEnabled() && await rowBox('MILITARY 1').isChecked()
+        && (await row('MILITARY 1').getAttribute('class')).includes('pickable') && await rowBox('MILITARY 4').isDisabled()
+        && (await row('MILITARY 4').getAttribute('class')).includes('pick-done'));
+    await row('MILITARY 2').click();
+    check('Tapping a ticked camo picks it to untick: its box clears, outlined, not saved yet', !(await rowBox('MILITARY 2').isChecked())
+        && (await row('MILITARY 2').getAttribute('class')).includes('picked') && /1 camo picked to untick/.test(await barText())
+        && (await page.locator('.select-tick').textContent()) === 'UNTICK 1' && (await saved()).camos.track[G].mil2 === true);
+    await row('MILITARY 2').click();
+    check('Tapping it again unpicks it (ticked again)', await rowBox('MILITARY 2').isChecked() && /^UNTICK: tap/.test(await barText()));
+    check('Section PICK ALL counts the ticked camos (MILITARY 3, COMPLETIONIST 1, none for SPECIAL)', (await ssp('MILITARY').textContent()) === 'PICK ALL 3'
+        && (await ssp('COMPLETIONIST').textContent()) === 'PICK ALL 1' && await ssp('SPECIAL').count() === 0);
+    await ssp('MILITARY').click();
+    check('A section PICK ALL picks them all to untick, and turns into UNPICK ALL', /3 camos picked to untick/.test(await barText())
+        && /UNPICK ALL/.test(await ssp('MILITARY').textContent()));
+    await page.click('.select-clear');
+    check('CLEAR with some picked drops them', /^UNTICK: tap/.test(await barText()) && await page.locator('.camo-row.picked').count() === 0);
+    await page.click('.select-all');
+    check('PICK ALL picks every ticked camo (4)', /4 camos picked to untick/.test(await barText()));
+    await page.click('.select-clear');
+    check('CLEAR with everything picked drops them all too', /^UNTICK: tap/.test(await barText()) && await page.locator('.camo-row.picked').count() === 0
+        && await page.locator('.select-clear').isDisabled());
+    await row('MILITARY 3').click();
+    await row('GOLD').click();
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(600); // let the colours finish fading
+    await page.screenshot({ path: path.join(outDir, 'select-untick.png') });
+    await page.keyboard.press('Escape');
+    check('Esc ends it without unticking anything', await page.locator('.select-bar').count() === 0 && (await saved()).camos.track[G].mil3 === true);
+    await page.click('.select-btn');
+    check('SELECT opens on TICK again next time', (await smode('tick').getAttribute('aria-pressed')) === 'true');
+    await smode('untick').click();
+    await row('MILITARY 3').click();
+    await row('GOLD').click();
+    await page.click('.select-tick');
+    await page.waitForTimeout(200);
+    s = (await saved()).camos.track[G];
+    check('UNTICK 2 takes them off at once and SELECT ends', await page.locator('.select-bar').count() === 0
+        && s.mil1 && s.mil2 && !s.mil3 && !s.gold);
+    const stoast = await page.locator('.toast').first().textContent();
+    check('A message says what was unticked', /✕ 2 CAMOS UNTICKED/.test(stoast) && /GOLD/.test(stoast), stoast);
+    check('The rows show them unticked', !(await row('GOLD').getAttribute('class')).includes('done') && !(await rowBox('MILITARY 3').isChecked()));
+
+    // ---------------------------------------------------------------
     console.log('\n2. QUICK TICK grid (every gun)');
     await open({ camos: { track: { [G]: { mil1: true, gold: true } } }, ui: trackUi() });
     await page.click('.quick-tick-btn');
