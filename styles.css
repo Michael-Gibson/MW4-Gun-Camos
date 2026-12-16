@@ -3874,6 +3874,38 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 .qt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 18px 14px; }
 .qt-count { flex: 1 1 200px; margin: 0; font-weight: 700; color: var(--text-dim); }
 .qt-foot .level-menu-save { margin-left: 0; }
+.qt-foot .qt-clear:not(:disabled) { color: var(--text); border-color: var(--text-dim); }
+/* TICK / UNTICK switch next to the title */
+.qt-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.qt-title-row .level-menu-title { margin: 0; }
+.quick-tick { --untick: #ff5a4d; --untick-glow: rgba(255, 90, 77, 0.45); }
+.qt-mode { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 7px; overflow: hidden; }
+.qt-mode-btn {
+    padding: 5px 14px;
+    font: 700 0.75rem var(--font-display);
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+.qt-mode-btn + .qt-mode-btn { border-left: 1px solid var(--line-strong); }
+.qt-mode-btn:hover:not(.on) { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+.qt-mode-tick.on { color: #0b120d; background: var(--accent); }
+.qt-mode-untick.on { color: #fff; background: var(--untick); }
+.qt-mode-btn:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+/* UNTICK mode: ticked boxes are the ones to pick (✓), picked ones turn red with ✕; boxes that
+   aren't ticked are faint and can't be picked. The set boxes and the UNTICK button go red too. */
+.quick-tick.untick { border-top-color: var(--untick); }
+.quick-tick.untick .qt-cell.ticked { color: var(--accent); background: rgba(143, 220, 90, 0.08); border-color: var(--accent-dim); }
+.quick-tick.untick .qt-cell.ticked:hover { border-color: var(--untick); }
+.quick-tick.untick .qt-cell.picked { color: #fff; background: var(--untick); border-color: var(--untick); box-shadow: 0 0 8px var(--untick-glow); }
+.quick-tick.untick .qt-cell.off { background: transparent; border-color: var(--line); opacity: 0.45; cursor: default; }
+.quick-tick.untick .qt-box.some { background: color-mix(in srgb, var(--untick) 45%, var(--panel-2)); border-color: var(--untick); }
+.quick-tick.untick .qt-box.all { color: #fff; background: var(--untick); border-color: var(--untick); }
+.quick-tick.untick .qt-set:hover:not(:disabled) { border-color: var(--untick); background: rgba(255, 90, 77, 0.06); }
+.quick-tick.untick .qt-set:hover:not(:disabled) .qt-box { border-color: var(--untick); }
+.quick-tick.untick .qt-tick { color: #fff; background: var(--untick); border-color: var(--untick); }
 @media (max-width: 600px) {
     .qt-top { padding: 12px 12px 4px; }
     .qt-chips, .qt-foot, .qt-option { padding-left: 12px; padding-right: 12px; }

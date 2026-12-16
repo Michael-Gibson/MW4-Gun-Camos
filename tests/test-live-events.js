@@ -99,12 +99,16 @@ const has = (res, re) => res.errors.some(e => re.test(e));
     await page.goto(url);
     await page.evaluate(([KEY, s]) => localStorage.setItem(KEY, JSON.stringify(s)), [KEY, ui]);
     await page.reload();
+    // Expected values come from the shipped file itself: the daily live event agent changes its
+    // dates and wording, and that mustn't fail the checks (it did on 16 Dec, PR #3)
+    const liveFile = await page.evaluate(() => window.MW4_LIVE_EVENTS);
+    const x01File = liveFile.events.find(e => e.id === 'resupply-run-x01');
     const x01 = await page.evaluate(() => window.MW4_TRACKER_DATA.events.find(e => e.id === 'resupply-run-x01'));
-    check('index.html loads live-events/events.js and X01 is in the app\'s events', !!x01 && x01.live === true);
-    check('Its list of sources becomes the sources line', /^official blog/.test(x01.sources) && /codcentral/.test(x01.sources));
-    check('Its "unconfirmed" list becomes the ⚠ line', (await card('resupply-run-x01').locator('.event-verify').textContent()).startsWith('⚠ Unconfirmed: the trade costs'));
-    check('The card says LIVE UPDATE and when it was checked', (await card('resupply-run-x01').locator('.event-live-note').textContent()) === 'LIVE UPDATE · checked 2026-12-15');
-    check('The footnote says when the live events were last checked', (await page.locator('.event-footnote').allTextContents()).some(t => t.includes('last checked 2026-12-15')));
+    check('index.html loads live-events/events.js and X01 is in the app\'s events', !!x01File && !!x01 && x01.live === true);
+    check('Its list of sources becomes the sources line', x01File.sources.every(s => x01.sources.includes(s)), x01.sources);
+    check('Its "unconfirmed" list becomes the ⚠ line', (await card('resupply-run-x01').locator('.event-verify').textContent()).startsWith(`⚠ Unconfirmed: ${x01File.unconfirmed[0]}`));
+    check('The card says LIVE UPDATE and when it was checked', (await card('resupply-run-x01').locator('.event-live-note').textContent()) === `LIVE UPDATE · checked ${x01File.checked}`);
+    check('The footnote says when the live events were last checked', (await page.locator('.event-footnote').allTextContents()).some(t => t.includes(`last checked ${liveFile.updated}`)));
     check('Built-in events don\'t say LIVE UPDATE', await card('natural-concealment').locator('.event-live-note').count() === 0);
     await page.setViewportSize({ width: 1400, height: 2000 });
     await card('resupply-run-x01').scrollIntoViewIfNeeded();
