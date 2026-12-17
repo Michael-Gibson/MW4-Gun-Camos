@@ -647,7 +647,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const CAMO_MOTION = { harmonic: 'anim', divergence: 'anim shift', 'mercurial-drift': 'anim shift', 'polyatomic-reforged': 'anim',
         'orion-reforged': 'anim shift', chiral: 'anim', 'ripple-tide': 'anim', helio: 'anim', parallax: 'anim shift',
         'damascus-reforged': 'anim', empyros: 'anim' };
-    const camoLookClass = (id) => (CAMO_LOOKS.has(id) ? `camo-look look-${id}${CAMO_MOTION[id] ? ` ${CAMO_MOTION[id]}` : ''}` : '');
+    // Camos with a real in-game swatch: camo-swatches/<id>.png, cropped from the owner's screenshot of the
+    // in-game MASTERY menu (16 Dec 2026). They replace the CSS look-alike (which stays as the fallback);
+    // a real picture isn't hue-shifted, so 'shift' is dropped and only the sheen stays.
+    const CAMO_SWATCHES = new Set(['mercurial-drift', 'polyatomic-reforged', 'orion-reforged', 'chiral', 'ripple-tide', 'helio',
+        'parallax', 'damascus-reforged', 'empyros']);
+    const camoSwatchUrl = (id) => `camo-swatches/${id}.png`;
+    const camoLookClass = (id) => {
+        if (!CAMO_LOOKS.has(id)) return '';
+        const motion = (CAMO_MOTION[id] || '').split(' ').filter(m => m && !(CAMO_SWATCHES.has(id) && m === 'shift'));
+        return ['camo-look', `look-${id}`, ...(CAMO_SWATCHES.has(id) ? ['has-swatch'] : []), ...motion].join(' ');
+    };
 
     // How many weapons have a Camo Track camo ticked (e.g. 'platinum', 'harmonic').
     // Counts every weapon listed, Season 1 guns included.
@@ -6059,6 +6069,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const target = toCount(c.target);
 
                 const card = el('div', 'mastery-card');
+                if (CAMO_SWATCHES.has(c.id)) {
+                    // the real in-game tile, sharp on the right (shown once earned); the card behind gets a soft copy
+                    card.style.setProperty('--swatch', `url("${camoSwatchUrl(c.id)}")`);
+                    card.appendChild(el('span', 'mastery-swatch'));
+                }
                 const top = el('div', 'mastery-card-top');
                 top.appendChild(el('span', 'mastery-step', String(i + 1)));
                 top.appendChild(el('span', 'mastery-name', c.name));

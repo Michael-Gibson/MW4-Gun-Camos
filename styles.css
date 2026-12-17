@@ -3519,8 +3519,9 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 /* =========================================================================
    CAMO LOOKS: an earned camo's box (Camo Track rows, MASTERY cards) gets a
    look-alike of the camo as its background. CSS patterns from the official
-   descriptions (researcher, 13 Dec 2026), not the real artwork: they can be
-   swapped for the owner's in-game swatch screenshots later.
+   descriptions (researcher, 13 Dec 2026), not the real artwork. The 9 Mastery
+   cards now show real in-game swatches instead (.has-swatch, after Empyros);
+   their CSS looks below stay as the fallback.
    --look: the pattern layers (drawn in ::before), --look-edge: the border,
    .anim: the camo is animated in game (a slow sheen / colour shift here).
    ========================================================================= */
@@ -3704,6 +3705,31 @@ body.map-expanded #gunListContainer { margin-top: 0; }
     --look:
         radial-gradient(circle, #ff5fb0 0 3px, transparent 4px) 7px 7px / 28px 28px,
         conic-gradient(from 45deg, #1fd1c1 25%, #0f6fd6 0 50%, #0a2a8a 0 75%, #19b3a6 0) 0 0 / 28px 28px;
+}
+
+/* ---- Real in-game swatches (.has-swatch, all 9 Mastery camos) ----
+   camo-swatches/<id>.png: the camo's 124 px tile, cropped from the in-game MASTERY menu.
+   The tile sits sharp on the right of the card (fading in from the left), and the card
+   behind it gets a soft, stretched copy of the same tile, so nothing is made up.
+   The CSS look-alikes above stay as the fallback. */
+.mastery-swatch { display: none; }
+.mastery-card.camo-look.has-swatch::before {
+    inset: -10px; /* room for the blur at the edges */
+    background: var(--swatch) center / cover, #0b0d0c;
+    filter: blur(4px) saturate(1.15);
+}
+.mastery-card.camo-look.has-swatch .mastery-swatch {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    aspect-ratio: 1;
+    z-index: -1; /* above the soft copy (::before), under the dark fade (::after) */
+    pointer-events: none;
+    background: var(--swatch) center / cover;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%);
+    mask-image: linear-gradient(90deg, transparent, #000 40%);
 }
 
 /* =========================================================================

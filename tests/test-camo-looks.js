@@ -109,12 +109,33 @@ const check = (label, ok, detail = '') => {
     const classes = await cards.evaluateAll(ns => ns.map(n => n.className));
     check(`All ${ids.length} earned Mastery cards show their own look`, ids.length === 9 && ids.every(id => classes.some(c => c.includes(`look-${id}`) && c.includes('done'))));
     const imgs = await cards.evaluateAll(ns => ns.map(n => getComputedStyle(n, '::before').backgroundImage));
-    check('…each one different', new Set(imgs).size === 9 && imgs.every(i => /gradient/.test(i)));
+    check('…each one different', new Set(imgs).size === 9);
+    check('…each one is its real in-game swatch (camo-swatches/<id>.png), softened behind the card',
+        ids.every((id, i) => imgs[i].includes(`camo-swatches/${id}.png`)));
+    const tiles = await cards.evaluateAll(ns => ns.map(n => {
+        const s = n.querySelector('.mastery-swatch');
+        const r = s && s.getBoundingClientRect();
+        const card = n.getBoundingClientRect();
+        return s ? { img: getComputedStyle(s).backgroundImage, w: r.width, h: r.height, right: Math.round(card.right - r.right), cardH: card.height } : null;
+    }));
+    check('…and the sharp tile sits on the right of every card, as tall as the card and square',
+        tiles.every((t, i) => t && t.img.includes(`camo-swatches/${ids[i]}.png`) && t.h > 100 && Math.abs(t.w - t.h) < 2 && t.right <= 2 && t.h >= t.cardH - 4));
+    const loaded = await page.evaluate(list => Promise.all(list.map(id => new Promise(res => {
+        const im = new Image();
+        im.onload = () => res(im.naturalWidth === 124 && im.naturalHeight === 124);
+        im.onerror = () => res(false);
+        im.src = `camo-swatches/${id}.png`;
+    }))), ids);
+    check('All 9 swatch pictures load (124 x 124)', loaded.every(Boolean));
+    const mercurial = classes[ids.indexOf('mercurial-drift')];
+    check('A real picture keeps the sheen but isn\'t colour-shifted', mercurial.includes('anim') && !mercurial.includes('shift') && mercurial.includes('has-swatch'));
     await page.mouse.move(5, 5);
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(outDir, 'camo-looks-mastery.png'), fullPage: true });
     await open({ camos: { track: others }, mastery: { 'mercurial-drift': { done: false, progress: 10 } }, ui: { mode: 'mastery', view: 'detail' } });
     check('Not earned: no look on any Mastery card', await page.locator('.mastery-card.camo-look').count() === 0);
+    check('…and no swatch shows', await page.locator('.mastery-swatch').evaluateAll(ns => ns.length === 9 && ns.every(n => getComputedStyle(n).display === 'none')));
+    await page.locator('.mastery-card').first().screenshot({ path: path.join(outDir, 'camo-looks-mastery-unearned.png') });
 
     // ---------------------------------------------------------------
     console.log('\n2b. Camo-like tier colours: Harmonic Break red, Divergence rainbow mirror');
@@ -175,6 +196,14 @@ const check = (label, ok, detail = '') => {
     check('No sideways page scroll', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     await row('HARMONIC BREAK').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(outDir, 'camo-looks-phone.png') });
+    await open({ camos: { track: others }, mastery, ui: { mode: 'mastery', view: 'detail' } });
+    check('Phone MASTERY: no sideways scroll, and each swatch stays inside its card', await page.evaluate(() =>
+        document.documentElement.scrollWidth <= document.documentElement.clientWidth
+        && [...document.querySelectorAll('.mastery-card')].every(c => {
+            const s = c.querySelector('.mastery-swatch').getBoundingClientRect(), r = c.getBoundingClientRect();
+            return s.width > 0 && s.left >= r.left && s.right <= r.right + 1;
+        })));
+    await page.screenshot({ path: path.join(outDir, 'camo-looks-mastery-phone.png') });
 
     console.log('\nJS errors on the page: ' + (errors.length ? '\n  ' + errors.join('\n  ') : 'none'));
     console.log(`\n${pass} passed, ${fail} failed`);
