@@ -5,7 +5,7 @@
 // Updates arrive as pull requests that change only this file: GitHub merges them once every check passes.
 window.MW4_LIVE_EVENTS = {
   "format": 1,
-  "updated": "2026-12-15",
+  "updated": "2026-12-17",
   "events": [
     {
       "id": "resupply-run-x01",
@@ -175,6 +175,46 @@ window.MW4_LIVE_EVENTS = {
       ],
       "unconfirmed": [
         "the trade costs, the vendor (Grigori), \"each trade gives 2\" and the 2 keycards come from one site only (codcentral, 15 Dec)"
+      ]
+    },
+    {
+      "id": "seasonal-supply-crates",
+      "name": "SLAY DROP: SEASONAL SUPPLY CRATES",
+      "modes": [
+        "wz"
+      ],
+      "kind": "Warzone",
+      "start": "2026-12-16T10:00:00-08:00",
+      "end": null,
+      "endNote": "not announced (one site expects early January; the camo can't be earned after Season 1 ends)",
+      "timeUnknown": true,
+      "timeNote": "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+      "summary": "Live since 16 Dec on Warzone Hajin (Battle Royale and Resurgence): a festive plane drops Holiday Gift Crates that can hold Specialist and Classified weapons, a weapon camo, or a \"naughty surprise\". Open 3 Slay Drop Crates for the Slay Drop camo.",
+      "camos": [
+        {
+          "id": "slay-drop",
+          "name": "SLAY DROP",
+          "group": "WEAPON CAMO",
+          "challenge": {
+            "wz": "Open 3 Slay Drop Crates in Warzone"
+          }
+        }
+      ],
+      "notes": [
+        "Not every match is promised a drop.",
+        "In game (12 Dec) Slay Drop is already listed with the event camos, locked: \"Open 3 Slay Drop Crates\". It isn't the Christmas Truce camo (that one is Printed)."
+      ],
+      "checked": "2026-12-17",
+      "sources": [
+        "official Call of Duty post on X, 16 Dec (via happygamer, ksgamingmedia): live on Hajin from 16 Dec",
+        "gamerant: Slay Drop camo, open 3 crates",
+        "DETONATED (X): open 3 crates, available 16 Dec",
+        "happygamer, ksgamingmedia: Battle Royale and Resurgence, crate contents",
+        "codcentral, mmoexp (12 Dec check)"
+      ],
+      "unconfirmed": [
+        "the official event notes give no unlock condition for the camo; \"open 3 crates\" comes from gamerant, DETONATED and the in-game camo list (17 Dec)",
+        "no start or end time is published; the early-January end is one site's guess (17 Dec)"
       ]
     }
   ]
