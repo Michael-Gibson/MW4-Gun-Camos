@@ -6070,7 +6070,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const card = el('div', 'mastery-card');
                 if (CAMO_SWATCHES.has(c.id)) {
-                    // the real in-game tile, sharp on the right (shown once earned); the card behind gets a soft copy
+                    // the real in-game tile, sharp on the right (shown once earned); the card behind gets a stretched copy
                     card.style.setProperty('--swatch', `url("${camoSwatchUrl(c.id)}")`);
                     card.appendChild(el('span', 'mastery-swatch'));
                 }

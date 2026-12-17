@@ -110,7 +110,7 @@ const check = (label, ok, detail = '') => {
     check(`All ${ids.length} earned Mastery cards show their own look`, ids.length === 9 && ids.every(id => classes.some(c => c.includes(`look-${id}`) && c.includes('done'))));
     const imgs = await cards.evaluateAll(ns => ns.map(n => getComputedStyle(n, '::before').backgroundImage));
     check('…each one different', new Set(imgs).size === 9);
-    check('…each one is its real in-game swatch (camo-swatches/<id>.png), softened behind the card',
+    check('…each one is its real in-game swatch (camo-swatches/<id>.png), stretched behind the card',
         ids.every((id, i) => imgs[i].includes(`camo-swatches/${id}.png`)));
     const tiles = await cards.evaluateAll(ns => ns.map(n => {
         const s = n.querySelector('.mastery-swatch');
@@ -120,6 +120,8 @@ const check = (label, ok, detail = '') => {
     }));
     check('…and the sharp tile sits on the right of every card, as tall as the card and square',
         tiles.every((t, i) => t && t.img.includes(`camo-swatches/${ids[i]}.png`) && t.h > 100 && Math.abs(t.w - t.h) < 2 && t.right <= 2 && t.h >= t.cardH - 4));
+    const filters = await cards.evaluateAll(ns => ns.map(n => getComputedStyle(n, '::before').filter));
+    check('…with no blur on the copy behind the card (owner asked for sharper, 16 Dec)', filters.every(f => !/blur/.test(f)));
     const loaded = await page.evaluate(list => Promise.all(list.map(id => new Promise(res => {
         const im = new Image();
         im.onload = () => res(im.naturalWidth === 124 && im.naturalHeight === 124);
