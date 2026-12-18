@@ -5,7 +5,7 @@
 // Updates arrive as pull requests that change only this file: GitHub merges them once every check passes.
 window.MW4_LIVE_EVENTS = {
   "format": 1,
-  "updated": "2026-12-16",
+  "updated": "2026-12-18",
   "events": [
     {
       "id": "resupply-run-x01",
@@ -161,7 +161,7 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "The trade valuables are only found in X01, mostly in safes and weapons lockers in the key rooms: Medal of Unquestioning Service (Rare, $2,500), Animal Trial Records: R-4 (Rare, $3,000), R-4 Bio-Compound (Rare, $3,000; common: the flooded barracks, Deep Vault, Executive Room), Gilded Maritime Relic (Epic, $7,000; key-room safes, most often the Tech Lab), Ceramic Pup of Loyalty (Epic, $6,000; key rooms and hidden rooms), Weapons Grade Isotope (Legendary, $12,000, dmzmap says $24,000; behind keycard doors only). Keep them for the trades instead of selling."
       ],
-      "checked": "2026-12-16",
+      "checked": "2026-12-18",
       "sources": [
         "official blog (via GamesBeat, GamingTrend): dates, rewards, SERE Kit",
         "codcentral: trades, costs, valuables",
@@ -201,21 +201,51 @@ window.MW4_LIVE_EVENTS = {
         }
       ],
       "notes": [
-        "Crates can hold Specialist or Classified Weapons, but not every crate has one. Some hold an explosive \"surprise\" instead.",
+        "Crates can hold Specialist or Classified Weapons (or, per some reports, a weapon camo), but not every crate has one. Some hold an explosive \"surprise\" instead. No drop odds have been published.",
         "The 16 Dec Scheduled Operation names Hajin; the public event is reported for Core Battle Royale and Resurgence maps.",
         "In game (12 Dec) Slay Drop was already listed with the event camos, locked: \"Open 3 Slay Drop Crates\". It isn't the Christmas Truce camo (that one is Printed)."
       ],
-      "checked": "2026-12-16",
+      "checked": "2026-12-18",
       "sources": [
         "official Season 1 Reloaded announcement (quoted by theclick, theloadout, dotesports): Slay Drop public event, gift crates, explosive surprises, 16 Dec",
         "theclick, ksgamingmedia, gfuel, games.gg, unplayed: 16 Dec date, Hajin",
         "DETONATED (X), theclick, boostingfactory: Open 3 Slay Drop Crates for the camo",
-        "codcentral, gamerant, mmoexp (built-in sources)"
+        "codcentral, gamerant, mmoexp (built-in sources)",
+        "Warzone Season 1 Reloaded patch notes (Steam News), bestloadout, ksgamingmedia: event live from 16 Dec (re-checked 18 Dec)"
       ],
       "unconfirmed": [
         "The official notes quoted by sites don't state the camo's \"Open 3 crates\" challenge; it comes from community sites and the in-game listing (12 Dec). Check the challenge in game.",
         "Which maps have Slay Drop: one site (theclick, 16 Dec) says all Core Battle Royale and Resurgence maps; the 16 Dec operation names only Hajin.",
         "No end date or start time has been published."
+      ]
+    },
+    {
+      "id": "shransit",
+      "name": "SHRANSIT",
+      "modes": [
+        "mp"
+      ],
+      "kind": "Limited modes",
+      "start": "2026-12-16T10:00:00-08:00",
+      "end": null,
+      "endNote": "not announced",
+      "timeUnknown": true,
+      "timeNote": "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+      "summary": "The SHRANSIT playlist is back in Multiplayer, with a holiday twist: a small-map rotation of Shipment, Shoot House and Transit 213. Good for fast kills and weapon XP while it lasts.",
+      "notes": [
+        "Returned in the 16 Dec playlist update, alongside Kill Block 24/7, Frontline, Snow Day, Face Off and 10v10 Moshpit.",
+        "First added with the Season 1 refresh in early November. Infinity Ward hasn't said whether standalone Shipment 24/7 will return."
+      ],
+      "checked": "2026-12-18",
+      "sources": [
+        "Infinity Ward on X (16 Dec): \"SHRANSIT is back on the menu\", holiday twist",
+        "happygamer, gamerant, opencritic: return on 16 Dec, playlist",
+        "timesaver: the three maps in the rotation"
+      ],
+      "unconfirmed": [
+        "What the \"holiday chaos\" twist is hasn't been described by any source (18 Dec).",
+        "The other playlists in the 16 Dec update are from one report (happygamer, 18 Dec).",
+        "No end date has been announced."
       ]
     }
   ]
