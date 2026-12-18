@@ -99,7 +99,7 @@ const span = (ms) => {
     check(`The tab shows how many are live ("${liveCount} LIVE")`, (await page.locator('.events-toggle .tab-badge').textContent()) === `${liveCount} LIVE`);
     await page.locator('#tabsContainer .events-toggle').click();
     check('Clicking it opens EVENTS (saved), weapon list hidden', (await saved()).ui.mode === 'events' && await page.locator('.left-panel').isHidden()
-        && (await page.locator('.right-panel-header h2').textContent()) === 'EVENTS');
+        && (await page.locator('.right-panel-header h2').textContent()) === 'ALL EVENTS');
     check('Season line in the header', (await page.locator('.event-season').textContent()).startsWith(d.season.name));
 
     // ---------------------------------------------------------------
@@ -128,24 +128,56 @@ const span = (ms) => {
     check('Free trial in LA time: Fri 18 Dec, 10:00 AM → Mon 21 Dec', /Fri, Dec 18.*10:00\sAM.*Mon, Dec 21/.test(await card('free-trial').locator('.event-when').textContent()), await card('free-trial').locator('.event-when').textContent());
     check('A live event has a progress bar; an upcoming one doesn\'t', await card('natural-concealment').locator('.event-progress').count() === 1
         && await card('resupply-run-x01').locator('.event-progress').count() === 0);
-    const tiles = await page.locator('.stat-card').evaluateAll(cs => Object.fromEntries(cs.map(c => [c.querySelector('.stat-label').textContent, c.querySelector('.stat-value').textContent])));
-    check(`Stat tiles: ${liveCount} live, upcoming count, event camos 0/N`, tiles['Live now'] === `${liveCount}` && tiles['Upcoming'] === `${upIds.length}` && /^0\/\d+$/.test(tiles['Event camos']), JSON.stringify(tiles));
+    // The sidebar's filters and their status lines (the old stat tiles)
+    const side = (view) => page.locator(`#eventsNav [data-view="${view}"]`);
+    const metaOf = (view) => side(view).locator('.side-nav-meta').textContent();
+    const within = evs.map(e => ({ e, t: times(e, now) })).filter(x => x.t.status !== 'ended' || now - x.t.end < 21 * DAY);
+    const soonCount = within.filter(x => x.t.status === 'live' && x.t.end !== null && x.t.end - now < 48 * HOUR).length;
+    const upCount = within.filter(x => x.t.status === 'upcoming').length;
+    check(`Sidebar: ${within.length} events, ${liveCount} on now (${soonCount} ending within 48h), ${upCount} coming up`, (await metaOf('all')) === `${within.length} events`
+        && (await metaOf('live')) === `${liveCount} on now${soonCount ? ` · ${soonCount} ending within 48h` : ''}` && (await metaOf('upcoming')) === `${upCount} coming up`, `${await metaOf('all')} | ${await metaOf('live')} | ${await metaOf('upcoming')}`);
+    check('Sidebar: each mode says how many events it has', (await Promise.all(['mp', 'dmz', 'wz'].map(m => metaOf(`mode-${m}`)))).join()
+        === ['mp', 'dmz', 'wz'].map(m => within.filter(x => x.e.modes.includes(m)).length).map(n => `${n} event${n === 1 ? '' : 's'}`).join());
+    check('Event camos 0/N in the header', /^EVENT CAMOS 0\/\d+$/.test(await page.locator('.event-camo-total').textContent()), await page.locator('.event-camo-total').textContent());
+    const headBox = await page.locator('.events-header').boundingBox(), firstCard = await page.locator('.event-card').first().boundingBox();
+    check(`The header is one slim line (${Math.round(headBox.height)}px), and the first card starts in the top quarter of the window`, headBox.height <= 80 && firstCard.y <= 900 / 4, `card at ${firstCard.y}`);
     await page.screenshot({ path: path.join(outDir, 'events.png') });
 
     // ---------------------------------------------------------------
     console.log('\n4. Filters');
-    await page.locator('.event-filter .segment', { hasText: /^LIVE$/ }).click();
+    await side('live').click();
+    check('LIVE is highlighted, and the title says LIVE', (await side('live').getAttribute('aria-current')) === 'true' && await page.locator('#eventsNav .side-nav-item.active').count() === 2
+        && (await page.locator('.events-header h2').textContent()) === 'LIVE');
     check('LIVE filter: only live sections (plus weekly events that are live)', await page.locator('.event-heading-upcoming').count() === 0
         && await page.locator('.event-heading-ended').count() === 0 && (await saved()).ui.eventFilter === 'live');
-    await page.locator('.event-filter .segment', { hasText: /^ENDED$/ }).click();
+    await side('ended').click();
     check('ENDED filter: only ended events', await page.locator('.event-heading-live').count() === 0 && await page.locator('.event-heading-ended').count() === 1);
-    await page.locator('.event-filter .segment', { hasText: /^ALL$/ }).click();
-    await page.locator('.event-mode .segment', { hasText: /^WARZONE$/ }).click();
+    await side('all').click();
+    await side('mode-wz').click();
     const shown = await page.locator('.event-card').evaluateAll(cs => cs.map(c => c.dataset.event));
     check('WARZONE: DMZ-only events are hidden (Deathstalker briefing), Warzone ones stay', !shown.includes('threat-briefing-deathstalker')
         && shown.every(id => ev(id).modes.includes('wz')) && (await saved()).ui.eventMode === 'wz', shown.join(','));
+    check('WARZONE: the title says so, and the sidebar counts only Warzone events', (await page.locator('.events-header h2').textContent()) === 'ALL EVENTSWARZONE'
+        && (await metaOf('all')) === `${shown.length} events`, `${await metaOf('all')} / ${shown.length}`);
     check('WARZONE: event camos show only the Warzone text', (await card('natural-concealment').locator('.event-camo').first().locator('.event-mode-tag').allTextContents()).join() === 'WZ');
-    await page.locator('.event-mode .segment', { hasText: /^ALL MODES$/ }).click();
+    await side('mode-all').click();
+
+    // Folding the sidebar (its own setting, apart from the DMZ one)
+    const wide = (await page.locator('#eventsNav').boundingBox()).width;
+    await page.locator('#eventsNav .side-nav-toggle').click();
+    const slim = (await page.locator('#eventsNav').boundingBox()).width;
+    check(`« folds the filters down to icons (${Math.round(wide)} → ${Math.round(slim)}px), saved, the DMZ sidebar isn't touched`, slim <= 64 && (await saved()).ui.eventsNavCollapsed === true && (await saved()).ui.dmzNavCollapsed === false);
+    check('…8 icons, each with its name and count on hover', await page.locator('#eventsNav .side-nav-icon').count() === 8 && /^WARZONE · \d+ events?$/.test(await side('mode-wz').getAttribute('title')));
+    await side('upcoming').click();
+    check('…an icon still filters', (await page.locator('.events-header h2').textContent()) === 'UPCOMING' && await page.locator('#eventsNav.collapsed').count() === 1);
+    await page.screenshot({ path: path.join(outDir, 'events-folded.png') });
+    await side('all').click();
+    await page.locator('#eventsNav .side-nav-toggle').click();
+    check('» opens it again', (await saved()).ui.eventsNavCollapsed === false && await side('all').locator('.side-nav-label').isVisible());
+    await page.locator('#tabsContainer .toggle-button', { hasText: /^DMZ$/ }).click();
+    check('On DMZ its own sidebar shows, not this one', await page.locator('#dmzNav').isVisible() && await page.locator('#eventsNav').isHidden());
+    await page.locator('#tabsContainer .events-toggle').click();
+    check('Back on EVENTS: the other way round', await page.locator('#eventsNav').isVisible() && await page.locator('#dmzNav').isHidden());
 
     // ---------------------------------------------------------------
     console.log('\n5. Reward counter (Deathstalker cores)');
@@ -174,8 +206,8 @@ const span = (ms) => {
     check('Ticks saved by camo id', Object.keys((await saved()).events['natural-concealment'].camos).sort().join() === classCamos.map(c => c.id).sort().join());
     await ncCard.locator('.event-camo:not(.auto) input').first().uncheck();
     check(`Unticking one → ${auto.name} not done`, !(await ncCard.locator('.event-camo.auto input').isChecked()));
-    const camoTile = await page.locator('.stat-card', { hasText: 'Event camos' }).locator('.stat-value').textContent();
-    check('Stat tile counts event camos', camoTile.startsWith(`${classCamos.length - 1}/`), camoTile);
+    const camoTile = await page.locator('.event-camo-total strong').textContent();
+    check('The header counts event camos', camoTile.startsWith(`${classCamos.length - 1}/`), camoTile);
     await ncCard.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(outDir, 'events-camos.png') });
 
@@ -238,8 +270,14 @@ const span = (ms) => {
     check('Bad saved values are cleaned (count 0, only true ticks kept)', JSON.stringify((await saved()).events['natural-concealment']) === JSON.stringify({ count: 0, camos: { 'nc-ar': true }, tasks: {} }));
     check('Trade ticks are cleaned the same way', JSON.stringify((await saved()).events['resupply-run-x01'].tasks) === JSON.stringify({ 'survivor-box': true })
         && await card('resupply-run-x01').locator('.event-task input:checked').count() === 1);
+    await page.setViewportSize({ width: 1050, height: 800 });
+    await page.waitForTimeout(200);
+    const navBox = await page.locator('#eventsNav').boundingBox(), pageBox = await page.locator('#rightPanel').boundingBox();
+    check('1050px: the filters sit in rows above the page, which gets the full width', navBox.y + navBox.height <= pageBox.y && Math.abs(navBox.width - pageBox.width) <= 2);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(200);
+    check('Phone: no sideways page scroll, and the first card is on the first screen', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+        && (await page.locator('.event-card').first().boundingBox()).y < 844 * 0.75, JSON.stringify(await page.locator('.event-card').first().boundingBox()));
     check('Phone width: cards fit the screen', await page.locator('.event-card').first().evaluate(c => c.getBoundingClientRect().right <= window.innerWidth + 1));
     await page.screenshot({ path: path.join(outDir, 'events-phone.png') });
 

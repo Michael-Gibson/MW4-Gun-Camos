@@ -81,7 +81,7 @@ The top of every DMZ page stays pinned while you scroll: the section title, the 
 
 Everything on in MW4 right now and what's coming, across Multiplayer, DMZ and Warzone. The tab shows how many events are live (e.g. **EVENTS 8 LIVE**).
 
-- **Sections:** **LIVE NOW** (ending soonest first), **UPCOMING** (starting soonest first), **EVERY WEEK** (e.g. Joint Fire, every Friday) and **ENDED** (kept for 3 weeks, dimmed). Filter by **ALL / LIVE / UPCOMING / ENDED** and by mode (**MULTIPLAYER / DMZ / WARZONE**).
+- **Sections:** **LIVE NOW** (ending soonest first), **UPCOMING** (starting soonest first), **EVERY WEEK** (e.g. Joint Fire, every Friday) and **ENDED** (kept for 3 weeks, dimmed). The filters are in a **sidebar on the left**, like on the DMZ screen: **ALL EVENTS / LIVE / UPCOMING / ENDED**, then the **MODE** (all, Multiplayer, DMZ, Warzone). Each shows how many events it has, and LIVE says how many end within 48 hours. **«** folds the sidebar down to icons for more room (remembered). On smaller windows and phones it becomes two rows above the page. The header is one slim line with the season and your event camo count.
 - **Countdowns in your local time:** each card says "LIVE · ENDS IN 2D 22H" or "STARTS IN 3D 4H" and ticks by itself. A bar shows how much of the event has gone by, and the card turns amber with under 48 hours left. When an event starts or ends it moves section on its own. Most events don't publish a time, only dates: those count from 10 AM PT (the usual reset), show a "~" in the countdown, and say so on the card.
 - **Reward counters:** events with reward tiers (Threat Briefing cores and helmets, the Event Pass's free tiers, Joint Fire XP, Grinding for Royalty) have a − / + counter. Each reward lights up when you reach it, and "Next: 5 → 3-Plate Ballistic Gel Vest (2 to go)" says what's next.
 - **Event camos:** tick each one as you earn it, with its Multiplayer, DMZ and Warzone challenge. A mastery camo (e.g. Woodfall) ticks itself once the rest are done. Your counts and ticks are saved, so a returning event (like Natural Concealment round 2) keeps them.
@@ -218,6 +218,11 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-18
 
+- **EVENTS: much more room for the events.** The header took up almost half the screen; now it's one slim line (70 px instead of 243) with the season and your event camo count.
+  - The filters moved to a **sidebar on the left**, like on the DMZ screen: ALL EVENTS, LIVE, UPCOMING, ENDED, and the mode. The number tiles became the small counts under each name, which follow the other filter (with WARZONE on, LIVE counts Warzone events).
+  - **«** folds the sidebar down to icons (remembered, separately from the DMZ one).
+  - Phones: the filters are two rows above the page, and the first event shows without scrolling.
+- **Tests:** `test-events.js` checks the sidebar, its counts, folding, the slim header, and the layout on small windows and phones (80 checks).
 - **QUICK TICK: drag to pick:** press on a box and drag to pick a block of guns and camos at once. Dragging back shrinks it, starting on a picked box unpicks, Esc drops the drag, and the grid scrolls when you hold at an edge. On a phone, hold a box and then drag; a plain swipe still scrolls. Military in order applies, ticked camos are skipped, and it works in UNTICK too.
 - **PICK ALL SHOWN:** picks every open box the class filter shows (then it reads UNPICK ALL SHOWN).
 - **UNDO (or Ctrl+Z):** steps back through every pick since you opened QUICK TICK: single boxes, sets, drags, PICK ALL SHOWN, CLEAR, and switching between TICK and UNTICK. As before, nothing is saved until you press TICK or UNTICK.

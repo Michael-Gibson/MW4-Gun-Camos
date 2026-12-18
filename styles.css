@@ -2567,6 +2567,11 @@ button.toast:hover .toast-view { color: var(--accent); }
     /* A weapon's DMZ page: its back button sits above the name, so it just scrolls normally */
     .pinned-header.dmz-gun-header { display: block; margin: 0 0 8px; padding: 0; border: none; background: none; }
     .pinned-header.dmz-gun-header > .title-row { position: static; margin: 0; padding: 0; border: none; }
+    /* EVENTS: nothing to tap in its header, so it scrolls away; the camo count sits beside the title */
+    .pinned-header.events-header > .title-row { position: static; gap: 6px 10px; }
+    .events-header h2 { flex: 1 1 0; font-size: 1.5rem; white-space: nowrap; }
+    .events-header .event-season { order: 3; flex-basis: 100%; }
+    .events-header .event-title-mode { font-size: 0.85rem; margin-left: 8px; }
     .toggle-button.secondary-toggle { margin-left: 0; }
     /* Export / Import / Reset drop under the title instead of running off the edge */
     .app-header { flex-wrap: wrap; }
@@ -3154,9 +3159,23 @@ button.toast:hover .toast-view { color: var(--accent); }
     border-radius: 4px;
 }
 .toggle-button.active .tab-badge { color: var(--amber); background: #0b120d; }
-.event-season { margin: 4px 0 0; font-size: 0.85rem; color: var(--text-dim); }
+/* EVENTS header: one slim line (title, season, event camos); the filters are in the sidebar */
+.events-header { padding-bottom: 12px; }
+.event-title-mode { margin-left: 10px; font-size: 1.1rem; letter-spacing: 0.1em; color: var(--accent); }
+.event-season { flex: 1 1 260px; margin: 0; font-size: 0.82rem; line-height: 1.35; color: var(--text-dim); }
+.event-camo-total {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    font: 700 0.75rem var(--font-display);
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    background: var(--panel-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+}
+.event-camo-total strong { margin-left: 4px; font-size: 0.95rem; color: var(--text); }
+.event-camo-total.complete strong { color: var(--accent); }
 .event-season strong { color: var(--accent); letter-spacing: 0.06em; }
-.event-mode-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .event-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .event-heading-live { color: var(--accent); }
 .event-list {
@@ -3269,7 +3288,7 @@ button.toast:hover .toast-view { color: var(--accent); }
     .event-list { grid-template-columns: 1fr; }
 }
 
-/* ===== DMZ SCREEN: its sections down the left (#dmzNav) ===== */
+/* ===== SIDEBAR of the DMZ screen (its sections, #dmzNav) and EVENTS (its filters, #eventsNav) ===== */
 .legend[hidden],
 .side-nav[hidden] { display: none; }
 
@@ -3317,6 +3336,16 @@ button.toast:hover .toast-view { color: var(--accent); }
 .side-nav-toggle:hover { color: var(--accent); border-color: var(--accent); }
 .side-nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .side-nav-list { display: flex; flex-direction: column; gap: 3px; }
+/* a heading between two lists (EVENTS: MODE) */
+.side-nav-group {
+    margin-top: 6px;
+    padding: 10px 2px 2px 14px;
+    font: 700 0.72rem var(--font-display);
+    letter-spacing: 0.16em;
+    color: var(--text-faint);
+    border-top: 1px solid var(--line);
+}
+.side-nav-item .side-nav-meta.warn { color: var(--amber); }
 .side-nav-item {
     display: grid;
     grid-template-columns: 20px minmax(0, 1fr);
@@ -3362,6 +3391,7 @@ button.toast:hover .toast-view { color: var(--accent); }
 .side-nav.collapsed .side-nav-title,
 .side-nav.collapsed .side-nav-label,
 .side-nav.collapsed .side-nav-meta { display: none; }
+.side-nav.collapsed .side-nav-group { height: 0; padding: 0; overflow: hidden; } /* just the line */
 .side-nav.collapsed .side-nav-head { justify-content: center; padding: 0 0 6px; }
 .side-nav.collapsed .side-nav-item { grid-template-columns: 1fr; justify-items: center; padding: 11px 0; }
 .side-nav.collapsed .side-nav-icon { grid-row: auto; width: 22px; height: 22px; }
@@ -3402,6 +3432,7 @@ body.map-expanded #gunListContainer { margin-top: 0; }
     .side-nav.collapsed { width: 100%; padding: 6px; }
     /* no folding here: the row is already slim, and the names stay readable */
     .side-nav-head,
+    .side-nav-group,
     .side-nav-icon { display: none; }
     .side-nav.collapsed .side-nav-label { display: block; }
     .side-nav-list { flex-direction: row; overflow-x: auto; gap: 4px; }

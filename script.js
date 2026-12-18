@@ -306,6 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
             mapMyPins: true,        // MAP: show your own pins (the MY PINS row in LAYERS)
             qtMilitaryInOrder: true, // QUICK TICK: picking M5 also picks M1-M4 (Military unlocks in order)
             dmzNavCollapsed: false, // DMZ: the sections sidebar is folded down to its icons
+            eventsNavCollapsed: false, // EVENTS: the same for its filters sidebar
             dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map'
             trackMode: null,        // 'mp' | 'dmz' | 'wz' | 'all': camo track view, shared by every gun
             bpType: UPGRADE_TYPE,   // last type picked in the blueprint form
@@ -615,6 +616,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.ui.mapKeyArea !== 'all' && !hajinKeys.some(k => k.area === state.ui.mapKeyArea)) state.ui.mapKeyArea = 'all';
     if (state.ui.mapKeyRarity !== 'all' && !hajinKeys.some(k => (k.rarity || 'none') === state.ui.mapKeyRarity)) state.ui.mapKeyRarity = 'all';
     state.ui.dmzNavCollapsed = state.ui.dmzNavCollapsed === true;
+    state.ui.eventsNavCollapsed = state.ui.eventsNavCollapsed === true;
     const mv = state.ui.mapView;
     if (!mv || typeof mv !== 'object' || !['cx', 'cy', 's'].every(p => typeof mv[p] === 'number' && Number.isFinite(mv[p])) || mv.s <= 0) state.ui.mapView = null;
     if (!['all', 'hajin', 'x01'].includes(state.ui.keyMap)) state.ui.keyMap = 'all';
@@ -2439,13 +2441,68 @@ document.addEventListener('DOMContentLoaded', () => {
         map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
         reference: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'
     };
-    const dmzIcon = (view) => {
+    // ----- The sidebar down the left of a screen: the DMZ sections, the EVENTS filters -----
+    // title, foldKey (the state.ui flag for "folded to icons"), what (for the fold button's words) and
+    // groups: [{ label?, items: [{ id, label, meta, icon, active, warn?, onClick }] }]
+    const sideIcon = (paths) => {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('class', 'side-nav-icon');
         svg.setAttribute('viewBox', '0 0 24 24');
         svg.setAttribute('aria-hidden', 'true');
-        svg.innerHTML = DMZ_ICONS[view] || '';
+        svg.innerHTML = paths || '';
         return svg;
+    };
+    const renderSideNav = (nav, opts) => {
+        const { title, foldKey, what, groups, current = 'page' } = opts;
+        nav.innerHTML = '';
+        const collapsed = state.ui[foldKey];
+        nav.classList.toggle('collapsed', collapsed);
+        // Fold the sidebar down to its icons (more room for the page), or open it again
+        const head = el('div', 'side-nav-head');
+        head.appendChild(el('div', 'side-nav-title', title));
+        const toggle = el('button', 'side-nav-toggle', collapsed ? '»' : '«');
+        toggle.type = 'button';
+        toggle.title = collapsed ? `Show the ${what} names` : `Fold the ${what}s down to icons`;
+        toggle.setAttribute('aria-label', toggle.title);
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.addEventListener('click', () => {
+            state.ui[foldKey] = !state.ui[foldKey];
+            saveState();
+            renderSideNav(nav, opts); // only the sidebar: the page keeps its place (the map resizes itself)
+            nav.querySelector('.side-nav-toggle').focus();
+        });
+        head.appendChild(toggle);
+        nav.appendChild(head);
+        groups.forEach(({ label: groupLabel, items }) => {
+            if (groupLabel) nav.appendChild(el('div', 'side-nav-group', groupLabel));
+            const list = el('div', 'side-nav-list');
+            if (groupLabel) {
+                list.setAttribute('role', 'group');
+                list.setAttribute('aria-label', groupLabel);
+            }
+            items.forEach(({ id, label, meta, icon, active, warn, onClick }) => {
+                const btn = el('button', `side-nav-item${active ? ' active' : ''}`);
+                btn.type = 'button';
+                btn.dataset.view = id;
+                if (active) btn.setAttribute('aria-current', current);
+                // Folded: the name and status show on hover, and screen readers still get the name
+                if (collapsed) {
+                    btn.title = `${label} · ${meta}`;
+                    btn.setAttribute('aria-label', label);
+                }
+                btn.appendChild(sideIcon(icon));
+                btn.appendChild(el('span', 'side-nav-label', label));
+                btn.appendChild(el('span', `side-nav-meta${warn ? ' warn' : ''}`, meta));
+                btn.addEventListener('click', onClick);
+                list.appendChild(btn);
+            });
+            nav.appendChild(list);
+            // Phones: the sections are a row you swipe along; bring the open one into view
+            const act = list.querySelector('.active');
+            if (act && list.scrollWidth > list.clientWidth) {
+                list.scrollLeft += act.getBoundingClientRect().left - list.getBoundingClientRect().left - 8;
+            }
+        });
     };
 
     // The small line under each section name: where you stand at a glance
@@ -2469,63 +2526,32 @@ document.addEventListener('DOMContentLoaded', () => {
         return '';
     };
 
-    const renderDmzNav = () => {
-        dmzNav.innerHTML = '';
-        const collapsed = state.ui.dmzNavCollapsed;
-        dmzNav.classList.toggle('collapsed', collapsed);
-        // Fold the sidebar down to its icons (more room for the page), or open it again
-        const head = el('div', 'side-nav-head');
-        head.appendChild(el('div', 'side-nav-title', 'DMZ'));
-        const toggle = el('button', 'side-nav-toggle', collapsed ? '»' : '«');
-        toggle.type = 'button';
-        toggle.title = collapsed ? 'Show the section names' : 'Fold the sections down to icons';
-        toggle.setAttribute('aria-label', toggle.title);
-        toggle.setAttribute('aria-expanded', String(!collapsed));
-        toggle.addEventListener('click', () => {
-            state.ui.dmzNavCollapsed = !state.ui.dmzNavCollapsed;
-            saveState();
-            renderDmzNav(); // only the sidebar: the page keeps its place (the map resizes itself)
-            dmzNav.querySelector('.side-nav-toggle').focus();
-        });
-        head.appendChild(toggle);
-        dmzNav.appendChild(head);
-        const list = el('div', 'side-nav-list');
-        DMZ_VIEWS.forEach(([view, label]) => {
-            const active = state.ui.dmzView === view;
-            const btn = el('button', `side-nav-item${active ? ' active' : ''}`);
-            btn.type = 'button';
-            btn.dataset.view = view;
-            if (active) btn.setAttribute('aria-current', 'page');
-            const meta = dmzNavMeta(view);
-            // Folded: the name and status show on hover, and screen readers still get the name
-            if (collapsed) {
-                btn.title = `${label} · ${meta}`;
-                btn.setAttribute('aria-label', label);
-            }
-            btn.appendChild(dmzIcon(view));
-            btn.appendChild(el('span', 'side-nav-label', label));
-            btn.appendChild(el('span', 'side-nav-meta', meta));
-            btn.addEventListener('click', () => {
-                // A section always opens on its main page (also from a weapon, boss or key page)
-                state.ui.dmzView = view;
-                state.ui.dmzGun = null;
-                state.ui.bossId = null;
-                state.ui.keyId = null;
-                state.ui.refId = null;
-                mapMoveMode = false;
-                loadoutListScroll = null;
-                saveState();
-                render();
-            });
-            list.appendChild(btn);
-        });
-        dmzNav.appendChild(list);
-        // Phones: the sections are a row you swipe along; bring the open one into view
-        const act = list.querySelector('.active');
-        if (act && list.scrollWidth > list.clientWidth) {
-            list.scrollLeft += act.getBoundingClientRect().left - list.getBoundingClientRect().left - 8;
-        }
-    };
+    const renderDmzNav = () => renderSideNav(dmzNav, {
+        title: 'DMZ',
+        foldKey: 'dmzNavCollapsed',
+        what: 'section',
+        groups: [{
+            items: DMZ_VIEWS.map(([view, label]) => ({
+                id: view,
+                label,
+                meta: dmzNavMeta(view),
+                icon: DMZ_ICONS[view],
+                active: state.ui.dmzView === view,
+                onClick: () => {
+                    // A section always opens on its main page (also from a weapon, boss or key page)
+                    state.ui.dmzView = view;
+                    state.ui.dmzGun = null;
+                    state.ui.bossId = null;
+                    state.ui.keyId = null;
+                    state.ui.refId = null;
+                    mapMoveMode = false;
+                    loadoutListScroll = null;
+                    saveState();
+                    render();
+                }
+            }))
+        }]
+    });
 
     // pinned-header: stays at the top while you scroll (styles.css), like the gun pages.
     // Each DMZ view adds its summary (stat tiles, add form, filter) into this header.
@@ -3484,51 +3510,93 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const ENDED_SHOWN_DAYS = 21; // ended events stay listed this long
 
+    // The events the page can list (ended ones drop off after a while), with their times
+    const listedEvents = (now) => eventList().map(ev => ({ ev, t: eventTimes(ev, now) }))
+        .filter(({ t }) => t.status !== 'ended' || now - t.end < ENDED_SHOWN_DAYS * DAY);
+    const eventInMode = (ev, mode) => mode === 'all' || (ev.modes || []).includes(mode);
+
+    // ----- EVENTS: its filters, in the sidebar on its left (#eventsNav) -----
+    const EVENT_FILTERS = [['all', 'ALL EVENTS'], ['live', 'LIVE'], ['upcoming', 'UPCOMING'], ['ended', 'ENDED']];
+    const EVENT_MODES = [['all', 'ALL MODES'], ['mp', 'MULTIPLAYER'], ['dmz', 'DMZ'], ['wz', 'WARZONE']];
+    const EVENT_ICONS = {
+        all: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+        live: '<circle cx="12" cy="12" r="2.5"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.5 4.5a10.6 10.6 0 0 0 0 15M19.5 4.5a10.6 10.6 0 0 1 0 15"/>',
+        upcoming: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+        ended: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+        'mode-all': '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5M3 17l9 5 9-5"/>',
+        'mode-mp': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2.2.8 3.5 2.6 3.5 5.5"/>',
+        'mode-dmz': '<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',
+        'mode-wz': '<path d="M3 11a9 8 0 0 1 18 0z"/><path d="M3 11l8 8M21 11l-8 8M12 11v8"/><path d="M10.5 19h3v3h-3z"/>'
+    };
+    const eventsNav = document.getElementById('eventsNav');
+    const renderEventsNav = () => {
+        const now = Date.now(), all = listedEvents(now);
+        const { eventFilter, eventMode } = state.ui;
+        // Each number is how many events you'd see there, with the other filter left as it is
+        const inMode = all.filter(x => eventInMode(x.ev, eventMode));
+        const inFilter = all.filter(x => eventFilter === 'all' || x.t.status === eventFilter);
+        const having = (status) => inMode.filter(x => x.t.status === status);
+        const soon = having('live').filter(x => x.t.endingSoon).length;
+        const meta = {
+            all: plural(inMode.length, 'event'),
+            live: `${having('live').length} on now${soon ? ` · ${soon} ending within 48h` : ''}`,
+            upcoming: `${having('upcoming').length} coming up`,
+            ended: `${having('ended').length} in the last ${Math.round(ENDED_SHOWN_DAYS / 7)} weeks`
+        };
+        const pick = (key, value) => () => { state.ui[key] = value; saveState(); render(); };
+        renderSideNav(eventsNav, {
+            title: EVENTS_LABEL,
+            foldKey: 'eventsNavCollapsed',
+            what: 'filter',
+            current: 'true',
+            groups: [
+                {
+                    items: EVENT_FILTERS.map(([id, label]) => ({
+                        id, label, meta: meta[id], icon: EVENT_ICONS[id], active: eventFilter === id,
+                        warn: id === 'live' && soon > 0, onClick: pick('eventFilter', id)
+                    }))
+                },
+                {
+                    label: 'MODE',
+                    items: EVENT_MODES.map(([id, label]) => ({
+                        id: `mode-${id}`, label, meta: plural(inFilter.filter(x => eventInMode(x.ev, id)).length, 'event'),
+                        icon: EVENT_ICONS[`mode-${id}`], active: eventMode === id, onClick: pick('eventMode', id)
+                    }))
+                }
+            ]
+        });
+    };
+
     const renderEvents = () => {
         rightPanel.innerHTML = '';
         const now = Date.now();
-        const all = eventList().map(ev => ({ ev, t: eventTimes(ev, now) }))
-            .filter(({ t }) => t.status !== 'ended' || now - t.end < ENDED_SHOWN_DAYS * DAY);
+        const all = listedEvents(now);
         const season = appData.seasonInfo;
 
-        const header = el('div', 'right-panel-header pinned-header');
+        // One slim line: what's shown, the season, and your event camos. The filters are in the sidebar.
+        const header = el('div', 'right-panel-header pinned-header events-header');
         const titleRow = el('div', 'title-row');
-        titleRow.appendChild(el('h2', null, EVENTS_LABEL));
-        titleRow.appendChild(buildSegmented(
-            [['all', 'ALL'], ['live', 'LIVE'], ['upcoming', 'UPCOMING'], ['ended', 'ENDED']],
-            state.ui.eventFilter,
-            (picked) => { state.ui.eventFilter = picked; saveState(); render(); },
-            'view-toggle event-filter'
-        ));
-        header.appendChild(titleRow);
+        const mode = EVENT_MODES.find(([id]) => id === state.ui.eventMode);
+        const title = el('h2', null, EVENT_FILTERS.find(([id]) => id === state.ui.eventFilter)[1]);
+        if (mode[0] !== 'all') title.appendChild(el('span', 'event-title-mode', mode[1]));
+        titleRow.appendChild(title);
         if (season) {
             const line = el('p', 'event-season');
             line.appendChild(el('strong', null, season.name));
             if (season.note) line.appendChild(document.createTextNode(` · ${season.note}`));
-            header.appendChild(line);
+            titleRow.appendChild(line);
         }
-        header.appendChild(el('p', 'panel-subtitle', 'Countdowns in your local time. Count event rewards and tick event camos as you earn them.'));
-
-        const modeOk = (ev) => state.ui.eventMode === 'all' || (ev.modes || []).includes(state.ui.eventMode);
-        const live = all.filter(x => x.t.status === 'live');
+        const modeOk = (ev) => eventInMode(ev, state.ui.eventMode);
         const camoEvents = all.filter(x => x.t.status !== 'ended' && (x.ev.camos || []).length);
         const camoTotal = camoEvents.reduce((n, x) => n + x.ev.camos.length, 0);
         const camoDone = camoEvents.reduce((n, x) => n + x.ev.camos.filter(c => eventCamoDone(x.ev, c)).length, 0);
-        header.appendChild(buildStatCards([
-            ['Live now', `${live.length}`],
-            ['Ending within 48h', `${live.filter(x => x.t.endingSoon).length}`],
-            ['Upcoming', `${all.filter(x => x.t.status === 'upcoming').length}`],
-            ['Event camos', `${camoDone}/${camoTotal}`]
-        ]));
-        const modeRow = el('div', 'event-mode-row');
-        modeRow.appendChild(el('span', 'mat-label', 'Mode'));
-        modeRow.appendChild(buildSegmented(
-            [['all', 'ALL MODES'], ['mp', 'MULTIPLAYER'], ['dmz', 'DMZ'], ['wz', 'WARZONE']],
-            state.ui.eventMode,
-            (picked) => { state.ui.eventMode = picked; saveState(); render(); },
-            'event-mode'
-        ));
-        header.appendChild(modeRow);
+        if (camoTotal) {
+            const chip = el('span', `event-camo-total${camoDone === camoTotal ? ' complete' : ''}`, 'EVENT CAMOS ');
+            chip.appendChild(el('strong', null, `${camoDone}/${camoTotal}`));
+            chip.title = 'Camos ticked on the live and upcoming events';
+            titleRow.appendChild(chip);
+        }
+        header.appendChild(titleRow);
         rightPanel.appendChild(header);
 
         const sections = [
@@ -3555,6 +3623,7 @@ document.addEventListener('DOMContentLoaded', () => {
             rightPanel.appendChild(list);
         });
         if (!shown) rightPanel.appendChild(el('p', 'bp-empty', 'No events match this filter.'));
+        rightPanel.appendChild(el('p', 'event-footnote', 'Countdowns are in your local time. Count event rewards and tick event camos as you earn them.'));
         if (appData.eventsChecked) rightPanel.appendChild(el('p', 'event-footnote', appData.eventsChecked));
         if (appData.liveEventsUpdated) rightPanel.appendChild(el('p', 'event-footnote', `Live event updates (live-events folder) last checked ${appData.liveEventsUpdated}.`));
     };
@@ -4820,7 +4889,7 @@ document.addEventListener('DOMContentLoaded', () => {
             updatePanelTop();
             if (activeMap && activeMap.view.isConnected) activeMap.resize();
         });
-        [document.querySelector('.app-header'), legendEl, dmzNav].forEach(n => n && chrome.observe(n));
+        [document.querySelector('.app-header'), legendEl, dmzNav, eventsNav].forEach(n => n && chrome.observe(n));
     }
 
     const setMapExpanded = (on) => {
@@ -6475,6 +6544,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const onDmz = state.ui.view === 'detail' && state.ui.mode === LOADOUT_MODE;
         dmzNav.hidden = !onDmz;
         if (onDmz) renderDmzNav();
+        // EVENTS has its filters there
+        const onEvents = state.ui.view === 'detail' && state.ui.mode === EVENTS_MODE;
+        eventsNav.hidden = !onEvents;
+        if (onEvents) renderEventsNav();
         document.body.classList.toggle('map-expanded', onDmz && !state.ui.dmzGun && state.ui.dmzView === 'map' && state.ui.mapExpanded);
         updateTabs();
         renderLegend();
