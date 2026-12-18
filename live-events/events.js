@@ -244,6 +244,7 @@ window.MW4_LIVE_EVENTS = {
       ],
       "unconfirmed": [
         "What the \"holiday chaos\" twist is hasn't been described by any source (18 Dec).",
+        "The three maps in the rotation (Shipment, Shoot House, Transit 213) come from one site only (timesaver, 18 Dec).",
         "The other playlists in the 16 Dec update are from one report (happygamer, 18 Dec).",
         "No end date has been announced."
       ]
