@@ -1477,12 +1477,40 @@ document.addEventListener('DOMContentLoaded', () => {
         // Every way of picking works the same in both. Switching drops the picks. Always opens on TICK.
         let untick = false;
         const visibleGuns = () => gunsArray.flatMap((guns, t) => (typeFilter < 0 || typeFilter === t ? guns : []));
-        const hasCamo = (gun, key) => getEntries(mode, gun).some(e => e.key === key);
+        // Every box once: "gun|key" -> { ticked, name }. Nothing is saved while the dialog is open, so this
+        // stays right, and dragging can look boxes up fast.
+        const boxes = new Map();
+        allGuns.forEach(gun => getEntries(mode, gun).forEach(({ camo, key }) => {
+            boxes.set(pid(gun, key), { ticked: isChecked(mode, gun, key), name: camo.name });
+        }));
+        const hasCamo = (gun, key) => boxes.has(pid(gun, key));
+        const isTicked = (gun, key) => Boolean((boxes.get(pid(gun, key)) || {}).ticked);
         // A box you can pick: not ticked yet (TICK), or ticked (UNTICK)
-        const isOpen = (gun, key) => hasCamo(gun, key) && isChecked(mode, gun, key) === untick;
+        const isOpen = (gun, key) => hasCamo(gun, key) && isTicked(gun, key) === untick;
         const setPick = (gun, key, on) => {
             if (on) picked.set(pid(gun, key), { gun, key });
             else picked.delete(pid(gun, key));
+        };
+        // UNDO: every change to the picks remembers what was picked before it (and the mode, as switching
+        // TICK / UNTICK drops the picks). act() runs a change and redraws; a change that did nothing isn't kept.
+        const history = [];
+        const samePicks = (a, b) => a.size === b.size && [...a.keys()].every(k => b.has(k));
+        const setPicks = (picks) => { picked.clear(); picks.forEach((v, k) => picked.set(k, v)); };
+        const remember = (before, wasUntick = untick) => {
+            if (!samePicks(before, picked)) history.push({ picks: before, untick: wasUntick });
+        };
+        const act = (change) => {
+            const before = new Map(picked);
+            change();
+            remember(before);
+            drawGrid();
+        };
+        const undo = () => {
+            const last = history.pop();
+            if (!last) return;
+            setPicks(last.picks);
+            if (untick !== last.untick) { untick = last.untick; drawMode(); }
+            drawGrid();
         };
         // Military in order (an option, saved). TICK: picking M5 also picks M1-M4, unpicking M3 also
         // unpicks M4-M8. UNTICK, the other way round: picking M3 also picks M4-M8 (you can't keep M4
@@ -1508,10 +1536,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const toggleGroup = (pairs) => {
             const open = pairs.filter(([g, k]) => isOpen(g, k));
             const on = !(open.length && open.every(([g, k]) => picked.has(pid(g, k))));
-            open.forEach(([g, k]) => setPick(g, k, on));
-            if (on) open.forEach(([g, k]) => followMilitary(g, k, true));
-            drawGrid();
+            act(() => {
+                open.forEach(([g, k]) => setPick(g, k, on));
+                if (on) open.forEach(([g, k]) => followMilitary(g, k, true));
+            });
         };
+        const shownPairs = () => visibleGuns().flatMap(g => cols.map(c => [g, c.key]));
         const box = (st) => {
             // (UNTICK: a set with nothing ticked shows an empty faint box)
             const b = el('span', `qt-box ${st}`, st === 'all' || (st === 'done' && !untick) ? '✓' : st === 'some' ? '–' : '');
@@ -1551,8 +1581,10 @@ document.addEventListener('DOMContentLoaded', () => {
             b.title = title;
             b.addEventListener('click', () => {
                 if (untick === value) return;
+                const before = new Map(picked);
                 untick = value;
                 picked.clear(); // a pick means something else in the other mode
+                remember(before, !value);
                 drawMode();
                 drawGrid();
             });
@@ -1595,7 +1627,9 @@ document.addEventListener('DOMContentLoaded', () => {
             foot.appendChild(b);
             return b;
         };
-        const clear = footBtn('CLEAR', 'ghost-button qt-clear', () => { picked.clear(); drawGrid(); });
+        const pickAll = footBtn('', 'ghost-button qt-all', () => toggleGroup(shownPairs()));
+        const undoBtn = footBtn('UNDO', 'ghost-button qt-undo', undo);
+        const clear = footBtn('CLEAR', 'ghost-button qt-clear', () => act(() => picked.clear()));
         footBtn('CANCEL', 'ghost-button qt-cancel', () => dialog.close());
         // TICK n saves the picks; in UNTICK mode the same button reads UNTICK n and takes them off
         const tick = footBtn('TICK', 'level-menu-save qt-tick', () => {
@@ -1617,6 +1651,17 @@ document.addEventListener('DOMContentLoaded', () => {
             // CLEAR drops every pick, however many: one, some, or everything
             clear.disabled = !n;
             clear.title = n ? `Drop all ${plural(n, 'pick')} (nothing is saved)` : 'Nothing picked';
+            undoBtn.disabled = !history.length;
+            undoBtn.title = history.length ? 'Undo the last pick (Ctrl+Z)' : 'Nothing to undo';
+            // PICK ALL SHOWN: every open box the class filter leaves in the grid
+            const st = pickState(shownPairs());
+            const where = typeFilter < 0 ? 'every weapon' : gunTypeArray[typeFilter];
+            pickAll.innerHTML = '';
+            pickAll.appendChild(box(st));
+            pickAll.appendChild(el('span', null, st === 'all' ? 'UNPICK ALL SHOWN' : 'PICK ALL SHOWN'));
+            pickAll.disabled = st === 'done';
+            pickAll.title = `${st === 'all' ? 'Unpick' : 'Pick'} every ${untick ? 'ticked camo' : "camo you haven't ticked"} on ${where} (${(untick ? untickWords : stateWords)[st]})`;
+            pickAll.setAttribute('aria-label', pickAll.title);
         };
         // The words that change with TICK / UNTICK
         const drawMode = () => {
@@ -1627,8 +1672,8 @@ document.addEventListener('DOMContentLoaded', () => {
             dialog.classList.toggle('untick', untick);
             const sets = `${showBands ? 'a group at the top (MILITARY, SPECIAL, COMPLETIONIST), ' : ''}a camo's column, a class or a gun's row`;
             sub.textContent = untick
-                ? `${modeLabels[mode] || mode}, UNTICK: pick the ticked camos to take off: single boxes, or a ☐ for a whole set: ${sets}. Tap it again to unpick. Then UNTICK takes them all off at once. Empty boxes aren't ticked, so there's nothing to untick.`
-                : `${modeLabels[mode] || mode}: tap single boxes, or a ☐ to pick a whole set: ${sets}. Tap it again to unpick. Then TICK saves them all at once. Faint ✓ = already ticked.`;
+                ? `${modeLabels[mode] || mode}, UNTICK: pick the ticked camos to take off: single boxes, drag across boxes for a block (touch screen: hold a box, then drag), or a ☐ for a whole set: ${sets}. Do it again to unpick. Then UNTICK takes them all off at once. Empty boxes aren't ticked, so there's nothing to untick.`
+                : `${modeLabels[mode] || mode}: tap single boxes, drag across boxes to pick a block (touch screen: hold a box, then drag), or use a ☐ to pick a whole set: ${sets}. Do it again to unpick. Then TICK saves them all at once. Faint ✓ = already ticked.`;
             optText.textContent = untick
                 ? 'Military in order: picking M3 to untick also picks M4–M8 (unpicking M5 unpicks M1–M4)'
                 : 'Military in order: picking M5 also picks M1–M4 (unpicking M3 unpicks M4–M8)';
@@ -1650,7 +1695,25 @@ document.addEventListener('DOMContentLoaded', () => {
             const h = band ? band.getBoundingClientRect().height : 0;
             scroll.querySelectorAll('.qt-colrow th').forEach(th => { th.style.top = `${h}px`; });
         };
+        // One box's look and words, from what's ticked and picked. TICK: ticked boxes are done (faint ✓).
+        // UNTICK: they're the ones you pick (✓, ✕ once picked); boxes not ticked can't be picked (empty, faint).
+        const dressCell = ({ td, b, gun, key }) => {
+            const ticked = isTicked(gun, key), on = picked.has(pid(gun, key)), locked = !isOpen(gun, key);
+            b.className = untick
+                ? `qt-cell${locked ? ' off' : ' ticked'}${on ? ' picked' : ''}`
+                : `qt-cell${ticked ? ' done' : ''}${on ? ' picked' : ''}`;
+            b.textContent = untick ? (on ? '✕' : ticked ? '✓' : '') : (ticked || on ? '✓' : '');
+            td.title = `${gun} · ${boxes.get(pid(gun, key)).name}${untick ? (ticked ? (on ? ' (will be unticked)' : ' (ticked)') : ' (not ticked)') : ticked ? ' (already ticked)' : ''}`;
+            b.title = td.title;
+            b.setAttribute('aria-label', td.title);
+            b.disabled = locked;
+            if (!locked) b.setAttribute('aria-pressed', String(on));
+        };
+        let cells = [];   // the boxes on screen: { td, b, gun, key }
+        let gunRows = []; // the gun rows on screen, top to bottom: { gun, tr }
         const drawGrid = () => {
+            cells = [];
+            gunRows = [];
             const { scrollLeft, scrollTop } = scroll;
             const focused = document.activeElement && scroll.contains(document.activeElement) ? document.activeElement.dataset.qt : null;
             scroll.innerHTML = '';
@@ -1694,37 +1757,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 classGuns.forEach(gun => {
                     const tr = el('tr');
                     tr.dataset.gun = gun;
+                    gunRows.push({ gun, tr });
                     const gh = el('th', 'qt-gunhead');
                     gh.appendChild(setButton('qt-gun', gun, untick ? `Pick every ticked camo on the ${gun}, to untick` : `Pick every camo you haven't ticked on the ${gun}`, cols.map(c => [gun, c.key]), { qt: `gun:${gun}` }));
                     tr.appendChild(gh);
                     cols.forEach((c, i) => {
                         const td = el('td', showBands && i && cols[i - 1].section !== c.section ? 'qt-split' : null);
                         if (hasCamo(gun, c.key)) {
-                            const ticked = isChecked(mode, gun, c.key);
-                            const on = picked.has(pid(gun, c.key));
-                            // TICK: ticked boxes are done (faint ✓). UNTICK: they're the ones you pick (✓,
-                            // ✕ once picked); boxes not ticked can't be picked (shown empty and faint).
-                            const locked = !isOpen(gun, c.key);
-                            const cls = untick
-                                ? `qt-cell${locked ? ' off' : ' ticked'}${on ? ' picked' : ''}`
-                                : `qt-cell${ticked ? ' done' : ''}${on ? ' picked' : ''}`;
-                            const mark = untick ? (on ? '✕' : ticked ? '✓' : '') : (ticked || on ? '✓' : '');
-                            const b = el('button', cls, mark);
+                            const b = el('button');
                             b.type = 'button';
                             b.dataset.key = c.key;
                             b.dataset.qt = `cell:${gun}|${c.key}`;
-                            b.title = `${gun} · ${camoNameOf(mode, gun, c.key)}${untick ? (ticked ? (on ? ' (will be unticked)' : ' (ticked)') : ' (not ticked)') : ticked ? ' (already ticked)' : ''}`;
-                            b.setAttribute('aria-label', b.title);
-                            if (locked) b.disabled = true;
-                            else {
-                                b.setAttribute('aria-pressed', String(on));
-                                b.addEventListener('click', () => {
-                                    const now = !picked.has(pid(gun, c.key));
-                                    setPick(gun, c.key, now);
-                                    followMilitary(gun, c.key, now);
-                                    drawGrid();
-                                });
-                            }
+                            const cell = { td, b, gun, key: c.key };
+                            dressCell(cell);
+                            cells.push(cell);
+                            b.addEventListener('click', () => act(() => {
+                                const now = !picked.has(pid(gun, c.key));
+                                setPick(gun, c.key, now);
+                                followMilitary(gun, c.key, now);
+                            }));
                             td.appendChild(b);
                         }
                         tr.appendChild(td);
@@ -1743,9 +1794,147 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             updateFoot();
         };
+
+        // ---- Drag across boxes to pick a block, like cells in a spreadsheet ----
+        // The box you start on decides: picked -> the drag unpicks, anything else -> it picks. The block runs
+        // from that box to the one under the pointer, worked out again from the picks before the drag each
+        // time, so dragging back shrinks it. Mouse: press and move to another box. Touch: hold a box first
+        // (a plain swipe still scrolls the grid). Esc drops the drag. At an edge the grid scrolls along.
+        const HOLD_MS = 350, HOLD_SLIP = 10, EDGE = 24;
+        let drag = null;
+        let quiet = false; // swallow the click that follows a drag
+        const clampTo = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        // The part of the grid that shows boxes: under the pinned header, right of the pinned gun names
+        const boxArea = () => {
+            const r = scroll.getBoundingClientRect();
+            const head = scroll.querySelector('.qt-colrow th').getBoundingClientRect();
+            return { left: head.right, top: head.bottom, right: r.left + scroll.clientWidth, bottom: r.top + scroll.clientHeight };
+        };
+        // The row and column nearest a point (class headings and the space outside count as their nearest box)
+        const nearest = (els, v, lo, hi) => {
+            let best = 0, gap = Infinity;
+            els.forEach((n, i) => {
+                const r = n.getBoundingClientRect();
+                const d = v < r[lo] ? r[lo] - v : v > r[hi] ? v - r[hi] : 0;
+                if (d < gap) { gap = d; best = i; }
+            });
+            return best;
+        };
+        const spotAt = (x, y) => {
+            const a = boxArea();
+            return {
+                r: nearest(gunRows.map(g => g.tr), clampTo(y, a.top + 1, a.bottom - 1), 'top', 'bottom'),
+                c: nearest([...scroll.querySelectorAll('.qt-colhead')], clampTo(x, a.left + 1, a.right - 1), 'left', 'right')
+            };
+        };
+        const paintBlock = (r, c) => {
+            if (drag.r === r && drag.c === c) return;
+            drag.r = r;
+            drag.c = c;
+            setPicks(drag.before);
+            for (let i = Math.min(r, drag.r0); i <= Math.max(r, drag.r0); i++) {
+                for (let j = Math.min(c, drag.c0); j <= Math.max(c, drag.c0); j++) {
+                    const { gun } = gunRows[i], { key } = cols[j];
+                    if (!isOpen(gun, key)) continue;
+                    setPick(gun, key, drag.on);
+                    followMilitary(gun, key, drag.on);
+                }
+            }
+            cells.forEach(dressCell); // the same buttons, new looks: a redraw would end a touch drag
+            updateFoot();
+        };
+        // Scrolls while the pointer is held at an edge, but only the way it was dragged
+        const edgeScroll = () => {
+            if (!drag || !drag.active) return;
+            const a = boxArea();
+            const push = (v, from, lo, hi) => (v > hi - EDGE && v > from + EDGE ? Math.min(14, (v - hi + EDGE) / 3)
+                : v < lo + EDGE && v < from - EDGE ? -Math.min(14, (lo + EDGE - v) / 3) : 0);
+            const { scrollLeft, scrollTop } = scroll;
+            scroll.scrollBy(push(drag.x, drag.x0, a.left, a.right), push(drag.y, drag.y0, a.top, a.bottom));
+            if (scroll.scrollLeft !== scrollLeft || scroll.scrollTop !== scrollTop) {
+                const at = spotAt(drag.x, drag.y);
+                paintBlock(at.r, at.c);
+            }
+            drag.frame = requestAnimationFrame(edgeScroll);
+        };
+        const startDrag = () => {
+            drag.active = true;
+            drag.before = new Map(picked);
+            drag.on = !picked.has(pid(gunRows[drag.r0].gun, cols[drag.c0].key));
+            dialog.classList.add('dragging');
+            if (!drag.touch) scroll.setPointerCapture(drag.id); // keeps following outside the dialog
+            else if (navigator.vibrate) navigator.vibrate(15);
+            drag.frame = requestAnimationFrame(edgeScroll);
+        };
+        const endDrag = (keep) => {
+            const d = drag;
+            drag = null;
+            if (!d) return;
+            clearTimeout(d.timer);
+            cancelAnimationFrame(d.frame);
+            if (!d.active) return;
+            dialog.classList.remove('dragging');
+            if (keep) remember(d.before);
+            else setPicks(d.before);
+            quiet = true;
+            setTimeout(() => { quiet = false; }, d.touch ? 400 : 0);
+            drawGrid();
+        };
+        scroll.addEventListener('pointerdown', (e) => {
+            if (drag) return;
+            const td = e.target.closest('td');
+            const cell = td && e.isPrimary && e.button === 0 && cells.find(c => c.td === td);
+            if (!cell) return;
+            const touch = e.pointerType !== 'mouse';
+            drag = {
+                id: e.pointerId, touch, active: false, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY,
+                r0: gunRows.findIndex(g => g.gun === cell.gun), c0: cols.findIndex(c => c.key === cell.key)
+            };
+            if (touch) drag.timer = setTimeout(() => { startDrag(); paintBlock(drag.r0, drag.c0); }, HOLD_MS);
+        });
+        scroll.addEventListener('pointermove', (e) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            drag.x = e.clientX;
+            drag.y = e.clientY;
+            if (!drag.active) {
+                if (drag.touch) { // moved before the hold was up: it's a scroll
+                    if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > HOLD_SLIP) endDrag(false);
+                    return;
+                }
+                if (!(e.buttons & 1)) { endDrag(false); return; } // let go outside the grid
+            }
+            const at = spotAt(drag.x, drag.y);
+            if (!drag.active) {
+                if (at.r === drag.r0 && at.c === drag.c0) return; // still on the first box: a click
+                startDrag();
+            }
+            paintBlock(at.r, at.c);
+        });
+        scroll.addEventListener('pointerup', (e) => { if (drag && e.pointerId === drag.id) endDrag(true); });
+        scroll.addEventListener('pointercancel', (e) => { if (drag && e.pointerId === drag.id) endDrag(false); });
+        scroll.addEventListener('touchmove', (e) => { if (drag && drag.active) e.preventDefault(); }, { passive: false });
+        scroll.addEventListener('contextmenu', (e) => { if (drag && drag.touch) e.preventDefault(); });
+        scroll.addEventListener('click', (e) => {
+            if (!quiet) return;
+            quiet = false;
+            e.stopPropagation();
+            e.preventDefault();
+        }, true);
+        // On the page, not the dialog: redrawing a tapped class filter takes the focus out of the dialog
+        const onKey = (e) => {
+            if (e.key === 'Escape' && drag && drag.active) {
+                e.preventDefault(); // Esc drops the drag, not the whole dialog
+                endDrag(false);
+            } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && !drag) {
+                e.preventDefault();
+                undo();
+            }
+        };
+        document.addEventListener('keydown', onKey);
+
         drawChips();
         drawMode();
-        dialog.addEventListener('close', () => dialog.remove());
+        dialog.addEventListener('close', () => { document.removeEventListener('keydown', onKey); endDrag(false); dialog.remove(); });
         document.body.appendChild(dialog);
         dialog.showModal();
         drawGrid();

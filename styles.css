@@ -3913,13 +3913,18 @@ body.map-expanded #gunListContainer { margin-top: 0; }
     cursor: pointer;
 }
 .qt-cell:hover { border-color: var(--accent); }
+.qt-cell:disabled { pointer-events: none; } /* its cell takes over: the tooltip, and starting a drag on it */
+/* dragging across boxes picks a block (no text selection, no long-press menu on phones) */
+.qt-grid { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.quick-tick.dragging .qt-scroll, .quick-tick.dragging .qt-scroll * { cursor: cell; }
 .qt-cell.picked { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
 .qt-cell.done { color: var(--accent-dim); background: transparent; border-color: var(--line); cursor: default; }
 .qt-cell:focus-visible, .qt-chip:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 .qt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 18px 14px; }
 .qt-count { flex: 1 1 200px; margin: 0; font-weight: 700; color: var(--text-dim); }
 .qt-foot .level-menu-save { margin-left: 0; }
-.qt-foot .qt-clear:not(:disabled) { color: var(--text); border-color: var(--text-dim); }
+.qt-foot .qt-clear:not(:disabled), .qt-foot .qt-undo:not(:disabled) { color: var(--text); border-color: var(--text-dim); }
+.qt-foot .qt-all { display: inline-flex; align-items: center; gap: 7px; }
 /* TICK / UNTICK switch next to the title */
 .qt-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .qt-title-row .level-menu-title { margin: 0; }

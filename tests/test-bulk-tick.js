@@ -427,6 +427,110 @@ const check = (label, ok, detail = '') => {
     check('Divergence has no box to untick (it\'s automatic)', await page.locator('dialog.quick-tick .qt-cell[data-key="divergence"]').count() === 0);
     await page.keyboard.press('Escape');
 
+    console.log('\n2d. QUICK TICK: drag to pick, PICK ALL SHOWN, UNDO');
+    const SMG = data.byType[data.types[1]];
+    await open({ camos: { track: { [AR[1]]: { sp2: true } } }, ui: trackUi() });
+    await page.click('.quick-tick-btn');
+    const qpicks = () => q.locator('.qt-cell.picked').evaluateAll(ns => ns.map(n => `${n.closest('tr').dataset.gun}:${n.dataset.key}`).sort().join());
+    const block = (guns, keys) => guns.flatMap(g => keys.map(k => `${g}:${k}`)).sort().join();
+    const mid = async (loc) => { const b = await loc.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    const dragTo = async (...stops) => { // press on the first box, move over the rest (still held)
+        await page.mouse.move(...await mid(stops[0]));
+        await page.mouse.down();
+        for (const stop of stops.slice(1)) await page.mouse.move(...await mid(stop), { steps: 4 });
+    };
+    const undoBtn = q.locator('.qt-undo'), allBtn = q.locator('.qt-all');
+    check('UNDO starts off (nothing to undo); PICK ALL SHOWN is ready', await undoBtn.isDisabled() && await allBtn.isEnabled() && /PICK ALL SHOWN/.test(await allBtn.textContent()));
+    check('The help line mentions dragging', /drag across boxes/.test(await q.locator('.qt-sub').textContent()));
+    await dragTo(qcell(AR[0], 'sp1'), qcell(AR[2], 'gold'));
+    const want = block(AR.slice(0, 3), ['sp1', 'sp2', 'sp3', 'gold']).split(',').filter(x => x !== `${AR[1]}:sp2`).join();
+    check('Dragging from S1 to GOLD over 3 guns picks the block while you drag (11: the ticked one is skipped)', (await qpicks()) === want
+        && /11 camos picked on 3 weapons/.test(await q.locator('.qt-count').textContent()), await qpicks());
+    await page.screenshot({ path: path.join(outDir, 'quick-tick-drag.png') });
+    await page.mouse.move(...await mid(qcell(AR[1], 'sp1')), { steps: 4 });
+    check('Dragging back shrinks the block', (await qpicks()) === block(AR.slice(0, 2), ['sp1']), await qpicks());
+    await page.mouse.up();
+    check('Letting go keeps it (no stray click on the last box)', (await qpicks()) === block(AR.slice(0, 2), ['sp1']));
+    await qcell(AR[4], 'gold').click();
+    check('A plain click still works right after a drag', (await qpicks()).includes(`${AR[4]}:gold`));
+    await qcell(AR[4], 'gold').click();
+    await dragTo(qcell(AR[0], 'sp1'), qcell(AR[1], 'gold'));
+    await page.mouse.up();
+    check('Starting on a picked box, the drag unpicks', (await qpicks()) === '', await qpicks());
+    await dragTo(qcell(AR[1], 'sp2'), qcell(AR[1], 'gold'));
+    await page.mouse.up();
+    check('You can start on a ticked box: it stays ticked, the rest get picked', (await qpicks()) === block([AR[1]], ['sp3', 'gold']), await qpicks());
+    await q.locator('.qt-clear').click();
+    await dragTo(qcell(AR[0], 'mil3'), qcell(AR[1], 'mil3'));
+    await page.mouse.up();
+    check('Military in order works on a drag: M3 on two guns picks M1–M3 on both', (await qpicks()) === block(AR.slice(0, 2), ['mil1', 'mil2', 'mil3']), await qpicks());
+    const before = await qpicks();
+    await dragTo(qcell(AR[0], 'sp1'), qcell(AR[3], 'sp3'));
+    await page.keyboard.press('Escape');
+    check('Esc while dragging drops the drag, not the dialog or the other picks', await q.isVisible() && (await qpicks()) === before);
+    await page.mouse.up();
+    check('…and letting go after Esc changes nothing', (await qpicks()) === before);
+    await q.locator('.qt-clear').click();
+    await dragTo(qcell(AR[AR.length - 1], 'gold'), qcell(SMG[0], 'gold'));
+    await page.mouse.up();
+    check('A drag carries on over a class heading', (await qpicks()) === block([AR[AR.length - 1], SMG[0]], ['gold']), await qpicks());
+    await q.locator('.qt-clear').click();
+    await dragTo(qcell(AR[0], 'platinum'), qcell(AR[1], 'platinum'));
+    const sb = await q.locator('.qt-scroll').boundingBox();
+    await page.mouse.move((await mid(qcell(AR[1], 'platinum')))[0], sb.y + sb.height + 30, { steps: 3 });
+    await page.waitForFunction(() => { const n = document.querySelector('.qt-scroll'); return n.scrollTop + n.clientHeight >= n.scrollHeight - 1; }, null, { timeout: 8000 });
+    await page.mouse.up();
+    check(`Held below the grid, it scrolls along and picks to the last gun (${data.all.length})`, (await qpicks()) === block(data.all, ['platinum']), `${(await qpicks()).split(',').length}`);
+    await undoBtn.click();
+    check('UNDO takes back the whole drag', (await qpicks()) === '');
+
+    // PICK ALL SHOWN
+    await q.locator('.qt-chip', { hasText: new RegExp(`^${data.types[0]}$`) }).click();
+    await allBtn.click();
+    const everyAr = AR.length * 14 - 1;
+    check(`PICK ALL SHOWN with the ${data.types[0]} filter picks every open box in that class (${everyAr})`, (await qpicks()).split(',').length === everyAr
+        && new RegExp(`^${everyAr} camos picked on ${AR.length} weapons`).test(await q.locator('.qt-count').textContent()), await q.locator('.qt-count').textContent());
+    check('…and it now reads UNPICK ALL SHOWN', /UNPICK ALL SHOWN/.test(await allBtn.textContent()) && (await allBtn.locator('.qt-box').textContent()) === '✓');
+    await page.mouse.move(5, 5);
+    await page.screenshot({ path: path.join(outDir, 'quick-tick-all.png') });
+    await q.locator('.qt-chip', { hasText: new RegExp(`^${data.types[1]}$`) }).click();
+    check('Another class: nothing of it is picked yet, the first class keeps its picks', /^\W*PICK ALL SHOWN/.test(await allBtn.textContent())
+        && new RegExp(`^${everyAr} camos`).test(await q.locator('.qt-count').textContent()));
+    await q.locator('.qt-chip', { hasText: new RegExp(`^${data.types[0]}$`) }).click();
+    await allBtn.click();
+    check('UNPICK ALL SHOWN unpicks them', (await qpicks()) === '');
+
+    // UNDO, step by step
+    await q.locator('.qt-chip', { hasText: /^ALL$/ }).click();
+    await page.keyboard.press('Control+z');
+    check('Ctrl+Z undoes too (UNPICK ALL comes back)', (await qpicks()).split(',').length === everyAr);
+    await q.locator('.qt-clear').click();
+    await undoBtn.click();
+    check('UNDO brings back what CLEAR dropped', (await qpicks()).split(',').length === everyAr);
+    await q.locator('.qt-mode-untick').click();
+    check('(Switching to UNTICK drops the picks)', (await qpicks()) === '');
+    await qcell(AR[1], 'sp2').click();
+    await undoBtn.click();
+    await undoBtn.click();
+    check('UNDO past the switch goes back to TICK with the picks', (await q.locator('.qt-mode-tick').getAttribute('aria-pressed')) === 'true'
+        && !(await q.getAttribute('class')).includes('untick') && (await qpicks()).split(',').length === everyAr);
+    for (let i = 0; i < 60 && await undoBtn.isEnabled(); i++) await undoBtn.click();
+    check('UNDO all the way back: nothing picked, the button turns off', (await qpicks()) === '' && await undoBtn.isDisabled());
+    check('Nothing was saved by any of it', JSON.stringify((await saved()).camos.track) === JSON.stringify({ [AR[1]]: { sp2: true } }));
+    await dragTo(qcell(AR[2], 'sp1'), qcell(AR[3], 'sp2'));
+    await page.mouse.up();
+    await q.locator('.qt-tick').click();
+    await page.waitForTimeout(200);
+    s = (await saved()).camos.track;
+    check('TICK 4 saves a dragged block', [AR[2], AR[3]].every(g => Object.keys(s[g] || {}).sort().join() === 'sp1,sp2') && Object.keys(s).length === 3, JSON.stringify(s));
+    await page.click('.quick-tick-btn');
+    check('A new QUICK TICK starts with nothing to undo', await undoBtn.isDisabled());
+    await q.locator('.qt-mode-untick').click();
+    await dragTo(qcell(AR[1], 'sp1'), qcell(AR[3], 'sp3'));
+    await page.mouse.up();
+    check('UNTICK mode: a drag picks only the ticked camos (5)', (await qpicks()) === [`${AR[1]}:sp2`, ...block(AR.slice(2, 4), ['sp1', 'sp2']).split(',')].sort().join(), await qpicks());
+    await page.keyboard.press('Escape');
+
     console.log('\n3. Phone');
     await page.setViewportSize({ width: 390, height: 844 });
     await open({ camos: { track: { [G]: { mil1: true } } }, ui: trackUi() });
@@ -438,7 +542,46 @@ const check = (label, ok, detail = '') => {
     check('Phone: QUICK TICK fits the screen, the grid scrolls sideways inside it', box.width <= 390 && box.x >= 0 && sc.sw > sc.cw);
     await page.locator('dialog.quick-tick .qt-cell:not(.done)').nth(2).click();
     await page.screenshot({ path: path.join(outDir, 'quick-tick-phone.png') });
+    const footFits = await page.locator('.qt-foot button').evaluateAll(bs => bs.every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+    check('Phone: every footer button fits', footFits);
     await page.keyboard.press('Escape');
+
+    // Real touch events: a swipe scrolls, hold then drag picks
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const tp = await phone.newPage();
+    tp.on('pageerror', e => errors.push(e.message));
+    await tp.goto(url);
+    await tp.evaluate(([KEY, seed]) => localStorage.setItem(KEY, JSON.stringify(seed)), [KEY, { ui: trackUi() }]);
+    await tp.reload();
+    await tp.locator('.quick-tick-btn').tap();
+    const cdp = await phone.newCDPSession(tp);
+    const touch = (type, pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [{ x: pt[0], y: pt[1] }] : [] });
+    const tcell = (gun, key) => tp.locator(`dialog.quick-tick tr[data-gun="${gun}"] .qt-cell[data-key="${key}"]`);
+    const tpicks = () => tp.locator('.qt-cell.picked').evaluateAll(ns => ns.map(n => `${n.closest('tr').dataset.gun}:${n.dataset.key}`).sort().join());
+    const glide = async (a, b) => { for (let i = 1; i <= 8; i++) { await touch('touchMove', [a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8]); await tp.waitForTimeout(16); } };
+    const scrollTop = () => tp.locator('.qt-scroll').evaluate(n => n.scrollTop);
+    await tp.locator('.qt-military-order').uncheck();
+    const from = await mid(tcell(AR[5], 'mil2')), up = await mid(tcell(AR[1], 'mil2'));
+    await touch('touchStart', from);
+    await glide(from, up);
+    await touch('touchEnd');
+    await tp.waitForTimeout(400);
+    check('Touch: a plain swipe scrolls the grid and picks nothing', await scrollTop() > 40 && (await tpicks()) === '', `${await scrollTop()} ${await tpicks()}`);
+    await tp.locator('.qt-scroll').evaluate(n => { n.scrollTop = 0; });
+    await tp.waitForTimeout(100);
+    const a = await mid(tcell(AR[1], 'mil1')), z = await mid(tcell(AR[3], 'mil3'));
+    await touch('touchStart', a);
+    await tp.waitForTimeout(450);
+    check('Touch: holding a box picks it and starts the drag', (await tpicks()) === `${AR[1]}:mil1`, await tpicks());
+    await glide(a, z);
+    check('Touch: dragging on picks the block, and the grid doesn\'t scroll away', (await tpicks()) === block(AR.slice(1, 4), ['mil1', 'mil2', 'mil3']) && await scrollTop() === 0, `${await scrollTop()} ${await tpicks()}`);
+    await tp.screenshot({ path: path.join(outDir, 'quick-tick-touch.png') });
+    await touch('touchEnd');
+    await tp.waitForTimeout(500);
+    check('Touch: lifting the finger keeps the block', (await tpicks()) === block(AR.slice(1, 4), ['mil1', 'mil2', 'mil3']));
+    await tcell(AR[0], 'mil1').tap();
+    check('Touch: a tap still picks one box', (await tpicks()).split(',').length === 10);
+    await phone.close();
 
     console.log('\nJS errors on the page: ' + (errors.length ? '\n  ' + errors.join('\n  ') : 'none'));
     console.log(`\n${pass} passed, ${fail} failed`);
