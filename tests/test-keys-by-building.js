@@ -104,8 +104,7 @@ const check = (label, ok, detail = '') => {
     // ---------------------------------------------------------------
     console.log('\n3. FIND KEY');
     await open(mapPage());
-    check('The map bar has FIND KEY; the panel starts shut', await page.locator('.map-find-btn').count() === 1 && await findPanel().isHidden()
-        && /FIND KEY/.test(await page.locator('.map-bar-hint').textContent()));
+    check('The map bar has FIND KEY; the panel starts shut', await page.locator('.map-find-btn').count() === 1 && await findPanel().isHidden());
     await page.locator('.map-find-btn').click();
     check('FIND KEY opens the panel (saved) with the search box focused', await findPanel().isVisible() && (await saved()).ui.mapFindOpen === true
         && await page.evaluate(() => document.activeElement.classList.contains('map-find-input')));

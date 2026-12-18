@@ -4749,6 +4749,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return col >= 0 && col < map.columns.length && row >= 0 && row < map.rows ? `${map.columns[col]}${row}` : '';
     };
 
+    // What you typed as a grid square: "F4", "f4", "4F", "F 4" or "F-4" -> "F4"; '' if it isn't one
+    const parseSquare = (map, text) => {
+        const t = String(text).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const square = /^\d[A-Z]$/.test(t) ? t[1] + t[0] : t;
+        return /^[A-Z]\d$/.test(square) && map.columns.includes(square[0]) && Number(square[1]) < map.rows ? square : '';
+    };
+    const squareCentre = (map, square) => {
+        const sq = map.size / map.rows;
+        return [(map.columns.indexOf(square[0]) + 0.5) * sq, (Number(square.slice(1)) + 0.5) * sq];
+    };
+
     // A key's building (maps.<id>.buildings): `building` is one id, or { grid: id } for a key
     // with doors in several places. Buildings without x/y only give the name.
     const mapBuildings = (mapId) => ((mapInfo(mapId) || {}).buildings || []);
@@ -4816,6 +4827,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mapMoveMode = false;
         mapKeyCardHidden = false;
         mapSpotPicked = null;
+        mapSquare = null;
         saveState();
         render();
     };
@@ -4849,7 +4861,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     // Routes and roaming areas (maps.<id>.routes): shown while their layer is on
     const mapRoutes = (mapId) => (mapInfo(mapId) || {}).routes || [];
-    const shownMapRoutes = (mapId) => mapRoutes(mapId).filter(r => state.ui.mapLayers.includes(r.layer));
     // Your own pins as map spots (layer 'mine'); the title is the note's first line, else its type
     const myPinTitle = (p) => (p.note.split('\n')[0].trim().slice(0, 40) || `My ${MY_PIN_TYPES[p.type].label.toLowerCase()} pin`);
     const myPinSpots = (mapId) => {
@@ -4866,6 +4877,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const shownMapSpots = (mapId) => mapSpots(mapId).filter(p => state.ui.mapLayers.includes(p.layer)
         && (p.layer !== 'lieutenant' || state.ui.mapLt === 'all' || p.bossId === state.ui.mapLt))
         .concat(state.ui.mapMyPins ? myPinSpots(mapId) : []);
+    // Everything on record in one grid square, whether its layer is on or not: layer pins, Commander
+    // areas that reach into it (without a pin of their own there), keys, and your own pins
+    const mapSquareInfo = (mapId, square) => {
+        const map = mapInfo(mapId), sq = map.size / map.rows;
+        const spots = mapSpots(mapId).filter(p => p.grid === square);
+        const [cx, cy] = squareCentre(map, square);
+        const inside = (r, x, y) => {
+            if (r.circle) return Math.hypot(x - r.circle[0], y - r.circle[1]) <= r.circle[2];
+            let hit = false;
+            r.points.forEach(([x1, y1], i) => {
+                const [x2, y2] = r.points[(i + 1) % r.points.length];
+                if ((y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) hit = !hit;
+            });
+            return hit;
+        };
+        const reaches = (r) => { // at least a tenth of the square, so a sliver over the line doesn't count
+            let n = 0;
+            for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) if (inside(r, cx + ((i + 0.5) / 12 - 0.5) * sq, cy + ((j + 0.5) / 12 - 0.5) * sq)) n++;
+            return n >= 14;
+        };
+        const areas = mapRoutes(mapId).filter(r => r.kind === 'area' && !spots.some(p => p.routeId === r.id))
+            .map(r => ({ route: r, spot: mapSpots(mapId).find(p => p.routeId === r.id) })).filter(a => a.spot && reaches(a.route));
+        return {
+            places: (map.pois || []).filter(p => squareOf(map, p.x, p.y) === square).map(p => p.name),
+            spots, areas,
+            keys: keyList().filter(k => k.map === mapId && keyOnMap(k) && k.grids.includes(square)),
+            mine: myPinSpots(mapId).filter(p => p.grid === square)
+        };
+    };
+    let mapSquare = null;       // GO TO GRID: the square whose list is open, e.g. 'F4' (not saved)
+    let mapSquareAside = false; // ...a key picked from the list shows its card instead; "← F4" goes back
+    let mapSquareSide = { right: false, top: false }; // where the cards sit, so they don't cover the square
+    let mapSquareTap = null;    // the last click on a square: a double-click zooms, and undoes it
     let mapSpotPicked = null; // the layer pin whose card is open (not saved)
     let mapPinMode = null;    // MY PINS: 'add' (the next click drops a pin) or the id of the pin being moved
     let myDeleteArmed = null; // MY PINS: the pin whose DELETE was pressed once (press again to delete)
@@ -4893,6 +4937,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const setMapExpanded = (on) => {
+        if (activeMap && activeMap.view.isConnected) activeMap.keepView(); // the new map starts where this one is (or is flying to)
         state.ui.mapExpanded = on;
         saveState();
         render();
@@ -4902,6 +4947,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key !== 'Escape' || !document.body.classList.contains('map-expanded')) return;
         if (e.target.closest && e.target.closest('input, textarea, select')) return;
         setMapExpanded(false);
+    });
+
+    // GO TO GRID: on the map page, just typing a grid letter starts a square in the GO TO box
+    document.addEventListener('keydown', (e) => {
+        if (!activeMap || !activeMap.view.isConnected || !activeMap.typeLetter) return;
+        if (e.ctrlKey || e.metaKey || e.altKey || !/^[a-z]$/i.test(e.key)) return;
+        if (e.target.closest && e.target.closest('input, textarea, select')) return;
+        if (activeMap.typeLetter(e.key.toUpperCase())) e.preventDefault();
     });
 
     // The zoomable map. opts: { getPins() -> { selected: {key, spots} | null, others: [key] },
@@ -4966,6 +5019,13 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = 1; i < map.rows; i++) d += `M${i * sq} 0V${map.size}M0 ${i * sq}H${map.size}`;
         gridPath.setAttribute('d', d);
         svg.appendChild(gridPath);
+        // GO TO GRID: the square you picked
+        const squareRect = document.createElementNS(svgNS, 'rect');
+        squareRect.setAttribute('class', 'map-square');
+        squareRect.setAttribute('width', String(sq));
+        squareRect.setAttribute('height', String(sq));
+        squareRect.style.display = 'none';
+        svg.appendChild(squareRect);
         world.appendChild(svg);
         // Routes and roaming areas (the Commanders): drawn in map pixels, so they zoom with the map;
         // the line keeps its width on screen (vector-effect: non-scaling-stroke)
@@ -5102,6 +5162,15 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 250);
         };
 
+        // Save the view now, not in a moment: where the map is, or where it's flying to
+        const keepView = () => {
+            clearTimeout(saveTimer);
+            const [cx, cy] = centre();
+            const to = anim && anim.type === 'fly' ? anim.to : { cx, cy, s: v.s };
+            anim = null;
+            state.ui.mapView = { cx: Math.round(to.cx), cy: Math.round(to.cy), s: Number(to.s.toFixed(4)) };
+        };
+
         // ---- smooth zoom (eases toward where you scrolled to, keeping the spot under the mouse) ----
         const tick = (now) => {
             raf = 0;
@@ -5236,7 +5305,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const dot = target.closest && target.closest('.map-pin.other');
             if (dot && !opts.moveMode()) return opts.onPickKey(dot.dataset.key);
             const spot = target.closest && target.closest('.map-pin.spot');
-            if (!opts.moveMode()) return opts.onPickSpot(spot ? spot.dataset.spot : null);
+            if (!opts.moveMode()) return opts.onPickSpot(spot ? spot.dataset.spot : null, squareOf(map, ...toMap(sx, sy)));
             const pins = [...pinLayer.querySelectorAll('.map-pin.selected')];
             if (!pins.length) return;
             const [x, y] = toMap(sx, sy);
@@ -5305,7 +5374,14 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         const refreshPins = () => {
             pinLayer.innerHTML = '';
-            const { selected, others, spots = [], picked = null, routes = [], pickedRoute = null } = opts.getPins();
+            const { selected, others, spots = [], picked = null, routes = [], pickedRoute = null, square = null } = opts.getPins();
+            squareRect.style.display = square ? '' : 'none';
+            if (square) {
+                const [cx, cy] = squareCentre(map, square);
+                squareRect.dataset.square = square;
+                squareRect.setAttribute('x', String(cx - sq / 2));
+                squareRect.setAttribute('y', String(cy - sq / 2));
+            }
             routeSvg.innerHTML = '';
             // areas under lines, the picked route on top
             [...routes].sort((a, b) => (a.kind === 'area' ? 0 : 1) - (b.kind === 'area' ? 0 : 1) || (a.id === pickedRoute) - (b.id === pickedRoute))
@@ -5337,6 +5413,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const w = Math.max(...xs) - Math.min(...xs) + sq * 1.5, h = Math.max(...ys) - Math.min(...ys) + sq * 1.5;
             flyTo((Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2, Math.min(1, vw / w, vh / h));
         };
+        // GO TO GRID: fill the view with one square, keeping clear of what's on the map's edges
+        // (pad, in px: the card and the panels). Returns where the square's middle ends up, as a share
+        // of the view (0-1, 0-1).
+        const flyToSquare = (square, pad = {}) => {
+            let { left = 0, right = 0, bottom = 0 } = pad;
+            if (vw - left - right < 260) left = right = 0; // no room beside them: use the whole map
+            const [cx, cy] = squareCentre(map, square);
+            const s = clamp(Math.min(1, (vw - left - right) / (sq * 1.1), (vh - bottom) / (sq * 1.2)), fit, MAP_MAX_ZOOM);
+            const w = map.size * s;
+            const tx = w <= vw ? (vw - w) / 2 : clamp((left + vw - right) / 2 - cx * s, vw - w, 0);
+            const ty = w <= vh ? (vh - w) / 2 : clamp((vh - bottom) / 2 - cy * s, vh - w, 0);
+            flyTo((vw / 2 - tx) / s, (vh / 2 - ty) / s, s, 700);
+            return [(tx + cx * s) / vw, (ty + cy * s) / vh];
+        };
+        const squareOnScreen = (square) => {
+            const [cx, cy] = squareCentre(map, square);
+            return [(v.tx + cx * v.s) / vw, (v.ty + cy * v.s) / vh];
+        };
         const resize = () => {
             const [cx, cy] = centre();
             const ratio = v.s / fit;
@@ -5346,7 +5440,7 @@ document.addEventListener('DOMContentLoaded', () => {
             apply();
         };
         return {
-            view, init, refreshPins, flyToSpots, resize,
+            view, init, refreshPins, flyToSpots, flyToSquare, squareOnScreen, keepView, resize,
             // for tests and the overlay: the current view
             state: () => ({ s: v.s, fit, tx: v.tx, ty: v.ty, vw, vh, level: shownLevel, square: squareOf(map, ...centre()) }),
             setView: (cx, cy, s) => { anim = null; setCentre(cx, cy, s); apply(); saveView(); }
@@ -5393,7 +5487,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return b;
         };
         const update = () => {
-            fillBar(); fillLayers(); fillFind(); fillCard(); fillKeyCard(); viewer.refreshPins();
+            fillBar(); fillLayers(); fillFind(); fillCards(); viewer.refreshPins();
             viewer.view.classList.toggle('placing-pin', Boolean(mapPinMode));
         };
         // MY PINS: pick one (its card opens) and fly to it
@@ -5414,19 +5508,171 @@ document.addEventListener('DOMContentLoaded', () => {
         panel.setAttribute('aria-label', 'Map layers');
         const card = el('div', 'map-ui map-spot-card');
         card.setAttribute('role', 'dialog');
-        const pickedSpot = () => (mapSpotPicked && shownMapSpots('hajin').find(p => p.id === mapSpotPicked)) || null;
+        const pickedSpot = () => (mapSpotPicked && (mapSquare ? allSpots.concat(myPinSpots('hajin')) : shownMapSpots('hajin')).find(p => p.id === mapSpotPicked)) || null;
+        // The pins on the map: the layers that are on, plus everything in the square whose list is open
+        const visibleSpots = () => {
+            const spots = shownMapSpots('hajin');
+            if (!mapSquare) return spots;
+            const info = mapSquareInfo('hajin', mapSquare);
+            const more = [...info.spots, ...info.mine, pickedSpot()].filter(Boolean);
+            return spots.concat(more.filter((p, i) => more.findIndex(x => x.id === p.id) === i && !spots.some(x => x.id === p.id)));
+        };
         const keyCard = el('div', 'map-ui map-key-card');
         keyCard.setAttribute('role', 'dialog');
+        const squareCard = el('div', 'map-ui map-square-card');
+        squareCard.setAttribute('role', 'dialog');
         const findPanel = el('div', 'map-ui map-key-find');
         findPanel.setAttribute('role', 'search');
         findPanel.setAttribute('aria-label', 'Find a key on the map');
         const narrow = () => window.matchMedia('(max-width: 800px)').matches;
+
+        // ---- GO TO GRID: type a square (the GO TO box, or just a letter on the map) and the map flies
+        // there; click a square to list everything in it ----
+        const openSquare = (square, [x, y], right = x < 0.5) => {
+            mapSquare = square;
+            mapSquareAside = false;
+            mapSpotPicked = null;
+            // the card goes on the other half of the map (phones: above or below)
+            mapSquareSide = { right, top: y > 0.5 };
+            if (narrow()) state.ui.mapFindOpen = state.ui.mapLayersOpen = false; // out of the way
+            update();
+        };
+        const closeSquare = () => { mapSquare = null; mapSquareAside = false; };
+        const goToSquare = (square) => {
+            if (narrow()) {
+                openSquare(square, viewer.flyToSquare(square, { bottom: viewer.view.clientHeight * 0.42 }));
+                viewer.view.scrollIntoView({ block: 'nearest' });
+                return;
+            }
+            // The card goes on the side with more map beyond the square, past an open panel
+            const { mapLayersOpen: layersOpen, mapFindOpen: findOpen } = state.ui;
+            const right = !findOpen && (layersOpen || map.columns.indexOf(square[0]) < map.columns.length / 2);
+            const pad = { left: (layersOpen ? 324 : 0) + (right ? 0 : 354), right: findOpen ? 334 : right ? 380 : 0 };
+            openSquare(square, viewer.flyToSquare(square, pad), right);
+        };
+        const gridBox = el('label', 'map-goto');
+        const gridText = el('span', 'map-goto-label', 'GO TO');
+        const gridInput = document.createElement('input');
+        gridInput.type = 'text';
+        gridInput.className = 'map-goto-input';
+        gridInput.maxLength = 4;
+        gridInput.placeholder = 'F4';
+        gridInput.autocomplete = 'off';
+        gridInput.spellcheck = false;
+        gridInput.setAttribute('autocapitalize', 'characters');
+        const lastSquare = map.columns[map.columns.length - 1] + (map.rows - 1);
+        gridInput.setAttribute('aria-label', `Go to a grid square (${map.columns[0]}0 to ${lastSquare})`);
+        gridBox.title = 'Type a grid square, e.g. F4. You can also just start typing on the map.';
+        gridBox.append(gridText, gridInput);
+        const gridError = (bad) => {
+            gridBox.classList.toggle('bad', bad);
+            gridInput.setAttribute('aria-invalid', String(bad));
+            gridText.textContent = bad ? `${map.columns[0]}0–${lastSquare}` : 'GO TO';
+        };
+        const tryGrid = (enter) => {
+            const square = parseSquare(map, gridInput.value);
+            gridError(!square && (enter ? gridInput.value.trim() !== '' : gridInput.value.replace(/[^a-z0-9]/gi, '').length > 1));
+            if (!square) return;
+            viewer.view.focus({ preventScroll: true }); // ready for the next square (and closes a phone's keyboard)
+            goToSquare(square);
+        };
+        gridInput.addEventListener('focus', () => gridInput.select());
+        gridInput.addEventListener('input', () => tryGrid(false));
+        gridInput.addEventListener('blur', () => { gridError(false); gridInput.value = mapSquare || ''; });
+        gridInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') tryGrid(true);
+            else if (e.key === 'Escape') { e.stopPropagation(); viewer.view.focus({ preventScroll: true }); }
+        });
+        // "← F4" on a card opened from a square's list
+        const squareBack = () => button(`← ${mapSquare}`, 'map-square-back', `Back to everything in ${mapSquare}`, () => {
+            mapSpotPicked = null;
+            mapSquareAside = false;
+            mapPinMode = null;
+            update();
+            viewer.view.focus({ preventScroll: true });
+        });
+        const fillSquareCard = () => {
+            squareCard.innerHTML = '';
+            squareCard.hidden = !mapSquare || mapSquareAside || Boolean(pickedSpot());
+            if (squareCard.hidden) return;
+            const info = mapSquareInfo('hajin', mapSquare);
+            const total = info.spots.length + info.areas.length + info.keys.length + info.mine.length;
+            squareCard.setAttribute('aria-label', `Everything in ${mapSquare}`);
+            const top = el('div', 'map-spot-card-top');
+            top.appendChild(el('span', 'map-square-name', mapSquare));
+            top.appendChild(el('span', 'recipe-count', `${total} thing${total === 1 ? '' : 's'}`));
+            top.appendChild(button('✕', 'map-spot-close map-square-close', 'Close this square', () => {
+                closeSquare();
+                update();
+                viewer.view.focus({ preventScroll: true });
+            }));
+            squareCard.appendChild(top);
+            if (info.places.length) squareCard.appendChild(el('h4', 'map-spot-title map-square-place', info.places.join(' · ')));
+            if (!total) squareCard.appendChild(el('p', 'map-spot-line map-square-empty', 'Nothing on record in this square. It may still have loot or enemies: only marked places are listed.'));
+            const row = (cls, mark, name, kind, sub, flag, aria, fn) => {
+                const b = button('', `map-square-item ${cls}`, aria, () => { fn(); viewer.view.focus({ preventScroll: true }); });
+                b.appendChild(mark);
+                const text = el('span', 'map-square-text');
+                text.appendChild(el('span', 'map-square-item-name', name));
+                if (kind || sub) {
+                    const line = el('span', 'map-square-sub');
+                    if (kind) line.appendChild(el('span', 'map-square-kind', kind));
+                    if (sub) line.appendChild(document.createTextNode(kind ? ` · ${sub}` : sub));
+                    text.appendChild(line);
+                }
+                b.appendChild(text);
+                if (flag) {
+                    const f = el('span', 'map-square-flag', '⚠');
+                    f.title = flag;
+                    b.appendChild(f);
+                }
+                squareCard.appendChild(b);
+                return b;
+            };
+            const pick = (p) => { mapSpotPicked = p.id; update(); };
+            info.mine.forEach(p => { row(`my-${p.type}`, el('span', 'map-pin-mark map-spot-mark', p.icon), p.name, 'MY PIN', '', '', `Show ${p.name}`, () => pick(p)).dataset.spot = p.id; });
+            layers.forEach(l => {
+                const spots = info.spots.filter(p => p.layer === l.id), areas = info.areas.filter(a => a.route.layer === l.id);
+                spots.forEach(p => {
+                    const sub = p.extra ? 'only some sites list it' : p.spawn === 'always' ? 'always spawns' : '';
+                    row(`layer-${l.id}`, el('span', 'map-pin-mark map-spot-mark', l.icon), p.name, l.label, sub, p.verify || '', `Show ${p.name}`, () => pick(p)).dataset.spot = p.id;
+                });
+                areas.forEach(({ route, spot }) => {
+                    row(`layer-${l.id}`, el('span', 'map-pin-mark map-spot-mark', l.icon), spot.name, l.label, `area reaches here, pin in ${spot.grid}`,
+                        route.unsure ? 'Only one site gives this area.' : '', `Show ${spot.name}`, () => { pick(spot); viewer.flyToSpots([spot]); }).dataset.spot = spot.id;
+                });
+            });
+            if (info.keys.length) {
+                const h = el('div', 'map-layer-group map-square-group', 'KEYS');
+                h.appendChild(el('span', 'recipe-count', String(info.keys.length)));
+                squareCard.appendChild(h);
+                info.keys.forEach(k => {
+                    const b = keyBuilding(k, mapSquare);
+                    row(k.rarity ? `rarity-${k.rarity}` : 'no-rarity', el('span', 'map-key-dot'), k.name, '', b ? b.name : '', k.verify || '', `Show ${k.name}`, () => pickKey(k.id, false)).dataset.key = k.id;
+                });
+            }
+        };
+        // The three cards (a pin, the square's list, the pinned key) share one spot: one shows at a time
+        const fillCards = () => {
+            if (mapSquareAside && (!pinnedKey() || mapKeyCardHidden)) mapSquareAside = false;
+            fillCard();
+            fillSquareCard();
+            fillKeyCard();
+            [card, squareCard, keyCard].forEach(c => {
+                c.classList.toggle('at-right', Boolean(mapSquare) && mapSquareSide.right && !state.ui.mapFindOpen);
+                c.classList.toggle('at-top', Boolean(mapSquare) && mapSquareSide.top);
+            });
+        };
         // Pin a key, show its card and fly to it (FIND KEY results and the card's building lines)
         const pickKey = (id, fly = true) => {
             state.ui.mapKey = id;
             mapMoveMode = false;
             mapKeyCardHidden = false;
             mapSpotPicked = null;
+            // A key in the open square: its card replaces the list ("← F4" goes back). Any other: the list closes
+            const picked = pinnedKey();
+            if (mapSquare && picked && picked.grids.includes(mapSquare)) mapSquareAside = true;
+            else closeSquare();
             if (narrow()) state.ui.mapFindOpen = false; // phones: get the panel out of the way
             saveState();
             update();
@@ -5556,12 +5802,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const fillMyCard = (p) => {
             const pin = p.mine;
             const top = el('div', 'map-spot-card-top');
+            if (mapSquare) top.appendChild(squareBack());
             const tag = el('span', `map-spot-tag layer-mine my-${pin.type}`);
             tag.appendChild(el('span', 'map-pin-mark map-spot-mark', MY_PIN_TYPES[pin.type].icon));
             tag.appendChild(el('span', null, 'MY PIN'));
             top.appendChild(tag);
             top.appendChild(gridChips([p.grid]));
-            top.appendChild(button('✕', 'map-spot-close', 'Close', () => { mapSpotPicked = null; mapPinMode = null; update(); }));
+            top.appendChild(button('✕', 'map-spot-close', 'Close', () => { mapSpotPicked = null; mapPinMode = null; closeSquare(); update(); }));
             card.appendChild(top);
             const title = el('h4', 'map-spot-title', p.name);
             card.appendChild(title);
@@ -5625,12 +5872,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (p.mine) { fillMyCard(p); return; }
             const l = layers.find(x => x.id === p.layer) || { label: p.layer, icon: '•' };
             const top = el('div', 'map-spot-card-top');
+            if (mapSquare) top.appendChild(squareBack());
             const tag = el('span', `map-spot-tag layer-${p.layer}`);
             tag.appendChild(el('span', 'map-pin-mark map-spot-mark', l.icon));
             tag.appendChild(el('span', null, l.label));
             top.appendChild(tag);
             top.appendChild(gridChips([p.grid]));
-            top.appendChild(button('✕', 'map-spot-close', 'Close', () => { mapSpotPicked = null; update(); }));
+            top.appendChild(button('✕', 'map-spot-close', 'Close', () => { mapSpotPicked = null; closeSquare(); update(); }));
             card.appendChild(top);
             card.appendChild(el('h4', 'map-spot-title', p.name));
             card.setAttribute('aria-label', p.name);
@@ -5760,15 +6008,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const fillKeyCard = () => {
             keyCard.innerHTML = '';
             const k = pinnedKey();
-            keyCard.hidden = !k || mapKeyCardHidden || Boolean(pickedSpot());
+            keyCard.hidden = !k || mapKeyCardHidden || Boolean(pickedSpot()) || !squareCard.hidden;
             if (keyCard.hidden) return;
             keyCard.setAttribute('aria-label', k.name);
             const top = el('div', 'map-spot-card-top');
+            if (mapSquare) top.appendChild(squareBack());
             top.appendChild(rarityBadge(k.rarity));
             top.appendChild(gridChips(k.grids));
             top.appendChild(button('✕', 'map-spot-close map-key-card-close', 'Close the key card (the pin stays)', () => {
                 mapKeyCardHidden = true;
-                fillKeyCard();
+                closeSquare();
+                update();
             }));
             keyCard.appendChild(top);
             keyCard.appendChild(el('h4', 'map-spot-title', k.name));
@@ -5810,10 +6060,14 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const fillBar = () => {
-            bar.innerHTML = '';
+            // The GO TO box stays in place (taking it out would drop what you're typing)
+            if (gridBox.parentNode !== bar) bar.appendChild(gridBox);
+            while (bar.lastChild !== gridBox) bar.lastChild.remove();
+            if (document.activeElement !== gridInput) gridInput.value = mapSquare || '';
             const k = pinnedKey();
             if (k) {
                 const chip = el('div', `map-key-chip ${k.rarity ? `rarity-${k.rarity}` : 'no-rarity'}`);
+                chip.title = k.name; // the name is cut short when the bar is tight
                 chip.appendChild(el('span', 'map-key-dot'));
                 chip.appendChild(el('span', 'map-key-name', k.name));
                 chip.appendChild(gridChips(k.grids));
@@ -5843,7 +6097,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     update();
                 }));
             } else {
-                bar.appendChild(el('span', 'map-bar-hint', 'Press FIND KEY to search for a key, or show ALL KEYS and click one.'));
+                bar.appendChild(el('span', 'map-bar-hint', 'Type or click a square to see what\'s in it.'));
             }
             bar.appendChild(button('FIND KEY', `map-find-btn${state.ui.mapFindOpen ? ' active' : ''}`,
                 state.ui.mapFindOpen ? 'Close FIND KEY' : 'Search for a key and show it on the map', () => {
@@ -5888,21 +6142,41 @@ document.addEventListener('DOMContentLoaded', () => {
         viewer = buildMapViewer(map, {
             getPins: () => {
                 const k = pinnedKey();
+                const shownKeys = new Set(state.ui.mapAllKeys ? mapFilteredKeys().map(x => x.id) : []);
+                const squareKeys = new Set(mapSquare ? mapSquareInfo('hajin', mapSquare).keys.map(x => x.id) : []);
                 return {
                     selected: k ? { key: k, spots: keyPinSpots(k) } : null,
-                    others: state.ui.mapAllKeys ? mapFilteredKeys().filter(x => !k || x.id !== k.id) : [],
-                    spots: shownMapSpots('hajin'),
+                    others: keyList().filter(x => (!k || x.id !== k.id) && (shownKeys.has(x.id) || squareKeys.has(x.id))),
+                    spots: visibleSpots(),
+                    square: mapSquare,
                     picked: pickedSpot() ? mapSpotPicked : null,
-                    routes: shownMapRoutes('hajin'),
+                    routes: mapRoutes('hajin').filter(r => state.ui.mapLayers.includes(r.layer) || (mapSquare && r.id === (pickedSpot() || {}).routeId)),
                     pickedRoute: (pickedSpot() || {}).routeId || null
                 };
             },
-            onPickSpot: (id) => {
-                if ((id || null) === mapSpotPicked) return;
-                mapSpotPicked = id;
-                fillCard();
-                fillKeyCard();
-                viewer.refreshPins();
+            // A pin opens its card. Anywhere else: closes an open card, or lists the square you clicked
+            // (click it again to close)
+            onPickSpot: (id, square) => {
+                if (id) {
+                    mapSquareTap = null;
+                    if (id === mapSpotPicked) return;
+                    mapSpotPicked = id;
+                    update();
+                    return;
+                }
+                // The second click of a double-click (which zooms): back to how it was
+                const now = performance.now(), last = mapSquareTap;
+                if (last && now - last.at < 350) {
+                    mapSquareTap = null;
+                    [mapSquare, mapSquareAside, mapSpotPicked] = last.before;
+                    update();
+                    return;
+                }
+                mapSquareTap = { at: now, before: [mapSquare, mapSquareAside, mapSpotPicked] };
+                if (mapSpotPicked && !mapSquare) mapSpotPicked = null;
+                else if (square && (square !== mapSquare || mapSpotPicked || mapSquareAside)) { openSquare(square, viewer.squareOnScreen(square)); return; }
+                else closeSquare();
+                update();
             },
             moveMode: () => mapMoveMode && Boolean(pinnedKey()),
             // MY PINS: drop a new pin, or move the one being moved, where you clicked
@@ -5937,19 +6211,28 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         fillBar();
-        viewer.view.append(panel, findPanel, card, keyCard);
-        // Esc stops adding or moving one of your pins (before EXPAND's Esc closes the big map)
+        viewer.typeLetter = (letter) => {
+            if (!map.columns.includes(letter)) return false;
+            gridInput.focus({ preventScroll: true });
+            gridInput.value = letter;
+            gridError(false);
+            return true;
+        };
+        viewer.view.append(panel, findPanel, card, squareCard, keyCard);
+        // Esc stops adding or moving one of your pins, then closes a square's list (before EXPAND's
+        // Esc closes the big map)
         viewer.view.addEventListener('keydown', (e) => {
-            if (e.key !== 'Escape' || !mapPinMode) return;
+            if (e.key !== 'Escape' || !(mapPinMode || mapSquare)) return;
+            if (!mapPinMode && e.target.closest('input, textarea, select')) return;
             e.preventDefault();
             e.stopPropagation();
-            mapPinMode = null;
+            if (mapPinMode) mapPinMode = null;
+            else { closeSquare(); mapSpotPicked = null; }
             update();
         });
         fillLayers();
         fillFind();
-        fillCard();
-        fillKeyCard();
+        fillCards();
         viewer.view.mapApi = viewer; // lets the browser tests read the zoom and position
         rightPanel.appendChild(viewer.view);
         rightPanel.appendChild(el('p', 'map-note', 'Map made from your own in-game screenshots (30 Nov 2026), match icons cleaned off. Key pins sit on the key\'s building where its position is known, else in the middle of its grid square: no site gives exact door spots, so use MOVE PIN to put one on the door once you find it. LAYERS pins are approximate until checked against the in-game Tac Map.'));

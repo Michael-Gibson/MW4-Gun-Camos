@@ -54,6 +54,9 @@ The top of every DMZ page stays pinned while you scroll: the section title, the 
   - **Key pins:** **SHOW ON MAP** on a key's page flies to its pin, with one pin per grid square. A pin sits on the key's **building** where its position is known (48 buildings for 65 Hajin keys: the casino, the hospital, the Citadel, every police and fire station, the bank branches and more); keys in the same building sit in a small ring round it. Without a known position it starts in the middle of the grid square. **MOVE PIN** lets you click or drag the pin onto the door once you've found it; the spot is saved, and **RESET PIN** puts it back. **ALL KEYS** shows a dot for every Hajin key; click one to pin it. **KEY PAGE** goes back to the key's details.
   - **Find a key:** **FIND KEY** opens a search box on the map. Type a key's name, building, area or grid square and pick a result (or press Enter for the first) to fly to it. Two filters, **area** and **rarity**, narrow the list and also the **ALL KEYS** dots, and they're saved.
   - **Key card:** a pinned key shows a card on the map with its rarity, grid, building (keys with several doors list each building; click one to fly there), directions, what it opens, how exact the pin is, and **KEY PAGE**. ✕ hides the card and leaves the pin.
+  - **Go to grid:** type a square in the **GO TO** box (or just type it on the map), e.g. **F4**, and the map flies there and outlines it; *4F* and *f4* work too.
+    - **What's in a square:** the list shows everything on record there, whether its layer is on or not: exfils, fortresses, Lieutenants, Commander areas, towers, caches, stations, code doors, keys and your own pins. Their pins show on the map while the list is open. **Click any square** to list it, and click it again (or press Esc) to close it.
+    - Click a line to open that pin's or key's card; **← F4** goes back to the list. ⚠ marks things the sites disagree on.
   - **Layers:** **LAYERS** opens a panel with 18 layers in groups, like the Tac Map's own layer list:
     - **GET OUT:** **EXFILS** (23).
     - **THREATS:** **FORTRESSES** (7), **COMPOUNDS** (6, Alpha to Foxtrot), **LIEUTENANTS** (20 home areas, with a chip per Lieutenant to show just one; the map flies to them), **HUNT TOWERS** (7, the 2 that only some sites list are dashed).
@@ -118,7 +121,7 @@ The `tests/` folder has browser tests that drive the real app in headless Micros
 - weapons in the in-game order, and moving progress when a gun is renamed;
 - the navigation: the tabs in the header bar, the colour key only where needed, the DMZ sidebar (sections, status lines, folding to icons), panels reaching the bottom of the window, MAP > EXPAND, and smaller windows and phones;
 - the pinned gun header (name + MP / DMZ / WARZONE, shared line, WEAPON LEVEL bar) and the pinned DMZ headers while scrolling;
-- the Boss Board, the key finder and the Hajin map (zoom, place names, key pins, MOVE PIN, the LAYERS panel, pin cards and their links, keys by building, FIND KEY and its filters, the key card, your own pins);
+- the Boss Board, the key finder and the Hajin map (zoom, place names, key pins, MOVE PIN, the LAYERS panel, pin cards and their links, keys by building, FIND KEY and its filters, the key card, your own pins, going to a grid square and listing what's in it);
 - DMZ Reference (the list, search and filter, codes, steps and places, pictures full size, your notes, links with key pages);
 - Notes & Materials (layout, shopping list, messages, sorting);
 - 3D Printer upgrades and costs;
@@ -218,6 +221,11 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-18
 
+- **Map: go to grid.** Type a square such as **F4** in the new **GO TO** box, or just type it on the map, and the map flies there and outlines it. A square that isn't on the map turns the box red and shows the range (A0–J9).
+- **Map: what's in a square.** Going to a square, or clicking one, lists everything on record in it: layer pins (even with their layer off), Commander areas that reach into it, keys and your own pins. Click a line for its card, and **← F4** to go back. The list sits beside the square (above or below it on a phone). Your layer choices don't change.
+- **Phones:** the hint line above the map is gone, so the map starts higher.
+- **Fixed:** pressing EXPAND right after the map moved put you back where you were before the move.
+- **Tests:** new `tests/test-map-grid.js` (56 checks), which also compares the list for all 100 squares with the data; 26 suites.
 - **EVENTS: much more room for the events.** The header took up almost half the screen; now it's one slim line (70 px instead of 243) with the season and your event camo count.
   - The filters moved to a **sidebar on the left**, like on the DMZ screen: ALL EVENTS, LIVE, UPCOMING, ENDED, and the mode. The number tiles became the small counts under each name, which follow the other filter (with WARZONE on, LIVE counts Warzone events).
   - **«** folds the sidebar down to icons (remembered, separately from the DMZ one).

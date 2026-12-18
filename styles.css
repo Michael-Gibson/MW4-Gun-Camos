@@ -2804,6 +2804,8 @@ button.toast:hover .toast-view { color: var(--accent); }
 .map-grid { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .map-grid path { fill: none; stroke: rgba(255, 255, 255, 0.2); }
 /* Commander routes and roaming areas (colour from the layer: --lc) */
+/* GO TO GRID: the square you picked */
+.map-grid .map-square { fill: var(--accent); fill-opacity: 0.08; stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
 .map-routes { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .map-route { fill: none; stroke: var(--lc); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0.85; }
 .map-route.route-area { fill: var(--lc); fill-opacity: 0.12; stroke-width: 2; }
@@ -3025,10 +3027,12 @@ button.toast:hover .toast-view { color: var(--accent); }
 .map-lt-chip { padding: 2px 7px; font-size: 0.68rem; }
 .map-lt-chip.active { color: #0b120d; background: #ff9b3d; border-color: #ff9b3d; }
 .map-layers-foot { margin: 10px 0 0; font-size: 0.7rem; color: var(--text-faint); }
-.map-spot-card, .map-key-card { left: 30px; bottom: 10px; width: 320px; max-height: calc(100% - 60px); }
+.map-spot-card, .map-key-card, .map-square-card { left: 30px; bottom: 10px; width: 320px; max-height: calc(100% - 60px); }
 /* With LAYERS open (wide screens), a card sits beside the panel instead of over it */
 @media (min-width: 801px) {
-    .map-layers-panel:not([hidden]) ~ .map-spot-card, .map-layers-panel:not([hidden]) ~ .map-key-card { left: 334px; }
+    .map-layers-panel:not([hidden]) ~ .map-spot-card, .map-layers-panel:not([hidden]) ~ .map-key-card, .map-layers-panel:not([hidden]) ~ .map-square-card { left: 334px; }
+    /* A square on the left half: its cards go on the right, clear of the zoom buttons */
+    .map-view .map-ui.at-right { left: auto; right: 56px; }
 }
 .map-spot-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--lc); }
 .map-spot-title { margin: 8px 0 4px; font-size: 1rem; }
@@ -3036,6 +3040,57 @@ button.toast:hover .toast-view { color: var(--accent); }
 .map-spot-always { color: var(--lc, #4cc3ff); font-weight: 700; }
 .map-spot-pos { margin: 6px 0 0; font-size: 0.72rem; color: var(--text-faint); }
 .map-spot-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+/* GO TO GRID: the box in the map's bar, and the list of what's in a square */
+.map-goto {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 0 0 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    color: var(--text-dim);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: text;
+}
+.map-goto:focus-within { border-color: var(--accent); }
+.map-goto.bad { color: #ff6b5e; border-color: #ff6b5e; }
+.map-goto-input {
+    width: 40px;
+    padding: 5px 6px;
+    font: inherit;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    outline: none;
+}
+.map-goto-input::placeholder { color: var(--text-faint); opacity: 0.7; }
+.map-square-name { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; line-height: 1; color: var(--accent); }
+.map-square-back { padding: 2px 8px; color: var(--accent); border-color: var(--accent-dim); }
+.map-square-group { display: flex; align-items: center; justify-content: space-between; color: var(--lc, var(--text-dim)); }
+.map-square-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 3px;
+    padding: 3px 8px;
+    text-align: left;
+    line-height: 1.25;
+    letter-spacing: 0;
+    text-transform: none;
+}
+.map-square-item:hover, .map-square-item:focus-visible { border-color: var(--lc, var(--r, var(--accent))); }
+.map-square-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.map-square-item-name { font-weight: 700; color: var(--text); }
+.map-square-sub { font-size: 0.7rem; color: var(--text-dim); }
+.map-square-kind { font-weight: 700; letter-spacing: 0.05em; color: var(--lc); }
+.map-square-flag { color: var(--amber); }
 /* FIND KEY (top right of the map) and the pinned key's card */
 .map-key-find { right: 30px; top: 30px; width: 300px; max-height: calc(100% - 140px); display: flex; flex-direction: column; overflow: hidden; }
 .map-key-find[hidden] { display: none; }
@@ -3102,7 +3157,8 @@ button.toast:hover .toast-view { color: var(--accent); }
 @media (max-width: 800px) {
     .map-layers-panel { left: 8px; top: 28px; width: calc(100% - 16px); max-height: calc(100% - 40px); }
     .map-key-find { left: 8px; right: 8px; top: 28px; width: auto; max-height: calc(100% - 40px); }
-    .map-spot-card, .map-key-card { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: 42%; }
+    .map-spot-card, .map-key-card, .map-square-card { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: 42%; }
+    .map-ui.at-top { top: 52px; bottom: auto; max-height: 37%; } /* clear of the pinned title */
 }
 
 @keyframes map-pin-drop {
@@ -3142,6 +3198,8 @@ button.toast:hover .toast-view { color: var(--accent); }
 .map-ctl:hover { border-color: var(--accent); color: var(--accent); }
 @media (max-width: 800px) {
     .map-key-chip { flex-basis: 100%; }
+    .map-bar-hint { display: none; } /* the map needs the room */
+    .map-goto-input { font-size: 16px; } /* smaller text makes an iPhone zoom the page in */
     .map-edge { font-size: 12px; }
 }
 
@@ -3404,6 +3462,7 @@ button.toast:hover .toast-view { color: var(--accent); }
 
 /* MAP: the key bar sits next to the MAP title */
 .title-row .map-bar { flex: 1; min-width: 280px; margin-top: 0; justify-content: flex-end; }
+@media (max-width: 800px) { .title-row .map-bar { justify-content: flex-start; } }
 .map-btn.map-expand { border-color: var(--accent-dim); color: var(--accent); }
 .map-btn.map-expand.active { color: #0b120d; background: var(--accent); border-color: var(--accent); }
 
