@@ -216,6 +216,11 @@ Your raw map screenshots go in `map-screenshots/`, which isn't committed (only t
 
 Newest first. Your saved progress carries over through every change listed here.
 
+### 2026-12-18
+
+- **Fix: daily live event updates can merge again.** `test-live-events.js` checked `live-events/events.js` as if the date were always 2026-12-16, so any update checked after 17 Dec failed as "in the future" and wasn't merged (PR #5, 18 Dec). It now uses the real date, as the checker itself does on GitHub.
+- **Tests:** `test-live-events.js` also checks that an event checked today passes and one dated 3 days ahead is refused (48 checks).
+
 ### 2026-12-16
 
 - **Sharper Mastery cards:** the stretched copy of the camo behind each earned Mastery card is no longer blurred, so the pattern shows more clearly. The real tile on the right is unchanged.

@@ -34,8 +34,13 @@ const has = (res, re) => res.errors.some(e => re.test(e));
 (async () => {
     // ---------------------------------------------------------------
     console.log('\n1. The checker');
-    const shipped = checkLiveEvents(shippedText, { builtIn, today });
-    check('The shipped live-events/events.js passes', shipped.errors.length === 0, shipped.errors.join(' | '));
+    // The shipped file is checked against the real date, as GitHub does: every daily update moves its
+    // "checked" dates on, past the fixed NOW the other cases use (that failed PR #5 on 18 Dec)
+    const realToday = new Date(), day = (n) => new Date(realToday.getTime() + n * 86400000).toISOString().slice(0, 10);
+    const shipped = checkLiveEvents(shippedText, { builtIn, today: realToday });
+    check('The shipped live-events/events.js passes (against the real date)', shipped.errors.length === 0, shipped.errors.join(' | '));
+    check('An event checked today passes; one checked 3 days from now is refused', run([{ ...good(), checked: day(0) }], { today: realToday }).errors.length === 0
+        && has(run([{ ...good(), checked: day(3) }], { today: realToday }), /future/));
     check('It holds Resupply Run: X01 (moved out of mw4-data.js)', shipped.data.events.some(e => e.id === 'resupply-run-x01') && !builtIn.some(e => e.id === 'resupply-run-x01'));
     check('A good event passes', run([good()]).errors.length === 0, run([good()]).errors.join(' | '));
     const weekly = { ...good(), id: 'weekly-test', start: undefined, end: undefined, weekly: { first: '2026-11-21T10:00:00-08:00', hours: 24, label: 'Every Friday' } };
