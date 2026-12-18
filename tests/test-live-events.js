@@ -41,7 +41,7 @@ const has = (res, re) => res.errors.some(e => re.test(e));
     check('The shipped live-events/events.js passes (against the real date)', shipped.errors.length === 0, shipped.errors.join(' | '));
     check('An event checked today passes; one checked 3 days from now is refused', run([{ ...good(), checked: day(0) }], { today: realToday }).errors.length === 0
         && has(run([{ ...good(), checked: day(3) }], { today: realToday }), /future/));
-    check('It holds Resupply Run: X01 (moved out of mw4-data.js)', shipped.data.events.some(e => e.id === 'resupply-run-x01') && !builtIn.some(e => e.id === 'resupply-run-x01'));
+    check('Resupply Run: X01 was moved out of mw4-data.js (the live file holds it while it matters)', !builtIn.some(e => e.id === 'resupply-run-x01'));
     check('A good event passes', run([good()]).errors.length === 0, run([good()]).errors.join(' | '));
     const weekly = { ...good(), id: 'weekly-test', start: undefined, end: undefined, weekly: { first: '2026-11-21T10:00:00-08:00', hours: 24, label: 'Every Friday' } };
     delete weekly.start; delete weekly.end;
@@ -104,20 +104,39 @@ const has = (res, re) => res.errors.some(e => re.test(e));
     await page.goto(url);
     await page.evaluate(([KEY, s]) => localStorage.setItem(KEY, JSON.stringify(s)), [KEY, ui]);
     await page.reload();
-    // Expected values come from the shipped file itself: the daily live event agent changes its
-    // dates and wording, and that mustn't fail the checks (it did on 16 Dec, PR #3)
+    // Expected values come from the shipped file itself, for every event in it: the daily live event
+    // agent changes dates, costs and wording, and that mustn't fail the checks (it did on 16 and 18 Dec)
     const liveFile = await page.evaluate(() => window.MW4_LIVE_EVENTS);
-    const x01File = liveFile.events.find(e => e.id === 'resupply-run-x01');
-    const x01 = await page.evaluate(() => window.MW4_TRACKER_DATA.events.find(e => e.id === 'resupply-run-x01'));
-    check('index.html loads live-events/events.js and X01 is in the app\'s events', !!x01File && !!x01 && x01.live === true);
-    check('Its list of sources becomes the sources line', x01File.sources.every(s => x01.sources.includes(s)), x01.sources);
-    check('Its "unconfirmed" list becomes the ⚠ line', (await card('resupply-run-x01').locator('.event-verify').textContent()).startsWith(`⚠ Unconfirmed: ${x01File.unconfirmed[0]}`));
-    check('The card says LIVE UPDATE and when it was checked', (await card('resupply-run-x01').locator('.event-live-note').textContent()) === `LIVE UPDATE · checked ${x01File.checked}`);
+    const inApp = await page.evaluate(() => window.MW4_TRACKER_DATA.events);
+    const appEvent = (id) => inApp.find(e => e.id === id) || {};
+    const wrong = { load: [], cards: [], sources: [], verify: [], note: [], tasks: [], camos: [] };
+    for (const ev of liveFile.events) {
+        const a = appEvent(ev.id), c = card(ev.id);
+        if (a.live !== true || inApp.filter(e => e.id === ev.id).length !== 1) wrong.load.push(ev.id);
+        if (await c.count() !== 1) { wrong.cards.push(ev.id); continue; }
+        if (!ev.sources.every(s => (a.sources || '').includes(s))) wrong.sources.push(ev.id);
+        const warn = c.locator('.event-verify'), first = (ev.unconfirmed || [])[0];
+        if (first ? !(await warn.textContent()).startsWith(`⚠ Unconfirmed: ${first}`) : (await warn.count()) !== (ev.sources.length < 2 ? 1 : 0)) wrong.verify.push(ev.id);
+        if ((await c.locator('.event-live-note').textContent()) !== `LIVE UPDATE · checked ${ev.checked}`) wrong.note.push(ev.id);
+        const tasks = ev.tasks || [], chips = await c.locator('.event-task-chip').evaluateAll(cs => cs.map(x => [x.textContent, /rarity-/.test(x.className)]));
+        const costs = tasks.flatMap(t => (t.cost || []).map(([name, qty]) => `${qty} ${name}`));
+        if (await c.locator('.event-task').count() !== tasks.length || chips.map(x => x[0]).join('|') !== costs.join('|') || !chips.every(x => x[1])) wrong.tasks.push(ev.id);
+        if (await c.locator('.event-camo:not(.event-task)').count() !== (ev.camos || []).length) wrong.camos.push(ev.id);
+    }
+    check(`index.html loads live-events/events.js: all ${liveFile.events.length} events are in the app, once each`, !wrong.load.length, wrong.load.join());
+    check('Every one has a card', !wrong.cards.length, wrong.cards.join());
+    check('Its list of sources becomes the sources line', !wrong.sources.length, wrong.sources.join());
+    check('Its "unconfirmed" list becomes the ⚠ line (no list and 2+ sources: no ⚠)', !wrong.verify.length, wrong.verify.join());
+    check('The card says LIVE UPDATE and when it was checked', !wrong.note.length, wrong.note.join());
+    check('Every task is listed, with its costs as chips coloured by rarity', !wrong.tasks.length, wrong.tasks.join());
+    check('Every event camo is listed', !wrong.camos.length, wrong.camos.join());
     check('The footnote says when the live events were last checked', (await page.locator('.event-footnote').allTextContents()).some(t => t.includes(`last checked ${liveFile.updated}`)));
-    check('Built-in events don\'t say LIVE UPDATE', await card('natural-concealment').locator('.event-live-note').count() === 0);
+    check('Built-in events don\'t say LIVE UPDATE', await page.locator('.event-live-note').count() === liveFile.events.length);
     await page.setViewportSize({ width: 1400, height: 2000 });
-    await card('resupply-run-x01').scrollIntoViewIfNeeded();
-    await card('resupply-run-x01').screenshot({ path: path.join(outDir, 'live-events.png') });
+    for (const ev of liveFile.events) {
+        await card(ev.id).scrollIntoViewIfNeeded();
+        await card(ev.id).screenshot({ path: path.join(outDir, `live-event-${ev.id}.png`) });
+    }
     await page.setViewportSize({ width: 1400, height: 900 });
 
     // ---------------------------------------------------------------

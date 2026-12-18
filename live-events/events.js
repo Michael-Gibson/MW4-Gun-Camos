@@ -74,7 +74,7 @@ window.MW4_LIVE_EVENTS = {
               6
             ],
             [
-              "Nano-Structured Alloy",
+              "Electronic Sensors",
               6
             ],
             [
@@ -83,13 +83,13 @@ window.MW4_LIVE_EVENTS = {
               "rare"
             ]
           ],
-          "note": "The official list gives no number of keycards; 2 is from codcentral's \"each trade gives 2\"."
+          "note": "The second cost is disputed: Electronic Sensors (2 sites, and its icon in a screenshot of the menu) or Nano-Structured Alloy (codcentral). Check the menu before you spend either."
         },
         {
           "id": "large-weapon-backpack",
-          "name": "LARGE WEAPON BACKPACK",
-          "type": "LEGENDARY BACKPACK",
-          "rarity": "legendary",
+          "name": "LARGE SECURE BACKPACK",
+          "type": "ULTRA BACKPACK",
+          "rarity": "ultra",
           "cost": [
             [
               "Nylon Cloth",
@@ -105,7 +105,7 @@ window.MW4_LIVE_EVENTS = {
               "epic"
             ]
           ],
-          "note": "New, and only from this trade (not a 3D Printer recipe): 18 slots + 2 secure, 1 weapon slot (the tooltip says 2; one looks bugged), 200 of each resource, sells for $5,000 (codcentral only)."
+          "note": "Replaced the Large Weapon Backpack around 16 Dec, at the same cost. 1 weapon slot + 4 secure slots. It is also a 3D Printer recipe."
         },
         {
           "id": "door-breacher",
@@ -164,17 +164,18 @@ window.MW4_LIVE_EVENTS = {
       "checked": "2026-12-18",
       "sources": [
         "official blog (via GamesBeat, GamingTrend): dates, rewards, SERE Kit",
-        "codcentral: trades, costs, valuables",
+        "codcentral: trades, costs, valuables, and a screenshot of the in-game trade menu (18 Dec): amounts, 2 per trade, Large Secure Backpack, Grigori",
+        "gamerfuzion (17 Dec, from its own game) and the Call of Duty Wiki: costs",
         "dmzmap",
         "dmzcodex",
         "theclick",
         "metaradar",
-        "gamerfuzion",
         "dmztracker",
         "ggranked"
       ],
       "unconfirmed": [
-        "the trade costs, the vendor (Grigori), \"each trade gives 2\" and the 2 keycards come from one site only (codcentral, 15 Dec)"
+        "the Deep Vault 406 keycard's second cost (Electronic Sensors per gamerfuzion and the Call of Duty Wiki, Nano-Structured Alloy per codcentral; the menu shows icons without names)",
+        "whether Large Weapon Backpacks claimed before the swap were changed too (the Call of Duty Wiki only)"
       ]
     },
     {
@@ -186,7 +187,7 @@ window.MW4_LIVE_EVENTS = {
       "kind": "Warzone",
       "start": "2026-12-16T10:00:00-08:00",
       "end": null,
-      "endNote": "not announced",
+      "endNote": "not announced (gamerant expects it to run until Season 1 ends)",
       "timeUnknown": true,
       "timeNote": "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
       "summary": "Slay Drop, a holiday public event in Warzone Battle Royale and Resurgence: a festive aircraft drops several Holiday Gift Crates into the match. Open 3 Slay Drop crates for the Slay Drop camo, but watch out: some gifts explode.",
@@ -201,22 +202,21 @@ window.MW4_LIVE_EVENTS = {
         }
       ],
       "notes": [
+        "The 3 crates count across matches, so you don't need them all in one.",
+        "When \"Gifts From Santa\" appears, the crates are marked on the Tac Map. gamerant saw it twice in one Resurgence match, with about 5 crates each time.",
         "Crates can hold Specialist or Classified Weapons (or, per some reports, a weapon camo), but not every crate has one. Some hold an explosive \"surprise\" instead. No drop odds have been published.",
-        "The 16 Dec Scheduled Operation names Hajin; the public event is reported for Core Battle Royale and Resurgence maps.",
         "In game (12 Dec) Slay Drop was already listed with the event camos, locked: \"Open 3 Slay Drop Crates\". It isn't the Christmas Truce camo (that one is Printed)."
       ],
       "checked": "2026-12-18",
       "sources": [
-        "official Season 1 Reloaded announcement (quoted by theclick, theloadout, dotesports): Slay Drop public event, gift crates, explosive surprises, 16 Dec",
-        "theclick, ksgamingmedia, gfuel, games.gg, unplayed: 16 Dec date, Hajin",
-        "DETONATED (X), theclick, boostingfactory: Open 3 Slay Drop Crates for the camo",
-        "codcentral, gamerant, mmoexp (built-in sources)",
-        "Warzone Season 1 Reloaded patch notes (Steam News), bestloadout, ksgamingmedia: event live from 16 Dec (re-checked 18 Dec)"
+        "official Season 1 Reloaded announcement (quoted by theclick, ksgamingmedia, theloadout, dotesports): Slay Drop public event, gift crates, explosive surprises, 16 Dec, Core Battle Royale and Resurgence maps",
+        "gamerant (16 Dec, tested), xboxplay, DETONATED (X), ksgamingmedia: open 3 crates, counted across matches",
+        "Warzone Season 1 Reloaded patch notes (Steam News), bestloadout: event live from 16 Dec",
+        "codcentral, mmoexp, gfuel, games.gg, unplayed"
       ],
       "unconfirmed": [
-        "The official notes quoted by sites don't state the camo's \"Open 3 crates\" challenge; it comes from community sites and the in-game listing (12 Dec). Check the challenge in game.",
-        "Which maps have Slay Drop: one site (theclick, 16 Dec) says all Core Battle Royale and Resurgence maps; the 16 Dec operation names only Hajin.",
-        "No end date or start time has been published."
+        "which maps have it: the announcement, as quoted by two sites, says all Core Battle Royale and Resurgence maps, but the 16 Dec calendar entry names only Hajin",
+        "no end date or start time has been published; \"until Season 1 ends\" is one site's reading (gamerant)"
       ]
     },
     {
@@ -231,22 +231,67 @@ window.MW4_LIVE_EVENTS = {
       "endNote": "not announced",
       "timeUnknown": true,
       "timeNote": "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
-      "summary": "The SHRANSIT playlist is back in Multiplayer, with a holiday twist: a small-map rotation of Shipment, Shoot House and Transit 213. Good for fast kills and weapon XP while it lasts.",
+      "summary": "The SHRANSIT playlist is back in Multiplayer, with a holiday twist: a rotation of small maps. Good for fast kills and weapon XP while it lasts.",
       "notes": [
         "Returned in the 16 Dec playlist update, alongside Kill Block 24/7, Frontline, Snow Day, Face Off and 10v10 Moshpit.",
+        "In November the rotation was Shipment, Shoot House and Transit 213.",
         "First added with the Season 1 refresh in early November. Infinity Ward hasn't said whether standalone Shipment 24/7 will return."
       ],
       "checked": "2026-12-18",
       "sources": [
         "Infinity Ward on X (16 Dec): \"SHRANSIT is back on the menu\", holiday twist",
         "happygamer, gamerant, opencritic: return on 16 Dec, playlist",
-        "timesaver: the three maps in the rotation"
+        "theclick (Season 1 patch notes), timesaver: the November maps"
       ],
       "unconfirmed": [
-        "What the \"holiday chaos\" twist is hasn't been described by any source (18 Dec).",
-        "The three maps in the rotation (Shipment, Shoot House, Transit 213) come from one site only (timesaver, 18 Dec).",
-        "The other playlists in the 16 Dec update are from one report (happygamer, 18 Dec).",
-        "No end date has been announced."
+        "what the \"holiday chaos\" twist is (no source describes it)",
+        "the maps for this return: Infinity Ward didn't name them, so the November line-up may have changed",
+        "the other playlists in the 16 Dec update come from one report (happygamer)",
+        "no end date has been announced"
+      ]
+    },
+    {
+      "id": "resolution-kill",
+      "name": "RESOLUTION: KILL",
+      "modes": [
+        "mp",
+        "dmz",
+        "wz"
+      ],
+      "kind": "Leaderboard",
+      "start": "2026-12-17T10:00:00-08:00",
+      "end": "2027-01-01T10:00:00-08:00",
+      "timeUnknown": true,
+      "timeNote": "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+      "summary": "A kills leaderboard across every mode. Place high on a board to earn its reward; each reward can be earned once.",
+      "rewards": [
+        {
+          "text": "1st: Rogue Life calling card (Epic)"
+        },
+        {
+          "text": "Top 5: Decretum weapon blueprint (APOC-338)"
+        },
+        {
+          "text": "Top 10: Crackle vehicle camo (Rare)"
+        },
+        {
+          "text": "Top 15: Tactically Grim emblem (Legendary)"
+        },
+        {
+          "text": "Top 30: Delivery Notice loading screen (Epic)"
+        }
+      ],
+      "notes": [
+        "Points per kill: DMZ 2, Multiplayer 10, Warzone 20. Boards reset about every 4 hours, and your final place counts."
+      ],
+      "checked": "2026-12-18",
+      "sources": [
+        "official Season 1 Reloaded announcement (quoted): a leaderboard with an LMG weapon blueprint, a vehicle camo and more",
+        "codcentral (18 Dec): end date, points, boards, placements",
+        "Call of Duty Wiki: Crackle for the top 10"
+      ],
+      "unconfirmed": [
+        "the 1 Jan end date, the points, the 4-hour boards and every reward except Crackle come from one site only (codcentral, 18 Dec)"
       ]
     }
   ]

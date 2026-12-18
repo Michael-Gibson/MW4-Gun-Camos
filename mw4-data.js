@@ -2669,7 +2669,7 @@ const dmzSettings = {
 // Ended events stay listed for 3 weeks after they end.
 const seasonInfo = {
     name: "SEASON 1 RELOADED",
-    note: "Started 2 Dec 2026. Season 2 has no official date yet (one site estimates about 7 Jan)."
+    note: "Started 2 Dec 2026. Season 2 has no official date yet (estimates range from 6 Jan to early February)."
 };
 const eventsChecked = "Event dates and rewards checked 12 Dec 2026 against community sites (callofduty.com wouldn't load). Check the game for changes.";
 // Sources (12 Dec 2026): codcentral (events page 11 Dec), timesaver, unplayed, lfcarry, theclick,

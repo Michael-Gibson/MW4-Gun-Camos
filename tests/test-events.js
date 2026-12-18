@@ -2,6 +2,9 @@
 // week / Ended sections, filters, reward counters, event camos with an automatic mastery camo,
 // trade lists with costs and an automatic reward for doing them all).
 // The clock is frozen with Playwright's fake clock so countdowns are predictable.
+// The live events come from a fixed sample (tests/samples/live-events.json, a copy from 16 Dec), not from
+// live-events/events.js: the daily agent may correct a cost or drop an old event there, and that mustn't
+// fail these checks. test-live-events.js checks the real file.
 // usage: npm test (all suites) or: node tests/test-events.js
 const { chromium } = require('playwright-core');
 const path = require('path');
@@ -43,6 +46,10 @@ const span = (ms) => {
 (async () => {
     const browser = await chromium.launch({ channel: 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, timezoneId: TZ });
+    const sample = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'samples', 'live-events.json'), 'utf8'));
+    await context.addInitScript((sample) => {
+        Object.defineProperty(window, 'MW4_LIVE_EVENTS', { get: () => sample, set: () => {}, configurable: true });
+    }, sample);
     const page = await context.newPage();
     await page.clock.install({ time: new Date(NOW) });
     const errors = [];
