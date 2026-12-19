@@ -34,6 +34,7 @@ const suites = [
     ['test-traits.js', 'TRAIT PLANNER (Operator traits, 18 points, builds)'],
     ['test-reference.js', 'DMZ Reference (pictures, codes, your notes)'],
     ['test-events.js', 'EVENTS tab (countdowns, counters, event camos)'],
+    ['test-trade-list.js', 'Event trades on the shopping list (+ SHOPPING LIST, counts, UNDO)'],
     ['test-live-events.js', 'Live events (live-events folder, checker, merge over built-in events)'],
     ['test-mastery.js', 'Mastery tab'],
     ['test-whats-next.js', 'WHAT\'S NEXT (do now, level up, big unlocks, prestige)'],

@@ -1747,6 +1747,19 @@ button.toast:hover .toast-view { color: var(--accent); }
     .shop-section .mat-progress { grid-area: bar; }
 }
 
+/* Phones: HAVE sits under the name, NEED under "6 LEFT ×", so nothing sticks out of the row */
+@container (max-width: 340px) {
+    .shop-section .mat-row {
+        gap: 6px;
+        grid-template-areas:
+            "name name name status remove"
+            "have have have need   need  "
+            "bar  bar  bar  bar    bar   ";
+    }
+    .shop-section .mat-num { flex-basis: 44px; width: 44px; }
+    .shop-section .mat-need { justify-self: end; margin-left: 0; }
+}
+
 /* ----- 3D Printer upgrades with costs (Notes & Materials) ----- */
 .upgrades-section { margin-top: 12px; }
 .upgrades-section .panel-hint { margin: 0 0 10px; }
@@ -2051,7 +2064,7 @@ button.toast:hover .toast-view { color: var(--accent); }
 
 /* ----- Crafting for: picked items + item picker ----- */
 .craft-bar { align-items: flex-start; }
-.craft-bar .mat-label { padding-top: 6px; }
+.craft-bar .mat-label { min-width: 72px; padding-top: 6px; }
 
 .craft-picked {
     flex: 1;
@@ -4290,6 +4303,14 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 .mat-chip.event-task-chip[class*="rarity-"]:hover { color: var(--r); border-color: color-mix(in srgb, var(--r) 55%, transparent); background: transparent; }
 .event-task.done .mat-chip.event-task-chip { opacity: 0.55; }
 .event-task:not(.done) .event-camo-name[class*="rarity-"] { color: var(--r); }
+
+/* + SHOPPING LIST on a trade, and its pill in the shopping list */
+.trade-list-button { padding: 3px 10px; font-size: 0.74rem; white-space: nowrap; }
+.trade-list-button.on, .trade-list-button.on:hover { color: var(--accent); border-color: var(--accent); }
+.trade-list-button:focus-visible, .trade-pill .craft-pill-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.event-camo-label .trade-list-button { margin-left: auto; }
+.trade-pill .craft-pill-name { padding: 0; text-align: left; background: none; border: 0; cursor: pointer; }
+.trade-pill .craft-pill-name:hover { text-decoration: underline; }
 
 /* EVENTS: an event from the live-events folder says so (and when it was checked) */
 .event-live-note { font: 700 0.62rem var(--font-display); letter-spacing: 0.12em; color: var(--accent); opacity: 0.8; }

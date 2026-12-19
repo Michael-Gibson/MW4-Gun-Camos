@@ -137,7 +137,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const STORAGE_KEY = 'mw4-tracker-v1';
     const CAMO_ORDER = 2; // 2 = Type 73 Specials in in-game order (Ash Pine, Outcrop, Foxtrail)
 
-    // Materials tracker: { craftFor, custom: [{ name, rarity }] added in the app, tracked: [{ name, have, need }] }
+    // Materials tracker: { craftFor, custom: [{ name, rarity }] added in the app, tracked: [{ name, have, need }],
+    // crafting: [{ name, qty }], trades: ["event-id/trade-id"] put on the list from the EVENTS page }
     const toCount = (v) => Math.max(0, Math.floor(Number(v) || 0));
     const normMaterials = (m) => {
         const src = m && typeof m === 'object' ? m : {};
@@ -157,7 +158,8 @@ document.addEventListener('DOMContentLoaded', () => {
             crafting: Array.isArray(src.crafting)
                 ? src.crafting.filter(c => c && typeof c.name === 'string')
                     .map(c => ({ name: c.name, qty: Math.max(1, toCount(c.qty)) }))
-                : []
+                : [],
+            trades: Array.isArray(src.trades) ? [...new Set(src.trades.filter(k => typeof k === 'string'))] : []
         };
     };
 
@@ -3227,16 +3229,29 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(dismiss, ms);
     };
 
-    // Shopping list messages: "VIEW ↑" scrolls up to the list.
+    // Open Notes & Materials at the shopping list (from another page)
+    const openShoppingList = () => {
+        state.ui.mode = LOADOUT_MODE;
+        state.ui.dmzView = 'notes';
+        state.ui.view = 'detail';
+        saveState();
+        render();
+        const shopSection = rightPanel.querySelector('.shop-section');
+        if (shopSection) shopSection.scrollIntoView({ block: 'start' });
+    };
+
+    // Shopping list messages: "VIEW ↑" scrolls up to the list ("VIEW →" opens it from another page).
     const showShopToast = (added, name, rarity, detail = '') => showToast({
         label: added ? '✓ ADDED TO SHOPPING LIST' : 'REMOVED FROM SHOPPING LIST',
         name,
         rarity,
         detail,
         kind: added ? 'add' : 'remove',
+        action: rightPanel.querySelector('.shop-section') ? 'VIEW ↑' : 'VIEW →',
         onClick: () => {
             const shopSection = rightPanel.querySelector('.shop-section');
             if (shopSection) shopSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            else openShoppingList();
         }
     });
 
@@ -3476,6 +3491,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 (craftSources[m] = craftSources[m] || []).push(`${recipe.name} ×${qty}`);
             });
         });
+        // Event trades put on the list (EVENTS page), while they're still to do
+        const trades = listedTrades();
+        trades.forEach(({ task }) => task.cost.forEach(([name, amount, rarity]) => {
+            const m = matKey(name);
+            craftNeeds[m] = (craftNeeds[m] || 0) + amount;
+            (craftSources[m] = craftSources[m] || []).push(`${task.name} (trade)`);
+            if (!rarityOf[m]) rarityOf[m] = rarity || ''; // an item that isn't on the materials list
+        }));
         // Every needed material gets a row; rows added for crafts are dropped once nothing
         // needs them (unless you've started counting them).
         let listChanged = false;
@@ -3582,11 +3605,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const clearBtn = el('button', 'ghost-button', 'Clear list');
         clearBtn.type = 'button';
-        clearBtn.disabled = !tracked.length && !mats.crafting.length;
+        clearBtn.disabled = !tracked.length && !mats.crafting.length && !trades.length;
         clearBtn.addEventListener('click', () => {
-            if (!window.confirm('Stop tracking every material and clear the items you picked?')) return;
+            if (!window.confirm('Stop tracking every material and clear the items and trades you picked?')) return;
             tracked.splice(0, tracked.length);
             mats.crafting.splice(0, mats.crafting.length);
+            mats.trades.splice(0, mats.trades.length);
             saveState();
             rerender();
         });
@@ -3595,6 +3619,32 @@ document.addEventListener('DOMContentLoaded', () => {
         listButtons.appendChild(clearBtn);
         craftBar.appendChild(listButtons);
         shopSection.appendChild(craftBar);
+
+        // "Trading for": event trades put on the list. The name opens the event, where you tick it when it's done.
+        if (trades.length) {
+            const tradeBar = el('div', 'mat-toolbar craft-bar trade-bar');
+            tradeBar.appendChild(el('span', 'mat-label', 'Trading for'));
+            const tradePills = el('div', 'craft-picked');
+            trades.forEach(({ ev, task }) => {
+                const pill = el('span', `craft-pill trade-pill${rarityClass(task.rarity)}`);
+                const name = el('button', 'craft-pill-name', task.name);
+                name.type = 'button';
+                name.title = [`${ev.name}: ${eventClockText(ev)}`, `Costs ${tradeCostText(task)}`, task.note, 'Click to open the event'].filter(Boolean).join('\n');
+                name.addEventListener('click', () => openEvent(ev.id));
+                const remove = el('button', 'icon-button', '×');
+                remove.type = 'button';
+                remove.title = 'Take this trade off the list';
+                remove.setAttribute('aria-label', `Take ${task.name} off the shopping list`);
+                remove.addEventListener('click', () => {
+                    setTradesListed([tradeKey(ev, task)], false);
+                    rerender();
+                });
+                pill.append(name, remove);
+                tradePills.appendChild(pill);
+            });
+            tradeBar.appendChild(tradePills);
+            shopSection.appendChild(tradeBar);
+        }
 
         // Item picker, grouped like the 3D Printer menu and colored by rarity
         const craftPicker = document.createElement('details');
@@ -3686,7 +3736,7 @@ document.addEventListener('DOMContentLoaded', () => {
             needInput.placeholder = '–';
             if (fromCraft) {
                 needInput.disabled = true;
-                needInput.title = 'Worked out from the items you picked to craft';
+                needInput.title = 'Worked out from the items and trades you picked';
             }
             needGroup.appendChild(needInput);
             row.appendChild(needGroup);
@@ -3696,7 +3746,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const remove = el('button', 'icon-button', '×');
             remove.type = 'button';
-            remove.title = fromCraft ? 'Needed for an item you picked: remove that item to drop this' : 'Stop tracking';
+            remove.title = fromCraft ? 'Needed for an item or trade you picked: remove that to drop this' : 'Stop tracking';
             remove.disabled = Boolean(fromCraft);
             remove.addEventListener('click', () => {
                 if (t.have > 0 && !window.confirm(`Stop tracking "${t.name}"? Your count (${t.have}) will be cleared.`)) return;
@@ -3771,7 +3821,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (i >= 0) {
                 const t = tracked[i];
                 if (recipeNeed(t)) {
-                    window.alert(`${t.name} is needed for an item you picked to craft. Remove that item to stop tracking it.`);
+                    window.alert(`${t.name} is needed for an item or trade you picked. Remove that to stop tracking it.`);
                     return;
                 }
                 if (t.have > 0 && !window.confirm(`Stop tracking "${t.name}"? Your count (${t.have}) will be cleared.`)) return;
@@ -3952,6 +4002,95 @@ document.addEventListener('DOMContentLoaded', () => {
         const ticks = getEventState(ev.id).tasks || {};
         if (task.auto === 'all') return (ev.tasks || []).filter(t => t.auto !== 'all').every(t => ticks[t.id]);
         return Boolean(ticks[task.id]);
+    };
+    // ----- Trades on the shopping list (DMZ > NOTES & MATERIALS) -----
+    // Only the trade is saved; its costs come from the event data, so a corrected cost reaches the list.
+    // A trade that's ticked, or whose event is over, needs nothing.
+    const tradeKey = (ev, task) => `${ev.id}/${task.id}`;
+    const tradeListed = (key) => state.materials.trades.includes(key);
+    const tradeOpen = (ev, task) => task.auto !== 'all' && (task.cost || []).length > 0
+        && eventTimes(ev).status !== 'ended' && !eventTaskDone(ev, task);
+    const listedTrades = () => eventList().flatMap(ev => (ev.tasks || [])
+        .filter(task => tradeListed(tradeKey(ev, task)) && tradeOpen(ev, task)).map(task => ({ ev, task })));
+    const tradeCostText = (task) => task.cost.map(([name, qty]) => `${qty} ${name}`).join(' · ');
+    const setTradesListed = (keys, on) => {
+        const kept = state.materials.trades.filter(k => !keys.includes(k));
+        state.materials.trades = on ? [...kept, ...keys] : kept;
+        saveState();
+    };
+    // Ticking a trade that's on the list takes what it cost off your HAVE counts (you handed it in).
+    // Unticking it, or UNDO, gives that back.
+    const tradeSpent = {}; // [trade key] = { MATERIAL: how many came off } since the app was opened
+    const setTaskDone = (ev, task, done) => {
+        const key = tradeKey(ev, task);
+        const spend = done && tradeListed(key) && tradeOpen(ev, task);
+        const tasks = { ...(getEventState(ev.id).tasks || {}) };
+        if (done) tasks[task.id] = true;
+        else delete tasks[task.id];
+        const tracked = state.materials.tracked;
+        if (spend) {
+            const spent = {};
+            task.cost.forEach(([name, qty]) => {
+                const row = tracked.find(t => matKey(t.name) === matKey(name));
+                const n = row ? Math.min(row.have, qty) : 0;
+                if (!n) return;
+                row.have -= n;
+                spent[matKey(name)] = n;
+            });
+            tradeSpent[key] = spent;
+        } else if (!done && tradeSpent[key]) {
+            Object.entries(tradeSpent[key]).forEach(([m, n]) => {
+                const row = tracked.find(t => matKey(t.name) === m);
+                if (row) row.have += n;
+                else tracked.push({ name: m, have: n, need: 0, auto: true });
+            });
+            delete tradeSpent[key];
+        }
+        setEventState(ev.id, { tasks });
+        render({ keepScroll: true });
+        if (!spend) return;
+        const off = Object.entries(tradeSpent[key]).map(([m, n]) => `${n} ${m}`);
+        showToast({
+            label: '✓ TRADE DONE · OFF THE SHOPPING LIST',
+            name: task.name,
+            rarity: task.rarity,
+            detail: off.length ? `Taken off your counts: ${off.join(' · ')}` : '',
+            action: 'UNDO',
+            actionTitle: 'Untick the trade and put your counts back',
+            onClick: () => { if (eventTaskDone(ev, task)) setTaskDone(ev, task, false); },
+            ms: 8000
+        });
+    };
+    // "+ SHOPPING LIST" on a trade, or "+ ALL TO SHOPPING LIST" for every trade still to do
+    const tradeListButton = (ev, tasks, all = false) => {
+        const keys = tasks.map(t => tradeKey(ev, t));
+        const on = keys.every(tradeListed);
+        const id = all ? `${ev.id}/*` : keys[0];
+        const b = el('button', `ghost-button trade-list-button${on ? ' on' : ''}`,
+            all ? (on ? '✓ ALL ON SHOPPING LIST' : '+ ALL TO SHOPPING LIST') : (on ? '✓ ON SHOPPING LIST' : '+ SHOPPING LIST'));
+        b.type = 'button';
+        b.dataset.trade = id;
+        b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-label', `${all ? 'All trades' : tasks[0].name}: on the shopping list`);
+        b.title = on ? 'Take it off the shopping list' : 'Add what it costs to your shopping list (DMZ > NOTES & MATERIALS)';
+        b.addEventListener('click', (e) => {
+            e.preventDefault(); // it sits in the trade's own tick box label
+            setTradesListed(keys, !on);
+            render({ keepScroll: true });
+            const again = rightPanel.querySelector(`[data-trade="${id}"]`);
+            if (again) again.focus({ preventScroll: true });
+            if (all) showShopToast(!on, plural(tasks.length, 'trade'), '', ev.name);
+            else showShopToast(!on, tasks[0].name, tasks[0].rarity, on ? '' : `Needs ${tradeCostText(tasks[0])}`);
+        });
+        return b;
+    };
+    // Open the EVENTS page at one event
+    const openEvent = (id) => {
+        Object.assign(state.ui, { mode: EVENTS_MODE, view: 'detail', eventFilter: 'all', eventMode: 'all' });
+        saveState();
+        render();
+        const card = rightPanel.querySelector(`.event-card[data-event="${id}"]`);
+        if (card) card.scrollIntoView({ block: 'start' });
     };
     const ENDED_SHOWN_DAYS = 21; // ended events stay listed this long
 
@@ -4198,6 +4337,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const done = ev.tasks.filter(t => eventTaskDone(ev, t)).length;
             const label = el('p', 'boss-drop-label event-camo-label', ev.tasksLabel || 'TASKS');
             label.appendChild(el('span', `recipe-count${done === ev.tasks.length ? ' complete' : ''}`, `${done}/${ev.tasks.length}`));
+            const open = ev.tasks.filter(t => tradeOpen(ev, t));
+            if (open.length > 1) label.appendChild(tradeListButton(ev, open, true));
             card.appendChild(label);
             const rarityOfMat = Object.fromEntries(getMaterialGroups().flatMap(([, items]) => items.map(i => [i.name, i.rarity])));
             const list = el('div', 'event-camos event-tasks');
@@ -4209,13 +4350,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 box.checked = isDone;
                 box.disabled = task.auto === 'all';
                 box.setAttribute('aria-label', `${task.name}: done`);
-                box.addEventListener('change', () => {
-                    const tasks = { ...(getEventState(ev.id).tasks || {}) };
-                    if (box.checked) tasks[task.id] = true;
-                    else delete tasks[task.id];
-                    setEventState(ev.id, { tasks });
-                    render({ keepScroll: true });
-                });
+                box.addEventListener('change', () => setTaskDone(ev, task, box.checked));
                 row.appendChild(box);
                 const body = el('div', 'event-camo-body');
                 const nameLine = el('span', `event-camo-name${rarityClass(task.rarity)}`, task.name);
@@ -4228,6 +4363,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const r = rarityOfMat[matKey(name)] || rarity;
                         costs.appendChild(el('span', `mat-chip event-task-chip${rarityClass(r)}`, `${qty} ${name}`));
                     });
+                    if (tradeOpen(ev, task)) costs.appendChild(tradeListButton(ev, [task]));
                     body.appendChild(costs);
                 }
                 if (task.note) body.appendChild(el('span', 'event-note', task.note));
