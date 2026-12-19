@@ -4,6 +4,7 @@
 // off, the Lieutenant filter, the notes), the pins, a pin's card and its links, and the saved settings.
 // usage: npm test (all suites) or: node tests/test-map-layers.js
 const { chromium } = require('playwright-core');
+const { openSeed, mapSettle } = require('./map-settle.js');
 const path = require('path');
 const fs = require('fs');
 
@@ -27,23 +28,13 @@ const check = (label, ok, detail = '') => {
     page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
 
     const open = async (seed) => {
-        await page.evaluate(([KEY, seed]) => localStorage.setItem(KEY, JSON.stringify(seed)), [KEY, seed]);
-        await page.reload();
+        await openSeed(page, KEY, seed);
         await page.waitForTimeout(200);
     };
     const saved = () => page.evaluate(KEY => JSON.parse(localStorage.getItem(KEY)), KEY);
     const mapPage = (ui = {}) => ({ ui: { mode: 'loadout', view: 'detail', dmzView: 'map', dmzGun: null, ...ui } });
     const view = () => page.evaluate(() => document.querySelector('.map-view').mapApi.state());
-    const settle = async () => {
-        let last = null;
-        for (let i = 0; i < 60; i++) {
-            await page.waitForTimeout(80);
-            const s = await view();
-            if (last && s.s === last.s && s.tx === last.tx && s.ty === last.ty) return s;
-            last = s;
-        }
-        return last;
-    };
+    const settle = mapSettle(page, view);
     const spotPins = (sel = '') => page.locator(`.map-pin.spot${sel}`);
     const layerBtn = () => page.locator('.map-layers-btn');
     const row = (id) => page.locator(`.map-layer-row[data-layer="${id}"]`);

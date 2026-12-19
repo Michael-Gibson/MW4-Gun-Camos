@@ -246,6 +246,7 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-19
 
+- **Tests: the map checks no longer fail now and then.** The main cause: the app saves the map's position a moment after it stops, and that could land on top of the save a test had just put in, so the page opened somewhere else. Also, a slow frame could make a moving map look still, and web fonts arriving late shift the map by 3 pixels. The five map suites now share one helper (`tests/map-settle.js`) that takes care of all three. Nothing in the app changed.
 - **Camos with missing prerequisites can't be ticked:** their boxes show a padlock and say what's missing.
   - **Gold** needs the weapon's 8 Military and 3 Special camos, **Platinum** the class's launch number of Golds (AR 8, SMG 5, ...), **Harmonic Break** 33 Platinums on any weapons. The same counts as before; until now they were only shown.
   - **Military, Special and Prestige** camos are locked by weapon level once you've set that weapon's level. The .50 GS and the FINN LMG's third Special aren't, because their recorded levels are above the weapon's max level and need a check in game.

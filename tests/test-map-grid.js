@@ -3,6 +3,7 @@
 // areas, keys, your pins); the list's cards and "← F4"; double-click, Esc, EXPAND and the phone layout.
 // usage: npm test (all suites) or: node tests/test-map-grid.js
 const { chromium } = require('playwright-core');
+const { openSeed, mapSettle } = require('./map-settle.js');
 const path = require('path');
 const fs = require('fs');
 
@@ -28,23 +29,13 @@ const check = (label, ok, detail = '') => {
 
     await page.goto(url);
     const open = async (seed) => {
-        await page.evaluate(([KEY, seed]) => localStorage.setItem(KEY, JSON.stringify(seed)), [KEY, seed]);
-        await page.reload();
+        await openSeed(page, KEY, seed);
         await page.waitForTimeout(250);
     };
     const saved = () => page.evaluate(KEY => JSON.parse(localStorage.getItem(KEY)), KEY);
     const mapPage = (ui = {}, extra = {}) => ({ ...extra, ui: { mode: 'loadout', view: 'detail', dmzView: 'map', dmzGun: null, ...ui } });
     const view = () => page.evaluate(() => document.querySelector('.map-view').mapApi.state());
-    const settle = async () => {
-        let last = null;
-        for (let i = 0; i < 60; i++) {
-            await page.waitForTimeout(80);
-            const s = await view();
-            if (last && s.s === last.s && s.tx === last.tx && s.ty === last.ty) return s;
-            last = s;
-        }
-        return last;
-    };
+    const settle = mapSettle(page, view);
     const wait = (ms = 420) => page.waitForTimeout(ms); // longer than a double-click
     const spotOf = async (mx, my) => {
         const st = await view();

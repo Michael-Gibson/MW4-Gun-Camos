@@ -2,6 +2,7 @@
 // screenshots; place names by zoom; key pins from SHOW ON MAP; MOVE PIN saved to the save).
 // usage: npm test (all suites) or: node tests/test-map.js
 const { chromium } = require('playwright-core');
+const { openSeed, mapSettle } = require('./map-settle.js');
 const path = require('path');
 const fs = require('fs');
 
@@ -26,24 +27,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
 
     const open = async (seed) => {
-        await page.evaluate(([KEY, seed]) => localStorage.setItem(KEY, JSON.stringify(seed)), [KEY, seed]);
-        await page.reload();
+        await openSeed(page, KEY, seed);
     };
     const saved = () => page.evaluate(KEY => JSON.parse(localStorage.getItem(KEY)), KEY);
     const mapPage = (ui = {}, extra = {}) => ({ ...extra, ui: { mode: 'loadout', view: 'detail', dmzView: 'map', dmzGun: null, ...ui } });
     const keyPage = (keyId) => ({ ui: { mode: 'loadout', view: 'detail', dmzView: 'keys', dmzGun: null, keyId } });
     const view = () => page.evaluate(() => document.querySelector('.map-view').mapApi.state());
     // Wait until the zoom / fly animation has finished
-    const settle = async () => {
-        let last = null;
-        for (let i = 0; i < 60; i++) {
-            await page.waitForTimeout(80);
-            const s = await view();
-            if (last && s.s === last.s && s.tx === last.tx && s.ty === last.ty) return s;
-            last = s;
-        }
-        return last;
-    };
+    const settle = mapSettle(page, view);
     const box = async () => page.locator('.map-view').boundingBox();
     // the map pixel under a point of the map box
     const mapPointAt = (st, sx, sy) => [(sx - st.tx) / st.s, (sy - st.ty) / st.s];
