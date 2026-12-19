@@ -35,7 +35,8 @@ const suites = [
     ['test-live-events.js', 'Live events (live-events folder, checker, merge over built-in events)'],
     ['test-mastery.js', 'Mastery tab'],
     ['test-whats-next.js', 'WHAT\'S NEXT (do now, level up, big unlocks, prestige)'],
-    ['test-backup.js', 'Export / Reset / Import']
+    ['test-backup.js', 'Export / Reset / Import'],
+    ['test-safe-saves.js', 'Safe saves (automatic copies, damaged save, two tabs, storage full)']
 ];
 
 let totalPass = 0;

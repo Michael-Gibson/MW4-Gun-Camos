@@ -321,11 +321,86 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    const loadState = () => {
+    // ----- Copies of your progress, so it can't get lost -----
+    // Each copy is its own localStorage entry, "mw4-tracker-copy-<time>-<why>", holding the save exactly as
+    // it was. why: 'auto' (while you play, at most one an hour), 'import' / 'reset' / 'restore' (just before
+    // those), 'damaged' (a save that couldn't be read).
+    const COPY_PREFIX = 'mw4-tracker-copy-';
+    const COPY_EVERY = 60 * 60 * 1000;
+    const COPY_KEEP = { import: 5, reset: 5, restore: 5, damaged: 2 };
+    const COPY_NEWEST = 3, COPY_DAYS = 7; // 'auto': the newest 3, and the last one of each of the last 7 days
+    const REPLACED_KEY = 'mw4-tracker-replaced'; // set when a whole save is swapped: other tabs reload
+    const EXPORTED_KEY = 'mw4-tracker-exported'; // when you last pressed Export
+    const dayOf = (time) => new Date(time).toDateString();
+    const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+    // Newest first: { key, time, why }
+    const listCopies = () => {
         try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return defaultState();
-            const parsed = JSON.parse(raw);
+            return Object.keys(localStorage).map(key => {
+                const m = key.startsWith(COPY_PREFIX) && key.slice(COPY_PREFIX.length).match(/^(\d+)-([a-z]+)$/);
+                return m ? { key, time: Number(m[1]), why: m[2] } : null;
+            }).filter(Boolean).sort((a, b) => b.time - a.time);
+        } catch (err) {
+            return [];
+        }
+    };
+    const dropOldCopies = () => {
+        const seen = {}, days = new Set();
+        listCopies().forEach(({ key, time, why }) => {
+            seen[why] = (seen[why] || 0) + 1;
+            let keep = seen[why] <= (COPY_KEEP[why] || 0);
+            if (why === 'auto') {
+                keep = seen.auto <= COPY_NEWEST || (!days.has(dayOf(time)) && days.size < COPY_DAYS);
+                days.add(dayOf(time));
+            }
+            if (!keep) localStorage.removeItem(key);
+        });
+    };
+    // Saves a value. When the browser's storage is full, the oldest automatic copies make room.
+    const storeSafely = (key, value) => {
+        for (;;) {
+            try {
+                localStorage.setItem(key, value);
+                return true;
+            } catch (err) {
+                const oldest = listCopies().filter(c => c.why === 'auto' && c.key !== key).pop();
+                if (!oldest) return false;
+                localStorage.removeItem(oldest.key);
+            }
+        }
+    };
+    const keepCopy = (why, raw) => {
+        if (!raw) return true;
+        let time = Date.now();
+        while (listCopies().some(c => c.time === time)) time++;
+        const ok = storeSafely(`${COPY_PREFIX}${time}-${why}`, raw);
+        if (ok) dropOldCopies();
+        return ok;
+    };
+    let lastAutoCopy = (listCopies().find(c => c.why === 'auto') || { time: 0 }).time;
+    // Called with the save that's about to be replaced
+    const copyNowAndThen = (raw) => {
+        const now = Date.now();
+        if (now - lastAutoCopy < COPY_EVERY && now >= lastAutoCopy) return;
+        const newest = listCopies().find(c => c.why === 'auto');
+        const recent = newest && now - newest.time < COPY_EVERY && now >= newest.time; // another tab's
+        lastAutoCopy = recent ? newest.time : now;
+        if (recent || (newest && localStorage.getItem(newest.key) === raw)) return;
+        try { readSave(raw); } catch (err) { return; } // damaged
+        keepCopy('auto', raw);
+    };
+
+    // Is this a save (or a backup file) of this tracker? Throws when it can't be read.
+    const readSave = (raw) => {
+        const parsed = JSON.parse(raw);
+        if (!isObject(parsed) || ['camos', 'dmz', 'mastery', 'ui'].some(k => parsed[k] && !isObject(parsed[k]))) throw new Error('Not an MW4 tracker save');
+        return parsed;
+    };
+
+    // A save -> the state the app works with. Throws when it can't be read.
+    const parseSave = (raw) => {
+            const parsed = readSave(raw);
             const base = defaultState();
             return {
                 camos: parsed.camos || {},
@@ -351,20 +426,119 @@ document.addEventListener('DOMContentLoaded', () => {
                 challenges: normChallenges(parsed.challenges),
                 ui: { ...base.ui, ...(parsed.ui || {}) }
             };
+    };
+
+    let seenSave = null;    // the save as this tab last read or wrote it
+    let damagedSave = null; // the save couldn't be read: { copy } = the copy that was loaded instead, or null
+    const loadState = () => {
+        try {
+            seenSave = localStorage.getItem(STORAGE_KEY);
         } catch (err) {
-            console.warn('Could not read saved MW4 progress, starting fresh.', err);
-            return defaultState();
+            console.warn('This browser doesn\'t let the tracker save.', err);
         }
+        if (!seenSave) return defaultState();
+        try {
+            return parseSave(seenSave);
+        } catch (err) {
+            console.warn('The saved MW4 progress is damaged: kept as a copy, loading the newest good copy.', err);
+        }
+        keepCopy('damaged', seenSave);
+        damagedSave = { copy: null };
+        for (const copy of listCopies().filter(c => c.why !== 'damaged')) {
+            try {
+                const good = parseSave(localStorage.getItem(copy.key));
+                damagedSave.copy = copy;
+                return good;
+            } catch (err) { /* try the one before it */ }
+        }
+        return defaultState();
     };
 
     let state = loadState();
 
-    const saveState = () => {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
-            console.warn('Could not save MW4 progress.', err);
+    // ----- The tracker open in two tabs or windows -----
+    // Each one takes over what the other saves. Changes both made since they last matched are put
+    // together; where both changed the same thing, this tab's wins. Each keeps its own page (ui).
+    let sharedSave = JSON.stringify(state); // what this tab and the save last had in common
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    // A list of things with a name or id (recipes, challenges, pins...) as { key: item }, so two tabs can
+    // change different ones. Null for other lists (e.g. a pin's [x, y]), which stay whole.
+    const itemKey = (item) => typeof item === 'string' ? item : isObject(item) && (item.id || item.name) ? [item.id, item.category, item.name].join('|') : null;
+    const asMap = (list) => {
+        if (!Array.isArray(list)) return null;
+        const map = new Map(list.map(item => [itemKey(item), item]));
+        return map.size === list.length && !map.has(null) ? Object.fromEntries([...map].map(([k, v]) => ['#' + k, v])) : null;
+    };
+    const mergeChanges = (base, mine, theirs) => {
+        if (same(mine, base)) return theirs;
+        const lists = [mine, theirs].map(asMap);
+        if (lists.every(Boolean)) return Object.values(mergeChanges(asMap(base) || {}, ...lists));
+        if (same(theirs, base) || !isObject(mine) || !isObject(theirs)) return mine;
+        const out = {};
+        new Set([...Object.keys(theirs), ...Object.keys(mine)]).forEach(k => {
+            const v = mergeChanges(isObject(base) ? base[k] : undefined, mine[k], theirs[k]);
+            if (v !== undefined) out[k] = v;
+        });
+        return out;
+    };
+    // Puts a merged save into the objects the page already uses, so what's on screen keeps working on them
+    const putInto = (target, source) => {
+        if (Array.isArray(target) && Array.isArray(source)) {
+            const mine = new Map(target.filter(isObject).map(item => [itemKey(item), item]));
+            target.splice(0, target.length, ...source.map(item => isObject(item) && mine.has(itemKey(item)) ? putInto(mine.get(itemKey(item)), item) : item));
+            return target;
         }
+        if (!isObject(target) || !isObject(source)) return source;
+        Object.keys(target).forEach(k => { if (!(k in source)) delete target[k]; });
+        Object.keys(source).forEach(k => { target[k] = putInto(target[k], source[k]); });
+        return target;
+    };
+    const progressOf = (s) => JSON.stringify({ ...s, ui: null });
+    // Another tab saved: bring its changes in. Returns whether anything you can see changed.
+    const takeOtherSave = (raw) => {
+        let theirs;
+        try {
+            theirs = parseSave(raw);
+        } catch (err) {
+            return false; // damaged: this tab's progress is the good one
+        }
+        delete theirs.oldDivergence;
+        if (!theirs.mastery) theirs.mastery = {};
+        const before = progressOf(state);
+        theirs.ui = state.ui;
+        const base = { ...JSON.parse(sharedSave), ui: null };
+        const merged = mergeChanges(base, JSON.parse(before), JSON.parse(progressOf(theirs)));
+        merged.ui = state.ui;
+        putInto(state, merged);
+        seenSave = raw;
+        sharedSave = JSON.stringify(theirs);
+        return progressOf(state) !== before;
+    };
+
+    let savingOff = false;    // the whole save is being swapped (Import, Reset, RESTORE): nothing may save over it
+    let saveFailed = false;
+    let onOtherTab = () => {}; // redraws the page (set further down)
+    let onSaveFailed = () => {};
+    const readKey = (key) => {
+        try { return localStorage.getItem(key); } catch (err) { return null; }
+    };
+    const replacedAtStart = readKey(REPLACED_KEY);
+    const saveState = () => {
+        if (savingOff) return;
+        if (readKey(REPLACED_KEY) !== replacedAtStart) { // swapped in another tab while this one slept
+            savingOff = true;
+            window.location.reload();
+            return;
+        }
+        let stored = null;
+        try { stored = localStorage.getItem(STORAGE_KEY); } catch (err) { /* setItem fails too, below */ }
+        if (stored && stored !== seenSave && takeOtherSave(stored)) onOtherTab();
+        if (stored) copyNowAndThen(stored);
+        const json = JSON.stringify(state);
+        const ok = storeSafely(STORAGE_KEY, json);
+        if (ok) seenSave = sharedSave = json;
+        if (!ok && !saveFailed) onSaveFailed();
+        saveFailed = !ok;
     };
 
     // Older saves stored checkboxes as arrays by position. Convert them to keyed objects.
@@ -645,7 +819,8 @@ document.addEventListener('DOMContentLoaded', () => {
         state.ui.trackMode = trackViewKeys.includes(lastPicked) ? lastPicked : trackViewKeys[0];
     }
     delete state.ui.trackView;
-    if (migrated) saveState();
+    if (damagedSave) seenSave = localStorage.getItem(STORAGE_KEY); // (already kept as a copy)
+    if (migrated || damagedSave) saveState();
 
     // =========================
     // CAMO HELPERS
@@ -908,41 +1083,59 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================
     document.getElementById('resetProgressBtn').addEventListener('click', () => {
         const confirmed = window.confirm(
-            'Reset ALL MW4 progress?\n\nThis clears every camo checkbox, DMZ manual, blueprint, note, tracked material, and challenge.\nTip: hit Export first if you want a backup.'
+            'Reset ALL MW4 progress?\n\nThis clears every camo checkbox, DMZ manual, blueprint, note, tracked material, and challenge.\nA copy is kept in this browser: Import > AUTOMATIC COPIES brings it back.'
         );
-        if (!confirmed) return;
-        localStorage.removeItem(STORAGE_KEY);
-        window.location.reload();
+        if (confirmed) replaceProgress(null, 'reset');
     });
 
-    document.getElementById('exportBtn').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    // Swaps the whole save (Import, Reset, RESTORE), after keeping a copy of the one you have
+    const SWAPPED_KEY = 'mw4-tracker-swapped'; // sessionStorage: what to say after the reload
+    const replaceProgress = (raw, why) => {
+        saveState(); // anything typed a moment ago goes in the copy too
+        if (!keepCopy(why, localStorage.getItem(STORAGE_KEY))
+            && !window.confirm('This browser has no room to keep a copy of your current progress first. Go on without one?')) return;
+        savingOff = true;
+        if (raw !== null && !storeSafely(STORAGE_KEY, raw)) {
+            savingOff = false;
+            window.alert('This browser has no room to save that. Nothing was changed.');
+            return;
+        }
+        if (raw === null) localStorage.removeItem(STORAGE_KEY);
+        try {
+            localStorage.setItem(REPLACED_KEY, String(Date.now())); // other tabs reload
+            sessionStorage.setItem(SWAPPED_KEY, why);
+        } catch (err) { /* only the message and other tabs */ }
+        window.location.reload();
+    };
+
+    const downloadText = (text, name) => {
+        const blob = new Blob([text], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        const date = new Date().toISOString().slice(0, 10);
         a.href = url;
-        a.download = `mw4-tracker-backup-${date}.json`;
+        a.download = name;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
+    };
+    document.getElementById('exportBtn').addEventListener('click', () => {
+        downloadText(JSON.stringify(state, null, 2), `mw4-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`);
+        try { localStorage.setItem(EXPORTED_KEY, String(Date.now())); } catch (err) { /* only the reminder */ }
     });
 
     const importFile = document.getElementById('importFile');
-    document.getElementById('importBtn').addEventListener('click', () => importFile.click());
+    document.getElementById('importBtn').addEventListener('click', () => openRestoreMenu());
     importFile.addEventListener('change', () => {
         const file = importFile.files && importFile.files[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
             try {
-                const parsed = JSON.parse(reader.result);
-                if (!parsed || typeof parsed !== 'object' || (!parsed.camos && !parsed.dmz && !parsed.gear)) {
-                    throw new Error('Not an MW4 tracker backup');
-                }
-                if (!window.confirm('Replace your current progress with this backup?')) return;
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-                window.location.reload();
+                const parsed = readSave(reader.result);
+                if (!parsed.camos && !parsed.dmz && !parsed.gear) throw new Error('Not an MW4 tracker backup');
+                if (!window.confirm('Replace your current progress with this backup?\nA copy of what you have now is kept.')) return;
+                replaceProgress(JSON.stringify(parsed), 'import');
             } catch (err) {
                 window.alert('That file could not be imported. Make sure it is an MW4 tracker backup (.json).');
             } finally {
@@ -951,6 +1144,74 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         reader.readAsText(file);
     });
+
+    // Import: a backup file, or one of the copies the tracker keeps by itself
+    const COPY_WHY = { auto: 'AUTOMATIC', import: 'BEFORE AN IMPORT', reset: 'BEFORE A RESET', restore: 'BEFORE A RESTORE', damaged: 'DAMAGED SAVE' };
+    const whenText = (time) => {
+        const d = new Date(time), clock = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const days = Math.round((new Date(dayOf(Date.now())) - new Date(dayOf(time))) / 86400000);
+        return `${days === 0 ? 'Today' : days === 1 ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${clock}`;
+    };
+    // "212 camos · 3 Mastery · 18 recipes"
+    const saveSummary = (s) => {
+        const ticks = (mode) => Object.values((s.camos || {})[mode] || {}).reduce((n, gun) => n + Object.values(gun || {}).filter(Boolean).length, 0);
+        const camos = ticks('track') + ticks('prestige');
+        const mastery = Object.values(s.mastery || {}).filter(m => m && m.done).length;
+        const recipes = (Array.isArray(s.gear) ? s.gear : []).filter(g => g && g.obtained).length;
+        return `${camos} camo${camos === 1 ? '' : 's'} · ${mastery} Mastery · ${recipes} recipe${recipes === 1 ? '' : 's'}`;
+    };
+    const openRestoreMenu = () => {
+        const dialog = el('dialog', 'level-menu restore-menu');
+        dialog.setAttribute('aria-label', 'Restore progress');
+        dialog.appendChild(el('h3', 'level-menu-title', 'RESTORE PROGRESS'));
+        dialog.appendChild(el('p', 'restore-text', `You have now: ${saveSummary(state)}. Whatever you pick replaces it, and a copy of it is kept first.`));
+
+        dialog.appendChild(el('h4', 'camo-section', 'FROM A BACKUP FILE'));
+        const exported = Number(readKey(EXPORTED_KEY)) || 0;
+        dialog.appendChild(el('p', 'restore-text', `A file you saved with Export. ${exported ? `Last export: ${whenText(exported)}.` : 'No export yet from this browser.'}`));
+        const choose = el('button', 'level-menu-save restore-file', 'CHOOSE A FILE');
+        choose.type = 'button';
+        choose.addEventListener('click', () => { dialog.close(); importFile.click(); });
+        dialog.appendChild(choose);
+
+        dialog.appendChild(el('h4', 'camo-section', 'AUTOMATIC COPIES'));
+        const copies = listCopies();
+        dialog.appendChild(el('p', 'restore-text', copies.length
+            ? 'Kept by the tracker while you play and before every import, reset and restore. They\'re in this browser only: clearing its data removes them, so Export now and then too.'
+            : 'None yet. The tracker keeps one while you play (at most one an hour), and one before every import, reset and restore.'));
+        const list = el('div', 'restore-list');
+        copies.forEach(copy => {
+            const raw = localStorage.getItem(copy.key);
+            let summary = null;
+            try { summary = saveSummary(readSave(raw)); } catch (err) { /* damaged: can't be read */ }
+            const row = el('div', `restore-row why-${copy.why}`);
+            const info = el('div', 'restore-info');
+            info.appendChild(el('span', 'restore-when', whenText(copy.time)));
+            info.appendChild(el('span', 'restore-why', COPY_WHY[copy.why] || copy.why.toUpperCase()));
+            info.appendChild(el('span', 'restore-sum', summary || 'Can\'t be read. SAVE FILE keeps it, in case someone can repair it.'));
+            row.appendChild(info);
+            const b = el('button', 'ghost-button', summary ? 'RESTORE' : 'SAVE FILE');
+            b.type = 'button';
+            b.setAttribute('aria-label', `${summary ? 'Restore' : 'Save as a file'}: ${whenText(copy.time)}`);
+            b.addEventListener('click', () => {
+                if (!summary) downloadText(raw, `mw4-tracker-damaged-${new Date(copy.time).toISOString().slice(0, 10)}.txt`);
+                else if (window.confirm(`Replace your current progress with the copy from ${whenText(copy.time)}?\n${summary}\nA copy of what you have now is kept.`)) replaceProgress(raw, 'restore');
+            });
+            row.appendChild(b);
+            list.appendChild(row);
+        });
+        if (copies.length) dialog.appendChild(list);
+
+        const actions = el('div', 'level-menu-actions');
+        const close = el('button', 'ghost-button', 'CLOSE');
+        close.type = 'button';
+        close.addEventListener('click', () => dialog.close());
+        actions.appendChild(close);
+        dialog.appendChild(actions);
+        dialog.addEventListener('close', () => dialog.remove());
+        document.body.appendChild(dialog);
+        dialog.showModal();
+    };
 
     // =========================
     // LEFT PANEL: COLORS + PROGRESS
@@ -7516,4 +7777,56 @@ document.addEventListener('DOMContentLoaded', () => {
     buildLeftPanel();
     buildTabs();
     render();
+
+    // Another tab changed your progress: redraw where you are, but not under your fingers (once you leave
+    // the box you're typing in)
+    const redrawInPlace = () => {
+        const page = window.scrollY;
+        render({ keepScroll: true });
+        window.scrollTo(0, page);
+    };
+    let redrawWaiting = false;
+    onOtherTab = () => {
+        if (redrawWaiting) return;
+        redrawWaiting = true;
+        const go = () => {
+            const box = document.activeElement;
+            if (box && document.hasFocus() && box.matches('textarea, select, input:not([type="checkbox"])')) {
+                box.addEventListener('blur', () => setTimeout(go, 300), { once: true }); // (a click that left the box lands first)
+                return;
+            }
+            redrawWaiting = false;
+            redrawInPlace();
+        };
+        setTimeout(go);
+    };
+    window.addEventListener('storage', (e) => {
+        if (savingOff) return;
+        if (e.key === REPLACED_KEY) { // Import, Reset or RESTORE in another tab: start again from it
+            savingOff = true;
+            window.location.reload();
+        } else if (e.key === STORAGE_KEY && e.newValue) {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw && raw !== seenSave && takeOtherSave(raw)) onOtherTab();
+        }
+    });
+
+    // Messages about your save
+    const showSaveToast = (label, name, detail, kind = 'info') => showToast({
+        label, name, detail, kind, ms: 20000, action: 'COPIES', actionTitle: 'Show the automatic copies', onClick: openRestoreMenu
+    });
+    onSaveFailed = () => showSaveToast('⚠ NOT SAVED', 'This browser couldn\'t save your progress', 'Its storage is full or turned off. Press Export now to keep what you have.', 'remove');
+    if (saveFailed) onSaveFailed();
+    if (damagedSave) {
+        const { copy } = damagedSave;
+        showSaveToast('⚠ YOUR SAVE WAS DAMAGED', copy ? `Loaded the copy from ${whenText(copy.time)}` : 'No copy to load, so this is a fresh start',
+            copy ? 'Check your latest ticks. The damaged save is kept too.' : 'The damaged save is kept. If you have an Export file, use Import.', 'remove');
+    }
+    let swapped = null;
+    try {
+        swapped = sessionStorage.getItem(SWAPPED_KEY);
+        sessionStorage.removeItem(SWAPPED_KEY);
+    } catch (err) { /* only the message */ }
+    const SWAPPED = { import: '✓ BACKUP IMPORTED', reset: 'PROGRESS RESET', restore: '✓ COPY RESTORED' };
+    if (SWAPPED[swapped]) showSaveToast(SWAPPED[swapped], 'A copy of what you had is kept', '');
 });

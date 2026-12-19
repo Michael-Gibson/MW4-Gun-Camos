@@ -1237,6 +1237,31 @@ button { font-family: inherit; }
     gap: 8px;
     margin-top: 18px;
 }
+/* Import: a backup file, or a copy the tracker kept */
+.restore-menu { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto; }
+.restore-menu .camo-section { margin-top: 18px; }
+.restore-text { margin: 6px 0 10px; font-size: 0.85rem; color: var(--text-dim); }
+.restore-menu .restore-file { margin-left: 0; }
+.restore-list { display: flex; flex-direction: column; gap: 6px; }
+.restore-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line-strong);
+    border-radius: 6px;
+}
+.restore-row.why-reset, .restore-row.why-import, .restore-row.why-restore { border-left-color: var(--accent); }
+.restore-row.why-damaged { border-left-color: var(--amber); }
+.restore-row .ghost-button { flex-shrink: 0; }
+.restore-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.restore-when { font-weight: 700; }
+.restore-why { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; color: var(--text-dim); }
+.why-damaged .restore-why { color: var(--amber); }
+.restore-sum { flex-basis: 100%; font-size: 0.8rem; color: var(--text-dim); }
 .level-menu-actions .level-menu-clear { margin-right: auto; }
 .level-menu-actions .level-menu-save { margin-left: 0; }
 

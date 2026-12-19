@@ -129,8 +129,12 @@ Overall completion for the Camo Track, Prestige and Mastery, plus DMZ manual and
 
 - Progress is stored in `localStorage` under the key `mw4-tracker-v1`. It stays in the browser you use. Clearing site data or switching browsers or devices starts you fresh.
 - **Export** downloads a `mw4-tracker-backup-YYYY-MM-DD.json` file with all your progress.
-- **Import** restores a backup file. It replaces your current progress, so it asks you to confirm first.
-- **Reset** clears everything. Export first if you might want it back.
+- **Import** opens **RESTORE PROGRESS**: **CHOOSE A FILE** for a backup you exported, or pick one of the **AUTOMATIC COPIES**. Either one replaces your current progress, so it asks you to confirm first.
+- **Automatic copies:** the tracker keeps a copy while you play (at most one an hour: the newest 3, plus the last one of each day for 7 days) and one just before every import, reset and restore (the last 5 of each), so any of those can be undone. They're in the same browser, so clearing its data removes them too: Export now and then for a copy outside it. The menu shows when you last exported.
+- **Reset** clears everything, after keeping a copy.
+- **A damaged save** isn't thrown away: the tracker loads the newest copy it can read, tells you, and keeps the damaged one (**SAVE FILE** in the same list).
+- **Two tabs or windows** share your progress: a tick in one shows in the other, and nothing from either is lost. Each stays on its own page. Import, Reset and RESTORE in one reload the other.
+- If the browser's storage is full, the oldest automatic copies make room. If your progress still can't be saved, a message says so.
 
 ## Running the tests
 
@@ -154,6 +158,7 @@ The `tests/` folder has browser tests that drive the real app in headless Micros
 - the Mastery tab;
 - the NEXT tab (open challenges, levels to go, big unlocks, prestige, ticking and UNDO, the class filter);
 - Export, Reset and Import, including old backups.
+- Safe saves: the automatic copies, a damaged save, two tabs at once, and a full browser storage.
 
 You need [Node.js](https://nodejs.org) to run them:
 
@@ -247,6 +252,12 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-19
 
+- **Safe saves: your progress can't get lost any more.** Two problems fixed: a damaged save was replaced by an empty one, and with the tracker open in two tabs, the last one to save wiped the other's ticks.
+  - **Automatic copies** while you play and before every import, reset and restore. **Import** now lists them, with the time and what's in them, next to choosing a backup file.
+  - **A damaged save** is kept, and the newest good copy loads instead, with a message.
+  - **Two tabs** share your progress live, without interrupting what you're typing.
+  - A message when the browser can't save (storage full).
+- **Tests:** new `tests/test-safe-saves.js` (48 checks); 29 suites.
 - **Click a grid square to see it on the map.** Every Hajin square on the Boss Board, Keys and Reference pages (such as **F4**), in the chips and in the text, opens the map at that square with everything in it.
   - **The way back:** the square's list has a button to the page you came from ("← The Warden"), and puts you back where you had scrolled.
   - The rest of a card still opens its own page. X01 squares stay plain, as there's no X01 map yet.
