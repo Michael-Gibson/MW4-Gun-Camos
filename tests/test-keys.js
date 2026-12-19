@@ -54,7 +54,7 @@ const check = (label, ok, detail = '') => {
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null } });
     await page.locator('#dmzNav .side-nav-label', { hasText: /^KEYS$/ }).click();
     check('KEYS is the 5th DMZ section', (await page.locator('#dmzNav .side-nav-label').allTextContents()).join() ===
-        'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP,REFERENCE' && (await saved()).ui.dmzView === 'keys');
+        'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP,TRAIT PLANNER,REFERENCE' && (await saved()).ui.dmzView === 'keys');
     check('All 89 keys listed', (await names()).length === 89 && (await count()) === '89 keys');
     const headings = await page.locator('.key-group-heading').evaluateAll(hs => hs.map(h => h.firstChild.textContent));
     check('Grouped by map and area (Hajin first, X01 after)', headings[0] === 'HAJIN · Chang-san Air Base' && headings.some(h => h === 'X01 · Deep Vault')

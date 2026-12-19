@@ -253,6 +253,37 @@ document.addEventListener('DOMContentLoaded', () => {
         .filter(([, v]) => typeof v === 'string' && v.trim())
         .map(([id, v]) => [id, v.slice(0, 5000)]));
 
+    // TRAIT PLANNER: traitBuilds = [{ id, name, picks: { [tree]: { [row]: trait id } }, prestige: [trait id], notes }]
+    // Only picks that fit: a Major in its own tree and row, any Minor in a Minor row, each Minor once
+    const traitData = dmzSettings.traits;
+    const normTraitBuilds = (a) => {
+        const seen = new Set();
+        return (Array.isArray(a) ? a : [])
+            .filter(b => b && typeof b === 'object' && typeof b.id === 'string' && b.id && !seen.has(b.id) && seen.add(b.id))
+            .map(b => {
+                const picks = {}, used = new Set();
+                traitData.trees.forEach(({ id: tree }) => {
+                    const rows = b.picks && typeof b.picks === 'object' && b.picks[tree];
+                    if (!rows || typeof rows !== 'object') return;
+                    for (let row = 1; row <= 9; row++) {
+                        const id = rows[row];
+                        const ok = traitData.majors.some(t => t.row === row) ? traitData.majors.some(t => t.id === id && t.tree === tree && t.row === row)
+                            : traitData.minors.some(t => t.id === id) && !used.has(id);
+                        if (!ok) continue;
+                        used.add(id);
+                        (picks[tree] = picks[tree] || {})[row] = id;
+                    }
+                });
+                return {
+                    id: b.id.slice(0, 40),
+                    name: typeof b.name === 'string' ? b.name.slice(0, 40) : '',
+                    picks,
+                    prestige: traitData.prestige.map(t => t.id).filter(id => Array.isArray(b.prestige) && b.prestige.includes(id)).slice(0, traitData.prestigeMax),
+                    notes: typeof b.notes === 'string' ? b.notes.slice(0, 1000) : ''
+                };
+            });
+    };
+
     // EVENTS: events[eventId] = { count: reward counter, camos: { [camoId]: true } }
     const normEvents = (m) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {})
         .filter(([, v]) => v && typeof v === 'object')
@@ -270,6 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
         bosses: {},  // bosses[bossId] = { tags, kills }: Boss Board counters you update yourself
         keyPins: {}, // keyPins[keyId] = { F4: [x, y] }: MAP pins you moved onto the door
         myPins: [],  // MAP: your own pins [{ id, map, x, y, type, note }]
+        traitBuilds: [], // TRAIT PLANNER: [{ id, name, picks, prestige, notes }]
         refNotes: {}, // refNotes[referenceId] = your own notes on a REFERENCE page
         events: {},  // events[eventId] = { count, camos, tasks }: EVENTS reward counters, event camo ticks, task ticks (e.g. trades)
         dmz: {},   // dmz[gun] = { manuals: 0-3, blueprints: [{ name, claimed, rarity }] }
@@ -293,6 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
             keyId: null,            // KEYS: the key page that's open (null = the list)
             keySearch: '',          // KEYS: what's typed in the search bar
             keyMap: 'all',          // KEYS: 'all' | 'hajin' | 'x01'
+            traitBuild: null,       // TRAIT PLANNER: the build that's open (null = the first)
             refId: null,            // REFERENCE: the page that's open (null = the list)
             refSearch: '',          // REFERENCE: what's typed in the search bar
             refMap: 'all',          // REFERENCE: 'all' | 'hajin' | 'x01'
@@ -314,7 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
             nextFilter: 'all',          // NEXT: 'all' | 'ready' | 'level' | 'gates' | 'prestige'
             nextClass: 'all',           // NEXT: 'all' or a weapon class
             nextNavCollapsed: false,    // NEXT: the same for its lists sidebar
-            dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map'
+            dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map' | 'traits' | 'reference'
             trackMode: null,        // 'mp' | 'dmz' | 'wz' | 'all': camo track view, shared by every gun
             bpType: UPGRADE_TYPE,   // last type picked in the blueprint form
             bpFilter: 'all',        // 'all' | 'need' | 'obtained'
@@ -414,6 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 bosses: normBosses(parsed.bosses),
                 keyPins: normKeyPins(parsed.keyPins),
                 myPins: normMyPins(parsed.myPins),
+                traitBuilds: normTraitBuilds(parsed.traitBuilds),
                 refNotes: normRefNotes(parsed.refNotes),
                 events: normEvents(parsed.events),
                 dmz:parsed.dmz || {},
@@ -774,7 +808,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!['all', 'active', 'done'].includes(state.ui.challengeFilter)) state.ui.challengeFilter = 'all';
     if (!validModes.includes(state.ui.mode)) state.ui.mode = 'track';
     if (!['detail', 'stats'].includes(state.ui.view)) state.ui.view = 'detail';
-    if (!['weapons', 'blueprints', 'notes', 'bosses', 'keys', 'map', 'reference'].includes(state.ui.dmzView)) state.ui.dmzView = 'weapons';
+    if (!['weapons', 'blueprints', 'notes', 'bosses', 'keys', 'map', 'traits', 'reference'].includes(state.ui.dmzView)) state.ui.dmzView = 'weapons';
     if (state.ui.keyId && !(dmzSettings.keys || []).some(k => k.id === state.ui.keyId)) state.ui.keyId = null;
     // MAP: only a key with a grid square on a map we have can be pinned
     if (state.ui.mapKey && !(dmzSettings.keys || []).some(k => k.id === state.ui.mapKey && (dmzSettings.maps || {})[k.map] && (k.grids || []).length)) state.ui.mapKey = null;
@@ -2822,7 +2856,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ----- The DMZ screen's sections, in the sidebar on its left (#dmzNav) -----
     const DMZ_VIEWS = [
         ['weapons', 'WEAPONS & MANUALS'], ['blueprints', 'BLUEPRINTS & RECIPES'], ['notes', 'NOTES & MATERIALS'],
-        ['bosses', 'BOSS BOARD'], ['keys', 'KEYS'], ['map', 'MAP'], ['reference', 'REFERENCE']
+        ['bosses', 'BOSS BOARD'], ['keys', 'KEYS'], ['map', 'MAP'], ['traits', 'TRAIT PLANNER'], ['reference', 'REFERENCE']
     ];
     const dmzNav = document.getElementById('dmzNav');
 
@@ -2834,6 +2868,7 @@ document.addEventListener('DOMContentLoaded', () => {
         bosses: '<path d="M12 3a7 7 0 0 0-7 7v4l2 2v4h10v-4l2-2v-4a7 7 0 0 0-7-7z"/><path d="M9 11h.01M15 11h.01" stroke-width="3"/><path d="M10 20v-2M14 20v-2"/>',
         keys: '<circle cx="8" cy="16" r="4"/><path d="M11 13l9-9M16 8l3 3M14 10l2 2"/>',
         map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+        traits: '<circle cx="12" cy="19" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><path d="M10.7 17.5L7.3 13.5M13.3 17.5l3.4-4M6 10V7M18 10V7"/>',
         reference: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'
     };
     // ----- The sidebar down the left of a screen: the DMZ sections, the EVENTS filters -----
@@ -2914,6 +2949,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (view === 'keys') return `${keyList().length} keys`;
         if (view === 'map') return 'Hajin · key pins';
+        if (view === 'traits') {
+            const n = state.traitBuilds.length;
+            return n ? `${n} build${n === 1 ? '' : 's'}` : 'Operator traits';
+        }
         if (view === 'reference') {
             const n = refList().length;
             return `${n} ${n === 1 ? 'page' : 'pages'} · pictures, codes`;
@@ -6905,6 +6944,338 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // =========================
+    // RIGHT PANEL: TRAIT PLANNER (DMZ Operator traits: plan a build per Operator)
+    // =========================
+    // Trait data lives in mw4-data.js (dmzSettings.traits); your builds are state.traitBuilds (see
+    // normTraitBuilds). Rows fill from the bottom, 1 point each, so a tree costs as many points as its
+    // highest pick; rows you leave open below it still count (you take whatever rolls there).
+    const traitById = (id) => [...traitData.majors, ...traitData.minors, ...traitData.prestige].find(t => t.id === id);
+    const treeLabel = (id) => (traitData.trees.find(t => t.id === id) || {}).label || id;
+    const treeTop = (build, tree) => Math.max(0, ...Object.keys(build.picks[tree] || {}).map(Number));
+    const traitPoints = (build) => traitData.trees.reduce((n, t) => n + treeTop(build, t.id), 0);
+    // Where a Minor sits in a build: { tree, row } or null
+    const traitPlace = (build, id) => {
+        for (const t of traitData.trees) {
+            const row = Object.keys(build.picks[t.id] || {}).find(r => build.picks[t.id][r] === id);
+            if (row) return { tree: t.id, row: Number(row) };
+        }
+        return null;
+    };
+    const TRAIT_BUILD_MAX = 50;
+    const newTraitBuild = (name) => ({
+        id: `t${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`,
+        name, picks: {}, prestige: [], notes: ''
+    });
+    const freeBuildName = () => {
+        for (let n = state.traitBuilds.length + 1; ; n++) {
+            if (!state.traitBuilds.some(b => b.name === `Build ${n}`)) return `Build ${n}`;
+        }
+    };
+    let traitDraft = null; // shown while there's no build yet; saved with your first change
+
+    const renderTraitPlanner = () => {
+        const keepScroll = rightPanel.scrollTop;
+        rightPanel.innerHTML = '';
+        const header = buildDmzHeader();
+        header.appendChild(el('p', 'panel-subtitle', 'Plan the traits you want on an Operator, then keep this open while you pick them in game.'));
+        rightPanel.appendChild(header);
+
+        if (!state.traitBuilds.length) traitDraft = traitDraft || newTraitBuild('Build 1');
+        else traitDraft = null;
+        const build = traitDraft || state.traitBuilds.find(b => b.id === state.ui.traitBuild) || state.traitBuilds[0];
+        const save = () => {
+            if (build === traitDraft) {
+                state.traitBuilds.push(build);
+                traitDraft = null;
+            }
+            if (state.traitBuilds.includes(build)) state.ui.traitBuild = build.id;
+            saveState();
+            renderDmzNav();
+        };
+        // Draw the page again, keeping your place in it. focus: a selector for what you were on
+        const redraw = (focus) => {
+            renderTraitPlanner();
+            const n = focus && rightPanel.querySelector(focus);
+            if (n) n.focus({ preventScroll: true });
+        };
+        const button = (cls, text, aria, fn) => {
+            const b = el('button', cls, text);
+            b.type = 'button';
+            if (aria) b.setAttribute('aria-label', aria);
+            b.addEventListener('click', fn);
+            return b;
+        };
+
+        // ---- your builds ----
+        const tabs = el('div', 'trait-builds');
+        tabs.setAttribute('role', 'group');
+        tabs.setAttribute('aria-label', 'Your builds');
+        state.traitBuilds.forEach(b => {
+            const t = button(`ghost-button trait-build${b === build ? ' active' : ''}`, '', null, () => {
+                state.ui.traitBuild = b.id;
+                saveState();
+                redraw(`[data-build="${b.id}"]`);
+            });
+            t.dataset.build = b.id;
+            t.setAttribute('aria-pressed', String(b === build));
+            t.appendChild(el('span', 'trait-build-name', b.name || 'No name'));
+            t.appendChild(el('span', 'trait-build-points', `${traitPoints(b)}/${traitData.points}`));
+            tabs.appendChild(t);
+        });
+        const addBuild = (b) => {
+            if (state.traitBuilds.length >= TRAIT_BUILD_MAX) {
+                showToast({ label: 'NO MORE BUILDS', name: `${TRAIT_BUILD_MAX} at most`, detail: 'Delete one first.', kind: 'info' });
+                return;
+            }
+            state.traitBuilds.push(b);
+            state.ui.traitBuild = b.id;
+            saveState();
+            renderDmzNav();
+            redraw('.trait-name');
+            rightPanel.querySelector('.trait-name').select();
+        };
+        if (state.traitBuilds.length) tabs.appendChild(button('ghost-button trait-new', '+ NEW BUILD', null, () => addBuild(newTraitBuild(freeBuildName()))));
+        header.appendChild(tabs);
+
+        const bar = el('div', 'trait-bar');
+        const name = document.createElement('input');
+        name.type = 'text';
+        name.className = 'text-input trait-name';
+        name.maxLength = 40;
+        name.value = build.name;
+        name.placeholder = 'Name, e.g. the Operator';
+        name.setAttribute('aria-label', 'Build name');
+        name.addEventListener('input', () => {
+            build.name = name.value;
+            const wasDraft = build === traitDraft;
+            save();
+            if (wasDraft) {
+                const at = name.selectionStart;
+                redraw('.trait-name');
+                rightPanel.querySelector('.trait-name').setSelectionRange(at, at);
+                return;
+            }
+            const label = tabs.querySelector(`[data-build="${build.id}"] .trait-build-name`);
+            if (label) label.textContent = build.name || 'No name';
+        });
+        bar.appendChild(name);
+        const used = traitPoints(build), left = traitData.points - used;
+        const points = el('div', `trait-points${left === 0 ? ' full' : left < 0 ? ' over' : ''}`);
+        points.appendChild(el('span', 'trait-points-n', `${used} / ${traitData.points}`));
+        points.appendChild(el('span', 'trait-points-label', left < 0 ? `points: ${-left} too many` : left === 0 ? 'points: all used' : `points · ${left} left`));
+        bar.appendChild(points);
+        if (build !== traitDraft) {
+            bar.appendChild(button('ghost-button trait-copy', 'DUPLICATE', 'Duplicate this build', () => addBuild({
+                ...JSON.parse(JSON.stringify(build)), id: newTraitBuild('').id, name: `${build.name || 'Build'} copy`.slice(0, 40)
+            })));
+            bar.appendChild(button('ghost-button trait-delete', 'DELETE', 'Delete this build', () => {
+                const at = state.traitBuilds.indexOf(build);
+                state.traitBuilds.splice(at, 1);
+                state.ui.traitBuild = (state.traitBuilds[at] || state.traitBuilds[at - 1] || {}).id || null;
+                saveState();
+                renderDmzNav();
+                redraw('.trait-build.active');
+                showToast({
+                    label: 'BUILD DELETED', name: build.name || 'No name', kind: 'remove', action: 'UNDO', actionTitle: 'Put it back', ms: 8000,
+                    onClick: () => {
+                        if (state.traitBuilds.some(b => b.id === build.id)) return;
+                        state.traitBuilds.splice(at, 0, build);
+                        state.ui.traitBuild = build.id;
+                        saveState();
+                        if (rightPanel.querySelector('.trait-trees')) { renderDmzNav(); renderTraitPlanner(); }
+                    }
+                });
+            }));
+        }
+        header.appendChild(bar);
+
+        // ---- picking ----
+        const setPick = (tree, row, id) => {
+            const from = id && traitPlace(build, id);
+            if (from) delete build.picks[from.tree][from.row]; // a Minor is in a build once: it moves here
+            build.picks[tree] = build.picks[tree] || {};
+            if (id) build.picks[tree][row] = id;
+            else delete build.picks[tree][row];
+            traitData.trees.forEach(t => { if (build.picks[t.id] && !Object.keys(build.picks[t.id]).length) delete build.picks[t.id]; });
+            save();
+        };
+        // What a pick in this row would still cost: the rows up to it that aren't paid for yet
+        const cost = (tree, row) => Math.max(0, row - treeTop(build, tree));
+        const tooMany = (tree, row) => cost(tree, row) > Math.max(0, left);
+        const sayTooMany = (tree, row) => showToast({
+            label: 'NOT ENOUGH POINTS',
+            name: `${treeLabel(tree)} row ${row}`,
+            detail: `It needs ${cost(tree, row)} more point${cost(tree, row) === 1 ? '' : 's'}; you have ${Math.max(0, left)} left. Take a pick off the top of another tree first.`,
+            kind: 'info', ms: 5000
+        });
+        const traitText = (t, cls) => {
+            const box = el('span', cls);
+            box.appendChild(el('span', 'trait-title', t.name));
+            box.appendChild(el('span', 'trait-text', t.text));
+            if (t.verify) box.appendChild(el('span', 'trait-flag', `⚠ ${t.verify}`));
+            return box;
+        };
+
+        // The list of Minors for one row: the tree's usual ones first
+        const openPicker = (tree, row) => {
+            const now = (build.picks[tree] || {})[row] || null;
+            const dialog = el('dialog', 'level-menu trait-menu');
+            dialog.setAttribute('aria-label', `Pick a Minor for ${treeLabel(tree)} row ${row}`);
+            dialog.appendChild(el('h3', 'level-menu-title', `${treeLabel(tree)} · ROW ${row}`));
+            dialog.appendChild(el('p', 'level-menu-sub', row === 1 ? 'In game row 1 is one random Minor, with no choice. Pick one if you already know it.'
+                : 'In game this row offers 3 random Minors. Any of them can turn up in any tree; the usual ones for this tree come first.'));
+            const search = document.createElement('input');
+            search.type = 'search';
+            search.className = 'text-input trait-search';
+            search.placeholder = 'Search by name or effect (e.g. plates, ammo, cash)';
+            search.setAttribute('aria-label', 'Search Minor traits');
+            dialog.appendChild(search);
+            const list = el('div', 'trait-list');
+            const done = (id) => {
+                dialog.close();
+                setPick(tree, row, id);
+                redraw(`[data-slot="${tree}-${row}"]`);
+            };
+            const draw = () => {
+                list.innerHTML = '';
+                const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+                const order = [tree, ...traitData.trees.map(t => t.id).filter(id => id !== tree)];
+                order.forEach(tid => {
+                    const found = traitData.minors.filter(t => t.tree === tid && words.every(w => `${t.name} ${t.text}`.toLowerCase().includes(w)));
+                    if (!found.length) return;
+                    const h = el('h4', 'camo-section key-group-heading', `USUALLY IN ${treeLabel(tid)}`);
+                    h.appendChild(el('span', 'recipe-count', String(found.length)));
+                    list.appendChild(h);
+                    found.forEach(t => {
+                        const at = traitPlace(build, t.id);
+                        const b = button(`trait-option tree-${tid}${t.id === now ? ' on' : ''}`, '', null, () => done(t.id));
+                        b.dataset.trait = t.id;
+                        b.appendChild(traitText(t, 'trait-body'));
+                        if (t.id === now) b.appendChild(el('span', 'trait-where', '✓ PICKED'));
+                        else if (at) b.appendChild(el('span', 'trait-where', `in ${treeLabel(at.tree)} row ${at.row}: moves here`));
+                        list.appendChild(b);
+                    });
+                });
+                if (!list.children.length) list.appendChild(el('p', 'bp-empty', 'No Minor matches that.'));
+            };
+            search.addEventListener('input', draw);
+            draw();
+            dialog.appendChild(list);
+            const actions = el('div', 'level-menu-actions');
+            if (now) actions.appendChild(button('ghost-button trait-remove', 'REMOVE PICK', null, () => done(null)));
+            actions.appendChild(button('ghost-button', 'CLOSE', null, () => dialog.close()));
+            dialog.appendChild(actions);
+            dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+            dialog.addEventListener('close', () => dialog.remove());
+            document.body.appendChild(dialog);
+            dialog.showModal();
+            if (window.matchMedia('(max-width: 800px)').matches) search.blur(); // no keyboard over the list
+        };
+
+        // ---- the 3 trees: row 9 on top, as in game ----
+        const trees = el('div', 'trait-trees');
+        traitData.trees.forEach(({ id: tree, label }) => {
+            const col = el('section', `trait-tree tree-${tree}`);
+            col.setAttribute('aria-label', label);
+            const top = treeTop(build, tree);
+            const h = el('h3', 'trait-tree-title', label);
+            h.appendChild(el('span', 'trait-tree-points', `${top} point${top === 1 ? '' : 's'}`));
+            col.appendChild(h);
+            for (let row = 9; row >= 1; row--) {
+                const majors = traitData.majors.filter(t => t.tree === tree && t.row === row);
+                const picked = (build.picks[tree] || {})[row] || null;
+                const locked = !picked && tooMany(tree, row);
+                const line = el('div', `trait-row${majors.length ? ' major' : ' minor'}${row <= top ? ' paid' : ''}${locked ? ' locked' : ''}`);
+                line.dataset.row = String(row);
+                line.appendChild(el('span', 'trait-row-n', String(row)));
+                const slots = el('div', 'trait-slots');
+                if (majors.length) {
+                    majors.forEach(t => {
+                        const on = picked === t.id;
+                        const b = button(`trait-slot${on ? ' on' : picked ? ' off' : ''}`, '', null, () => {
+                            if (locked) return sayTooMany(tree, row);
+                            setPick(tree, row, on ? null : t.id);
+                            redraw(`[data-slot="${t.id}"]`);
+                        });
+                        b.dataset.slot = t.id;
+                        b.setAttribute('aria-pressed', String(on));
+                        if (locked) b.setAttribute('aria-disabled', 'true');
+                        b.appendChild(traitText(t, 'trait-body'));
+                        slots.appendChild(b);
+                    });
+                } else {
+                    const t = picked && traitById(picked);
+                    const b = button(`trait-slot${t ? ' on' : ' empty'}`, '', null, () => (locked ? sayTooMany(tree, row) : openPicker(tree, row)));
+                    b.dataset.slot = `${tree}-${row}`;
+                    if (locked) b.setAttribute('aria-disabled', 'true');
+                    if (t) b.appendChild(traitText(t, 'trait-body'));
+                    else {
+                        b.appendChild(el('span', 'trait-empty', row < top ? 'ANY MINOR' : row === 1 ? '+ RANDOM MINOR' : '+ PICK A MINOR'));
+                        b.setAttribute('aria-label', `${label} row ${row}: ${row < top ? 'any Minor, ' : ''}pick a Minor`);
+                    }
+                    slots.appendChild(b);
+                }
+                line.appendChild(slots);
+                col.appendChild(line);
+            }
+            trees.appendChild(col);
+        });
+        rightPanel.appendChild(trees);
+
+        // ---- Prestige traits you're hoping for ----
+        const ph = el('h3', 'camo-section key-group-heading', 'PRESTIGE TRAITS');
+        ph.appendChild(el('span', 'recipe-count', `${build.prestige.length}/${traitData.prestigeMax}`));
+        rightPanel.appendChild(ph);
+        rightPanel.appendChild(el('p', 'trait-note', `Operator Prestige gives one at random, for good, ${traitData.prestigeMax} at most. Mark the ones you have or hope for; they don't cost points.`));
+        const pros = el('div', 'trait-pros');
+        const full = build.prestige.length >= traitData.prestigeMax;
+        traitData.prestige.forEach(t => {
+            const on = build.prestige.includes(t.id);
+            const b = button(`trait-slot trait-pro tree-${t.tree}${on ? ' on' : full ? ' off' : ''}`, '', null, () => {
+                if (!on && full) {
+                    showToast({ label: `${traitData.prestigeMax} AT MOST`, name: 'Prestige traits', detail: 'Take one off first.', kind: 'info' });
+                    return;
+                }
+                build.prestige = on ? build.prestige.filter(x => x !== t.id) : [...build.prestige, t.id];
+                save();
+                redraw(`[data-slot="${t.id}"]`);
+            });
+            b.dataset.slot = t.id;
+            b.setAttribute('aria-pressed', String(on));
+            b.appendChild(traitText(t, 'trait-body'));
+            pros.appendChild(b);
+        });
+        rightPanel.appendChild(pros);
+
+        rightPanel.appendChild(el('h3', 'camo-section', 'NOTES'));
+        const notes = document.createElement('textarea');
+        notes.className = 'text-input trait-notes';
+        notes.rows = 3;
+        notes.maxLength = 1000;
+        notes.value = build.notes;
+        notes.placeholder = 'e.g. solo key runs, what already rolled on this Operator';
+        notes.setAttribute('aria-label', 'Notes for this build');
+        notes.addEventListener('input', () => {
+            build.notes = notes.value;
+            const wasDraft = build === traitDraft;
+            save();
+            if (wasDraft) {
+                const at = notes.selectionStart;
+                redraw('.trait-notes');
+                rightPanel.querySelector('.trait-notes').setSelectionRange(at, at);
+            }
+        });
+        rightPanel.appendChild(notes);
+
+        rightPanel.appendChild(el('h3', 'camo-section', 'HOW TRAITS WORK'));
+        const rules = el('ul', 'trait-rules');
+        (traitData.rules || []).forEach(r => rules.appendChild(el('li', null, r)));
+        rightPanel.appendChild(rules);
+        rightPanel.appendChild(el('p', 'map-note', `From community sites, checked ${traitData.checked}. The effects are in our own words, not the game's text.`));
+        rightPanel.scrollTop = keepScroll;
+    };
+
+    // =========================
     // RIGHT PANEL: BOSS BOARD (DMZ Lieutenants and Commanders, Hajin and X01)
     // =========================
     // Boss data lives in mw4-data.js (dmzSettings.bossGroups + dmzSettings.bosses); the two
@@ -7937,6 +8308,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 else renderKeyFinder();
             }
             else if (state.ui.dmzView === 'map') renderMapView();
+            else if (state.ui.dmzView === 'traits') renderTraitPlanner();
             else if (state.ui.dmzView === 'reference') {
                 if (state.ui.refId) renderRefDetail(state.ui.refId);
                 else renderRefList();

@@ -69,7 +69,7 @@ const check = (label, ok, detail = '') => {
     console.log('\n2. The board');
     await open({ ui: { mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null } });
     await page.locator('#dmzNav .side-nav-label', { hasText: /^BOSS BOARD$/ }).click();
-    check('BOSS BOARD is a DMZ section (4th of 7, in the sidebar)', (await page.locator('#dmzNav .side-nav-label').allTextContents()).join() === 'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP,REFERENCE'
+    check('BOSS BOARD is a DMZ section (4th of 8, in the sidebar)', (await page.locator('#dmzNav .side-nav-label').allTextContents()).join() === 'WEAPONS & MANUALS,BLUEPRINTS & RECIPES,NOTES & MATERIALS,BOSS BOARD,KEYS,MAP,TRAIT PLANNER,REFERENCE'
         && (await saved()).ui.dmzView === 'bosses');
     check('Stat tiles: Bosses killed 0/18, Total kills 0, Dog tags exfiled 0', (await stats()).join(' | ') === '0/18 BOSSES KILLED | 0 TOTAL KILLS | 0 DOG TAGS EXFILED', (await stats()).join(' | '));
     const sections = await page.locator('.boss-group-heading').evaluateAll(hs => hs.map(h => [h.firstChild.textContent, [...h.nextElementSibling.querySelectorAll('.boss-card-name')].map(n => n.textContent)]));

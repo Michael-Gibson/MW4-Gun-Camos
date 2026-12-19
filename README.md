@@ -60,7 +60,7 @@ The **class** menu narrows every list to one weapon class. Click a weapon's name
 
 ### DMZ
 
-DMZ is its own screen. Its seven sections are in a sidebar on the left: **WEAPONS & MANUALS, BLUEPRINTS & RECIPES, NOTES & MATERIALS, BOSS BOARD, KEYS, MAP** and **REFERENCE**, each with an icon and a status line (e.g. "0/37 unlocked", "51/116 recipes", "0/18 killed", "89 keys"). The open section is highlighted, and clicking a section always opens its main page, also from a weapon, boss or key page.
+DMZ is its own screen. Its eight sections are in a sidebar on the left: **WEAPONS & MANUALS, BLUEPRINTS & RECIPES, NOTES & MATERIALS, BOSS BOARD, KEYS, MAP, TRAIT PLANNER** and **REFERENCE**, each with an icon and a status line (e.g. "0/37 unlocked", "51/116 recipes", "0/18 killed", "89 keys"). The open section is highlighted, and clicking a section always opens its main page, also from a weapon, boss or key page.
 
 - **Fold the sidebar:** the **«** button next to the DMZ title folds it down to its icons (about 60px wide), so the page gets the room: 5 weapon cards per row instead of 4, and a wider map. Hover an icon to see its name and status; **»** opens it again. The tracker remembers your choice.
 - **Smaller windows and phones:** the sections become one row above the page (on a phone you swipe along it, and it scrolls to the open section), so the page keeps its full width. There's no folding there.
@@ -97,6 +97,13 @@ The top of every DMZ page stays pinned while you scroll: the section title, the 
   - **Your own pins:** press **ADD PIN**, then click the map to drop a pin (Esc cancels). Its card lets you mark it **LOOT**, **STASH**, **DANGER** or **NOTE**, write a note (its first line becomes the pin's name), **MOVE** it (press, then click the new spot) or **DELETE** it (press twice). Your pins are round, coloured by type, and listed under **YOURS → MY PINS** in LAYERS: tick the row to show or hide them, and click one in the list to fly to it. They're saved in this browser and included in Export.
   - **Saved:** the map remembers where you were, whether it's expanded, which layers are on, the Lieutenant filter, the FIND KEY filters, your picked keys, and your own pins.
   - **Not yet:** X01 has no map.
+- **Trait Planner:** plan the traits you want on an Operator, and keep the page open while you pick them in game.
+  - **The three trees** (Warfighter, Scout, Survivalist) with their 9 rows, the top row first. Rows 3, 6 and 9 are the **Majors**: pick one of the two. The other rows are **Minors**: click one for the list of all 48, searchable by name or effect (e.g. "plates").
+  - **Any Minor fits any Minor row**, because they roll at random in game. The ones sites usually see in that tree come first. Each Minor is in a build once; picking it again moves it.
+  - **18 points:** a tree costs as many points as its highest pick, as the rows below have to be filled first. Those say **ANY MINOR** until you choose. What you can't afford is locked, and clicking it says how many points are missing.
+  - **Prestige traits:** mark up to 3 that you have or hope for; they don't cost points.
+  - **Builds:** keep up to 50, e.g. one per Operator, each with a name and notes. **+ NEW BUILD**, **DUPLICATE** and **DELETE** (with UNDO). They're part of Export.
+  - The rules and the Operator Prestige costs are at the bottom of the page. ⚠ marks traits the sites aren't sure about.
 - **Reference:** pictures and confirmed notes for things inside DMZ, for a quick look on your second screen mid-raid. Ten pages so far.
   - **Door codes (8):** the **X01 Room 202 door codes**, the **X01 Cargo Bay keypad room**, the **Hanex Bank branch vaults**, the **Hanex Bank tower vaults**, the **casino security room**, the **Citadel South Wing cells**, the **Air Base Armory** (Transfer Slips) and **NuriGO Mall Security** (Shopping Hacks).
   - **Tips (2):** **Dynamic Op keypads** (how the code shows in your objective, for Viral Reckoning, Broken Resupply and Dead Man's Cache) and **Campaign codes don't work in DMZ** (the Stranded codes; shown on every map, so searching a code like 0024 finds it).
@@ -152,6 +159,7 @@ The `tests/` folder has browser tests that drive the real app in headless Micros
 - the navigation: the tabs in the header bar, the colour key only where needed, the DMZ sidebar (sections, status lines, folding to icons), panels reaching the bottom of the window, MAP > EXPAND, and smaller windows and phones;
 - the pinned gun header (name + MP / DMZ / WARZONE, shared line, WEAPON LEVEL bar) and the pinned DMZ headers while scrolling;
 - the Boss Board, the key finder and the Hajin map (zoom, place names, key pins, MOVE PIN, the LAYERS panel, pin cards and their links, keys by building, FIND KEY and its filters, several picked keys at once, the key card, your own pins, going to a grid square and listing what's in it);
+- the Trait Planner (the trait data, picking, the 18 points, the Minor list, Prestige traits, several builds, broken saves);
 - DMZ Reference (the list, search and filter, codes, steps and places, pictures full size, your notes, links with key pages);
 - Notes & Materials (layout, shopping list, messages, sorting);
 - 3D Printer upgrades and costs;
@@ -253,6 +261,10 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-19
 
+- **DMZ > TRAIT PLANNER:** build the Operator you want from all 66 traits (18 Majors, 48 Minors) and the 12 Prestige traits, within 18 points, and save as many builds as you need. Majors are fixed to their tree and row; any Minor can go in any Minor row, as in game.
+  - The traits and rules come from community sites (19 Dec 2026), in our own words. Operator Tracker, Resource Hoarder's amount and Supplied Drops are marked as unconfirmed.
+  - Builds are saved as `traitBuilds` in your progress, and older saves just start without any.
+- **Tests:** new `tests/test-traits.js` (42 checks); 31 suites.
 - **Several keys on the map at once.** Tick the keys you want in **FIND KEY** (or press **PICK** on the Keys page) and they all show on the map together, each with its name. Until now it was one key at a time, or every key with ALL KEYS.
   - **PICKED** lists only your picks, **SHOW ALL** zooms to fit them, **CLEAR** takes them off (with UNDO). They're remembered until you clear them.
   - Names move aside so they don't cover each other, e.g. for keys in the same building.

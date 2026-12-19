@@ -31,6 +31,7 @@ const suites = [
     ['test-keys-by-building.js', 'Keys by building (buildings, FIND KEY, filters, key card)'],
     ['test-picked-keys.js', 'PICKED KEYS (several keys on the map at once)'],
     ['test-my-pins.js', 'MY PINS (add, note, type, move, delete, list, saved)'],
+    ['test-traits.js', 'TRAIT PLANNER (Operator traits, 18 points, builds)'],
     ['test-reference.js', 'DMZ Reference (pictures, codes, your notes)'],
     ['test-events.js', 'EVENTS tab (countdowns, counters, event camos)'],
     ['test-live-events.js', 'Live events (live-events folder, checker, merge over built-in events)'],

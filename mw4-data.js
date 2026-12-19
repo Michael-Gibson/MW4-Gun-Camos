@@ -1230,6 +1230,120 @@ const dmzSettings = {
             source: "X01 Orders page 5 task", uses: "Orders item" }
     ],
 
+    // ----- Operator traits (DMZ > TRAIT PLANNER) -----
+    // From the 19 Dec 2026 research (community sites; the effects are in our own words, not the game's text).
+    //   points   - most trait points an Operator can have: one per Dog Tag level, 1 point per row
+    //   trees    - the 3 Trait Trees, 9 rows each, filled from the bottom (row 1) up. Row 1 is one random
+    //              Minor, rows 2, 4, 5, 7, 8 a choice of 3 random Minors, rows 3, 6, 9 a choice of 2 Majors
+    //   majors   - the same for everyone: tree + row (two per row, taking one locks the other out)
+    //   minors   - roll at random per Operator; `tree` is only where sites usually list them
+    //   prestige - permanent, given at random by Operator Prestige, `prestigeMax` at most
+    //   verify   - unconfirmed or single-sourced (shown with a ⚠)
+    // Builds are saved by these ids: don't rename them.
+    traits: {
+        points: 18,
+        prestigeMax: 3,
+        trees: [
+            { id: "warfighter", label: "WARFIGHTER" },
+            { id: "scout", label: "SCOUT" },
+            { id: "survivalist", label: "SURVIVALIST" }
+        ],
+        majors: [
+            { id: "equipment-professional", name: "Equipment Professional", tree: "warfighter", row: 3, text: "The Lethals and Tacticals you have equipped slowly recharge." },
+            { id: "combat-resistance", name: "Combat Resistance", tree: "warfighter", row: 3, text: "Explosives hurt you less and enemy Tacticals are weaker on you." },
+            { id: "viper-sense", name: "Viper Sense", tree: "warfighter", row: 6, text: "Hidden from thermal optics and AI targeting." },
+            { id: "quick-fix", name: "Quick Fix", tree: "warfighter", row: 6, text: "Health starts coming back sooner after a kill." },
+            { id: "possum", name: "Possum", tree: "warfighter", row: 9, text: "Once per match, revive yourself into Last Stand with full health. Not while the squad that killed you is near, until 5 minutes have passed." },
+            { id: "adaptive-restock", name: "Adaptive Restock", tree: "warfighter", row: 9, text: "Hostiles drop one more item." },
+            { id: "hostile-looter", name: "Hostile Looter", tree: "scout", row: 3, text: "Hostiles sometimes drop an Uncommon ingredient, with a tiny chance of a Rare one." },
+            { id: "container-looter", name: "Container Looter", tree: "scout", row: 3, text: "A chance of an extra item in containers." },
+            { id: "field-crafting", name: "Field Crafting", tree: "scout", row: 6, text: "Craft from Common printer resources while deployed." },
+            { id: "uav-upgrade", name: "UAV Upgrade", tree: "scout", row: 6, text: "Your UAVs reach farther, last longer and become Advanced UAVs." },
+            { id: "overwatch", name: "Overwatch", tree: "scout", row: 9, text: "UAV Towers you activate never run out." },
+            { id: "thermal-padding", name: "Thermal Padding", tree: "scout", row: 9, text: "Hidden from UAVs. Advanced UAVs see you the way a normal one would." },
+            { id: "faster-revive", name: "Faster Revive", tree: "survivalist", row: 3, text: "You revive teammates faster." },
+            { id: "consumable-duration", name: "Consumable Duration", tree: "survivalist", row: 3, text: "Consumables last longer." },
+            { id: "impact-smokes", name: "Impact Smokes", tree: "survivalist", row: 6, text: "You drop smoke when you're downed." },
+            { id: "free-revive", name: "Free Revive", tree: "survivalist", row: 6, text: "Your first Wound is repaired by itself." },
+            { id: "numb-the-pain", name: "Numb the Pain", tree: "survivalist", row: 9, text: "Your revives also give Painkiller and Smelling Salts." },
+            { id: "die-hard", name: "Die Hard", tree: "survivalist", row: 9, text: "You never bleed out in Last Stand, and getting near an exfil calls it in." }
+        ],
+        minors: [
+            { id: "killing-spree", name: "Killing Spree", tree: "warfighter", text: "Kills extend your active effects, up to twice as long." },
+            { id: "free-prep", name: "Free Prep", tree: "warfighter", text: "The Free Loadout comes with a random consumable." },
+            { id: "plate-pouch", name: "Plate Pouch", tree: "warfighter", text: "Carry 2 more armor plates. Adds up with Plate Organization." },
+            { id: "supplied-drops", name: "Supplied Drops", tree: "warfighter", text: "50% chance of one more container in supply drops, for the whole squad. Adds up.", verify: "One site that has seen 47 of the 48 Minors in game hasn't seen this one yet." },
+            { id: "adrenaline-burst", name: "Adrenaline Burst", tree: "warfighter", text: "A kill gives you Tac Sprint back." },
+            { id: "lt-hunter", name: "LT Hunter", tree: "warfighter", text: "A Lieutenant Tower shows one more Lieutenant." },
+            { id: "final-intel", name: "Final Intel", tree: "warfighter", text: "The final exfil is on your Tac Map from the start." },
+            { id: "bounty-intel", name: "Bounty Intel", tree: "warfighter", text: "Buying Bounty Intel costs less." },
+            { id: "bounty-hunter", name: "Bounty Hunter", tree: "warfighter", text: "Bounties pay more." },
+            { id: "quick-regen", name: "Quick Regen", tree: "warfighter", text: "Health starts coming back slightly sooner." },
+            { id: "combat-scanner", name: "Combat Scanner", tree: "warfighter", text: "Downing an Operator sends out one UAV pulse from there." },
+            { id: "plate-speed", name: "Plate Speed", tree: "warfighter", text: "Put in armor plates faster." },
+            { id: "popcorn-lethals", name: "Popcorn Lethals", tree: "warfighter", text: "Hostiles you hit with a Lethal are more likely to drop Lethals." },
+            { id: "popcorn-tacticals", name: "Popcorn Tacticals", tree: "warfighter", text: "Hostiles you hit with a Tactical are more likely to drop Tacticals." },
+            { id: "hostile-ammo", name: "Hostile Ammo", tree: "warfighter", text: "Ammo packs from your kills hold twice as much." },
+            { id: "quick-knife", name: "Quick Knife", tree: "warfighter", text: "Your gun bash becomes a knife." },
+            { id: "cash-ops", name: "Cash Ops", tree: "scout", text: "20% more cash from Ops." },
+            { id: "resource-pockets", name: "Resource Pockets", tree: "scout", text: "20% more resources from scrapping." },
+            { id: "stealthy", name: "Stealthy", tree: "scout", text: "It takes more kills before a Hunt Squad comes for you." },
+            { id: "fast-learner", name: "Fast Learner", tree: "scout", text: "Slightly more Operator XP." },
+            { id: "mini-tracker", name: "Mini Tracker", tree: "scout", text: "50% chance of a radar pulse when you loot an unopened container." },
+            { id: "key-cash", name: "Key Cash", tree: "scout", text: "Opening a door with a key pays cash, more for rarer keys." },
+            { id: "auto-fill", name: "Auto Fill", tree: "scout", text: "Lethals and Tacticals refill from your backpack." },
+            { id: "ammo-reserves", name: "Ammo Reserves", tree: "scout", text: "Carry more reserve ammo." },
+            { id: "ammo-scavenger", name: "Ammo Scavenger", tree: "scout", text: "Ammo packs give twice as much." },
+            { id: "combat-scavenger", name: "Combat Scavenger", tree: "scout", text: "A small chance that hostiles drop an ingredient or a valuable." },
+            { id: "field-medic", name: "Field Medic", tree: "scout", text: "Revive allies faster." },
+            { id: "investor", name: "Investor", tree: "scout", text: "Slightly more cash when you extract." },
+            { id: "pack-rat", name: "Pack Rat", tree: "scout", text: "Hold 20% more resources." },
+            { id: "resource-hoarder", name: "Resource Hoarder", tree: "scout", text: "Hold 20% more resources. Adds up with Pack Rat.", verify: "Six sites say 20%; two say the amount isn't known." },
+            { id: "resource-management", name: "Resource Management", tree: "scout", text: "Resources over the limit go to the one you have least of." },
+            { id: "operator-tracker", name: "Operator Tracker", tree: "scout", text: "See enemy Operators' footprints.", verify: "Maybe seen only once, its tree isn't confirmed, and several sites don't list it." },
+            { id: "rescuer", name: "Rescuer", tree: "survivalist", text: "Drag a teammate faster." },
+            { id: "consumable-stacker", name: "Consumable Stacker", tree: "survivalist", text: "Using a consumable again adds to its time, up to twice as long." },
+            { id: "rad-blocker", name: "Rad Blocker", tree: "survivalist", text: "Less radiation damage." },
+            { id: "resupply", name: "Resupply", tree: "survivalist", text: "More ammo from restocks, and 2 more plates from armor boxes." },
+            { id: "expedited-extraction", name: "Expedited Extraction", tree: "survivalist", text: "Exfils arrive much faster." },
+            { id: "air-superiority", name: "Air Superiority", tree: "survivalist", text: "UAV Towers and SAM Sites last longer." },
+            { id: "lucky", name: "Lucky", tree: "survivalist", text: "Better odds of finding something useful when you're short on supplies or under a negative effect." },
+            { id: "objective-oriented", name: "Objective Oriented", tree: "survivalist", text: "Op crates are one rarity higher, up to Rare." },
+            { id: "fuel-economy", name: "Fuel Economy", tree: "survivalist", text: "Vehicles use less fuel." },
+            { id: "faster-learner", name: "Faster Learner", tree: "survivalist", text: "Slightly more Operator XP. Adds up with Fast Learner." },
+            { id: "mechanic", name: "Mechanic", tree: "survivalist", text: "Refuel and repair vehicles twice as fast." },
+            { id: "metabolism", name: "Metabolism", tree: "survivalist", text: "Slowly get back the health a tourniquet cost you." },
+            { id: "deep-breath", name: "Deep Breath", tree: "survivalist", text: "Hold your breath longer underwater." },
+            { id: "plate-organization", name: "Plate Organization", tree: "survivalist", text: "Carry 2 more armor plates. With Plate Pouch that makes 10." },
+            { id: "strong-arm", name: "Strong Arm", tree: "survivalist", text: "Throw farther, and see where it lands." },
+            { id: "rampage", name: "Rampage", tree: "survivalist", text: "Killing an Operator gives you a short Painkiller." }
+        ],
+        prestige: [
+            { id: "viper-sense-pro", name: "Viper Sense Pro", tree: "warfighter", text: "Viper Sense, plus a warning when someone aims at you." },
+            { id: "quick-fix-pro", name: "Quick Fix Pro", tree: "warfighter", text: "Health starts coming back at once after a kill." },
+            { id: "possum-pro", name: "Possum Pro", tree: "warfighter", text: "Possum, without the tourniquet's health penalty. It doesn't add a second revive to Possum." },
+            { id: "adaptive-restock-pro", name: "Adaptive Restock Pro", tree: "warfighter", text: "Adaptive Restock, and the extra item is rarer." },
+            { id: "field-crafting-pro", name: "Field Crafting Pro", tree: "scout", text: "Field Crafting at half the cost." },
+            { id: "uav-upgrade-pro", name: "UAV Upgrade Pro", tree: "scout", text: "UAV Upgrade, and your minimap shows 1.5 times as much." },
+            { id: "overwatch-pro", name: "Overwatch Pro", tree: "scout", text: "Overwatch, and the towers cover a larger area." },
+            { id: "thermal-padding-pro", name: "Thermal Padding Pro", tree: "scout", text: "Thermal Padding, and it hides your vehicle too." },
+            { id: "impact-smokes-pro", name: "Impact Smokes Pro", tree: "survivalist", text: "The smoke is larger and lasts longer." },
+            { id: "free-revive-pro", name: "Free Revive Pro", tree: "survivalist", text: "Your first Wound is repaired by itself, and you can tourniquet while Wounded." },
+            { id: "numb-the-pain-pro", name: "Numb the Pain Pro", tree: "survivalist", text: "The effects from your revives last longer." },
+            { id: "die-hard-pro", name: "Die Hard Pro", tree: "survivalist", text: "Die Hard, and you move faster in Last Stand." }
+        ],
+        rules: [
+            "18 trait points at most, one for each Dog Tag level. Every row costs 1 point, and a row opens once the one below it is filled, so row 9 costs 9.",
+            "Row 1 is one random Minor. Rows 2, 4, 5, 7 and 8 let you choose 1 of 3 random Minors, rows 3, 6 and 9 one of 2 Majors. There's no way to change a pick later.",
+            "Majors are the same for every Operator. Minors are random: the same one can turn up in another tree on another Operator, so treat your Minor picks as a wish list.",
+            "Operator Prestige needs all 18 points earned. It wipes the regular traits and gives 1 random Prestige trait for good, 3 at most; from the 4th time you can swap one or decline.",
+            "Operator Prestige costs $200,000 the 1st time, $300,000 the 2nd and $500,000 after that, plus 2 weapons (3 attachments each the 1st time, then 4), a plate carrier and backpack, and 4 ingredients: Rare the 1st time, Epic the 2nd, Legendary after that. You lose whatever else is in the loadout.",
+            "⚠ Not known: whether the same Minor can turn up twice on one Operator. The planner uses each one once."
+        ],
+        checked: "2026-12-19",
+        source: "dmzmap, codcentral, dmztracker.gg, dmztracker.com, codmunity, metaradar, dmzcodex, portalspin, games.gg"
+    },
+
     // ---- REFERENCE (DMZ > REFERENCE): pictures and confirmed notes for things inside DMZ ----
     // For a quick look on a second screen mid-raid. Each page:
     //   id       - stable id (the page and your own notes on it are saved by it: don't rename)

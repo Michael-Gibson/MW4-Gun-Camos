@@ -4399,3 +4399,118 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 
 /* Valuables in the material picker: what one sells for, after the name */
 .mat-chip-value { margin-left: 7px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; opacity: 0.8; }
+
+/* ===== DMZ > TRAIT PLANNER ===== */
+.tree-warfighter { --tc: #ff7a66; }
+.tree-scout { --tc: #5ac8ff; }
+.tree-survivalist { --tc: #7fe08a; }
+.trait-builds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.trait-builds:empty { display: none; }
+.trait-build { display: inline-flex; align-items: center; gap: 8px; max-width: 260px; }
+.trait-build-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trait-build-points { font-size: 0.72rem; opacity: 0.75; }
+.trait-build.active, .trait-build.active:hover { color: #0b120d; background: var(--accent); border-color: var(--accent); }
+.trait-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.trait-name { flex: 0 1 260px; min-width: 0; font-weight: 700; }
+.trait-points { display: flex; align-items: baseline; gap: 6px; margin-right: auto; }
+.trait-points-n { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1; color: var(--text); }
+.trait-points-label { font-size: 0.8rem; color: var(--text-dim); }
+.trait-points.full .trait-points-n { color: var(--accent); }
+.trait-points.over .trait-points-n, .trait-points.over .trait-points-label { color: var(--amber); }
+
+.trait-trees { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.trait-tree { padding: 10px; background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--tc); border-radius: var(--radius); }
+.trait-tree-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    color: var(--tc);
+}
+.trait-tree-points { font-family: var(--font-body); font-size: 0.75rem; letter-spacing: 0; color: var(--text-dim); }
+.trait-row { display: flex; gap: 8px; margin-top: 6px; }
+.trait-row-n {
+    flex: 0 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--text-dim);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+}
+.trait-row.paid .trait-row-n { color: #0b0f0d; background: var(--tc); border-color: var(--tc); }
+.trait-slots { flex: 1; min-width: 0; display: flex; gap: 6px; }
+.trait-slot {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 40px;
+    display: flex;
+    align-items: flex-start;
+    padding: 6px 9px;
+    font: inherit;
+    text-align: left;
+    color: var(--text);
+    background: var(--panel-3);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.trait-slot:hover { border-color: var(--tc); }
+.trait-slot:focus-visible, .trait-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.trait-slot.on { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, var(--panel-2)); }
+.trait-slot.off { opacity: 0.6; }
+.trait-slot.off:hover, .trait-slot.off:focus-visible { opacity: 1; }
+.trait-slot.empty { align-items: center; background: none; border-style: dashed; }
+.trait-row.locked .trait-slot { opacity: 0.5; cursor: not-allowed; }
+.trait-row.locked .trait-slot:hover { border-color: var(--line-strong); }
+.trait-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.trait-title { font-size: 0.85rem; font-weight: 700; overflow-wrap: anywhere; }
+.trait-slot.on .trait-title { color: var(--tc); }
+.trait-text { font-size: 0.74rem; line-height: 1.35; color: var(--text-dim); }
+.trait-flag { font-size: 0.72rem; color: var(--amber); }
+.trait-empty { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; color: var(--text-dim); }
+.trait-note { margin: 0 0 8px; font-size: 0.82rem; color: var(--text-dim); }
+.trait-pros { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.trait-pro { border-left: 3px solid var(--tc); }
+.trait-notes { display: block; width: 100%; box-sizing: border-box; resize: vertical; }
+.trait-rules { margin: 0; padding-left: 18px; font-size: 0.82rem; line-height: 1.5; color: var(--text-dim); }
+
+/* The list of Minors for one row */
+.trait-menu { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); box-sizing: border-box; }
+.trait-menu[open] { display: flex; flex-direction: column; }
+.trait-list { flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px; padding-right: 4px; }
+.trait-list .camo-section { margin: 12px 0 6px; }
+.trait-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 4px;
+    padding: 7px 10px;
+    font: inherit;
+    text-align: left;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--tc);
+    border-radius: 6px;
+    cursor: pointer;
+}
+.trait-option:hover { background: var(--panel-3); border-color: var(--tc); }
+.trait-option.on { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, var(--panel-2)); }
+.trait-where { flex-shrink: 0; max-width: 40%; font-size: 0.7rem; font-weight: 700; text-align: right; color: var(--tc); }
+@media (max-width: 1200px) {
+    .trait-trees { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 800px) {
+    .trait-name { flex-basis: 100%; font-size: 16px; } /* smaller text makes an iPhone zoom the page in */
+    .trait-search, .trait-notes { font-size: 16px; }
+}
