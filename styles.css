@@ -4180,3 +4180,79 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 
 /* EVENTS: an event from the live-events folder says so (and when it was checked) */
 .event-live-note { font: 700 0.62rem var(--font-display); letter-spacing: 0.12em; color: var(--accent); opacity: 0.8; }
+
+/* ===== WHAT'S NEXT (the NEXT tab): the closest unlocks across every weapon ===== */
+.next-class { min-width: 0; padding: 6px 10px; font-size: 0.82rem; }
+.next-heading { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.next-hint { margin: 0 0 8px; font-size: 0.8rem; color: var(--text-dim); }
+.next-unset { color: var(--amber); }
+.next-cards, .next-lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; align-items: start; }
+.next-card, .next-line {
+    min-width: 0;
+    padding: 10px 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+.next-card { display: flex; flex-direction: column; gap: 6px; }
+.next-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.next-gun {
+    padding: 0;
+    font: 700 1.02rem var(--font-display);
+    letter-spacing: 0.06em;
+    text-align: left;
+    color: var(--text);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+.next-gun:hover { color: var(--accent); text-decoration: underline; }
+.next-gun:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.next-hint .next-gun, .next-closest .next-gun { font-size: inherit; color: var(--accent); }
+.next-steps { flex-shrink: 0; padding: 2px 9px; font-size: 0.72rem; }
+.next-steps:not(.tiered) { color: var(--text); background: var(--panel); border: 1px solid var(--line-strong); }
+.next-challenge {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 9px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--t, var(--line-strong));
+    border-radius: 6px;
+    cursor: pointer;
+}
+.next-challenge:hover { border-color: var(--accent); }
+.next-challenge input { width: 17px; height: 17px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--accent); }
+.next-challenge-text { flex: 1; min-width: 0; }
+.next-challenge .camo-challenge, .next-gate .camo-challenge { margin: 2px 0 0; }
+.next-camo { font: 700 0.86rem var(--font-display); letter-spacing: 0.06em; color: var(--t, var(--text)); }
+.next-then { margin: 0; font-size: 0.74rem; color: var(--text-faint); }
+.next-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.next-line-text { flex: 1; min-width: 0; }
+.next-line-top { display: flex; align-items: baseline; gap: 8px; }
+.next-level-now { font-size: 0.7rem; font-weight: 700; color: var(--text-faint); white-space: nowrap; }
+.next-what { margin: 2px 0; font-size: 0.84rem; color: var(--text-dim); }
+.next-what strong { color: var(--text); }
+.next-line-side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.next-left { font: 700 0.78rem var(--font-display); letter-spacing: 0.06em; color: var(--text-dim); white-space: nowrap; }
+.next-left strong { font-size: 1.15rem; color: var(--accent); }
+.next-left.guess strong { color: var(--amber); }
+.next-set-level { padding: 3px 9px; font-size: 0.7rem; }
+.next-gate-name { font: 700 1.02rem var(--font-display); letter-spacing: 0.06em; }
+.next-gate .mat-progress { flex: 0 0 4px; height: 4px; }
+.next-gate .mat-progress-fill, .next-line .mat-progress-fill { background: var(--accent); }
+.next-gate.later { opacity: 0.65; }
+.next-closest { margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-dim); }
+.next-mastery, .next-more { align-self: flex-start; }
+.next-more { margin-top: 10px; }
+.next-note { margin-top: 18px; }
+/* Eight tabs: a little tighter, so they still fit one row beside the title on a laptop */
+@media (min-width: 1321px) and (max-width: 1480px) {
+    .toggle-button { padding: 7px 10px; letter-spacing: 0.05em; }
+    .app-header { column-gap: 12px; }
+}
+@media (max-width: 800px) {
+    .next-header .next-class { flex: 0 1 auto; max-width: 48%; }
+    .next-header .view-toggle { order: 3; }
+}

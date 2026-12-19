@@ -79,6 +79,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const MASTERY_LABEL = 'MASTERY';
     const EVENTS_MODE = 'events';
     const EVENTS_LABEL = 'EVENTS';
+    const NEXT_MODE = 'next'; // WHAT'S NEXT: the closest unlocks across every gun
+    const NEXT_LABEL = 'NEXT';
     const OLD_MASTERY_MODES = ['mp', 'dmz', 'wz']; // the old per-weapon MP / DMZ / Warzone Mastery tabs
     const UPGRADE_TYPE = '__upgrade__'; // "type" value for 3D Printer upgrades in the add form
 
@@ -307,6 +309,9 @@ document.addEventListener('DOMContentLoaded', () => {
             qtMilitaryInOrder: true, // QUICK TICK: picking M5 also picks M1-M4 (Military unlocks in order)
             dmzNavCollapsed: false, // DMZ: the sections sidebar is folded down to its icons
             eventsNavCollapsed: false, // EVENTS: the same for its filters sidebar
+            nextFilter: 'all',          // NEXT: 'all' | 'ready' | 'level' | 'gates' | 'prestige'
+            nextClass: 'all',           // NEXT: 'all' or a weapon class
+            nextNavCollapsed: false,    // NEXT: the same for its lists sidebar
             dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map'
             trackMode: null,        // 'mp' | 'dmz' | 'wz' | 'all': camo track view, shared by every gun
             bpType: UPGRADE_TYPE,   // last type picked in the blueprint form
@@ -583,7 +588,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Validate restored UI state against current data
-    const validModes = [...modeOrder, MASTERY_MODE, LOADOUT_MODE, EVENTS_MODE, CHALLENGE_MODE];
+    const validModes = [...modeOrder, MASTERY_MODE, NEXT_MODE, LOADOUT_MODE, EVENTS_MODE, CHALLENGE_MODE];
+    if (!['all', 'ready', 'level', 'gates', 'prestige'].includes(state.ui.nextFilter)) state.ui.nextFilter = 'all';
+    if (state.ui.nextClass !== 'all' && !gunTypeArray.includes(state.ui.nextClass)) state.ui.nextClass = 'all';
+    state.ui.nextNavCollapsed = state.ui.nextNavCollapsed === true;
     if (!['all', 'live', 'upcoming', 'ended'].includes(state.ui.eventFilter)) state.ui.eventFilter = 'all';
     if (!['all', 'mp', 'dmz', 'wz'].includes(state.ui.eventMode)) state.ui.eventMode = 'all';
     if (!CHALLENGE_TYPES.includes(state.ui.challengeType)) state.ui.challengeType = 'money';
@@ -1140,6 +1148,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         modeOrder.forEach(mode => makeTab(mode, modeLabels[mode] || mode.toUpperCase()));
         if (masteryModes.length) makeTab(MASTERY_MODE, MASTERY_LABEL);
+        makeTab(NEXT_MODE, NEXT_LABEL);
+        tabButtons[NEXT_MODE].title = 'What\'s next: your closest unlocks across every weapon';
         tabsContainer.appendChild(el('span', 'tab-divider'));
         makeTab(LOADOUT_MODE, LOADOUT_LABEL, 'loadout-toggle');
         makeTab(EVENTS_MODE, EVENTS_LABEL, 'loadout-toggle events-toggle');
@@ -1188,7 +1198,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // no color key needed on these pages
-        if ([CHALLENGE_MODE, MASTERY_MODE, EVENTS_MODE].includes(state.ui.mode) && state.ui.view === 'detail') return;
+        if ([CHALLENGE_MODE, MASTERY_MODE, EVENTS_MODE, NEXT_MODE].includes(state.ui.mode) && state.ui.view === 'detail') return;
         legendEl.hidden = false;
         const legendMode = isCamoMode() ? state.ui.mode : modeOrder[0];
         const camos = getGunCamos(legendMode, allGuns[0]).filter(c => c.tier);
@@ -1283,10 +1293,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Applies a level change, redraws the page and says what was ticked.
     const applyLevelEntry = (gunName, entry) => {
         const ticked = setLevelEntry(gunName, entry);
-        const scrollBefore = rightPanel.scrollTop;
-        renderCamoPanel(gunName);
-        rightPanel.scrollTop = scrollBefore;
-        updateGunAndType(gunName);
+        const onNext = state.ui.mode === NEXT_MODE; // the NEXT page has SET LEVEL too
+        if (onNext) render({ keepScroll: true });
+        else {
+            const scrollBefore = rightPanel.scrollTop;
+            renderCamoPanel(gunName);
+            rightPanel.scrollTop = scrollBefore;
+            updateGunAndType(gunName);
+        }
         if (ticked.length) {
             showToast({
                 label: `✓ ${ticked.length} CAMO${ticked.length === 1 ? '' : 'S'} TICKED`,
@@ -1294,8 +1308,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 detail: `${gunName} · ${levelSummary(entry)}`
             });
         }
-        const btn = rightPanel.querySelector('.weapon-level-btn');
-        if (btn) btn.focus();
+        const btn = onNext
+            ? [...rightPanel.querySelectorAll('.next-set-level')].find(b => b.dataset.gun === gunName)
+            : rightPanel.querySelector('.weapon-level-btn');
+        if (btn) btn.focus({ preventScroll: onNext });
     };
 
     // =========================
@@ -2758,7 +2774,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const TOAST_MS = 3000;
     const TOAST_MAX = 3;
     let toastStack = null;
-    const showToast = ({ label, name, rarity = '', detail = '', kind = 'add', onClick = null }) => {
+    const showToast = ({ label, name, rarity = '', detail = '', kind = 'add', onClick = null, action = 'VIEW ↑', actionTitle = 'Show the shopping list', ms = TOAST_MS }) => {
         if (!toastStack) {
             toastStack = el('div', 'toast-stack');
             toastStack.setAttribute('role', 'status');
@@ -2770,8 +2786,8 @@ document.addEventListener('DOMContentLoaded', () => {
         head.appendChild(el('span', 'toast-label', label));
         if (onClick) {
             toast.type = 'button';
-            toast.title = 'Show the shopping list';
-            head.appendChild(el('span', 'toast-view', 'VIEW ↑'));
+            toast.title = actionTitle;
+            head.appendChild(el('span', 'toast-view', action));
         }
         toast.appendChild(head);
         toast.appendChild(el('span', `toast-name${rarityClass(rarity)}`, name));
@@ -2788,7 +2804,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         toastStack.prepend(toast);
         while (toastStack.children.length > TOAST_MAX) toastStack.lastChild.remove();
-        setTimeout(dismiss, TOAST_MS);
+        setTimeout(dismiss, ms);
     };
 
     // Shopping list messages: "VIEW ↑" scrolls up to the list.
@@ -3529,6 +3545,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'mode-wz': '<path d="M3 11a9 8 0 0 1 18 0z"/><path d="M3 11l8 8M21 11l-8 8M12 11v8"/><path d="M10.5 19h3v3h-3z"/>'
     };
     const eventsNav = document.getElementById('eventsNav');
+    const nextNav = document.getElementById('nextNav');
     const renderEventsNav = () => {
         const now = Date.now(), all = listedEvents(now);
         const { eventFilter, eventMode } = state.ui;
@@ -4933,7 +4950,7 @@ document.addEventListener('DOMContentLoaded', () => {
             updatePanelTop();
             if (activeMap && activeMap.view.isConnected) activeMap.resize();
         });
-        [document.querySelector('.app-header'), legendEl, dmzNav, eventsNav].forEach(n => n && chrome.observe(n));
+        [document.querySelector('.app-header'), legendEl, dmzNav, eventsNav, nextNav].forEach(n => n && chrome.observe(n));
     }
 
     const setMapExpanded = (on) => {
@@ -6700,6 +6717,411 @@ document.addEventListener('DOMContentLoaded', () => {
         rightPanel.scrollTop = keepScroll;
     };
 
+    // =========================
+    // RIGHT PANEL: WHAT'S NEXT (the closest unlocks across every weapon)
+    // =========================
+    // Worked out from your ticks and weapon levels; nothing extra is saved. The game's own challenge
+    // counters aren't known here, so "closest" means the fewest camos or levels left.
+    //   ready    = a challenge you can do now (an open Special, Gold, Platinum, Harmonic Break)
+    //   level    = the next Military or Special camo behind a weapon level
+    //   gates    = unlocks that need several weapons (class Golds, 33 Platinum, 33 Harmonic, Mastery)
+    //   prestige = the next Pyroclast camo, once a weapon's levels are behind it
+    const NEXT_FILTERS = [['all', 'EVERYTHING'], ['ready', 'DO NOW'], ['level', 'LEVEL UP'], ['gates', 'BIG UNLOCKS'], ['prestige', 'PRESTIGE']];
+    const NEXT_ICONS = {
+        all: '<path d="M4 6h10M4 12h16M4 18h7"/><path d="M17 3l3 3-3 3"/>',
+        ready: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
+        level: '<path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/>',
+        gates: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
+        prestige: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>'
+    };
+    const NEXT_TOP = { ready: 6, level: 8, gates: 3, prestige: 4 }; // how many EVERYTHING shows of each list
+
+    // Camos still to tick on a weapon before it has this Completionist camo (that one included)
+    const camosTo = (gunName, tier) => {
+        const entries = tickableEntries('track', gunName);
+        return entries.slice(0, entries.findIndex(e => e.key === tier) + 1).filter(e => !isChecked('track', gunName, e.key)).length;
+    };
+
+    const nextForGun = (gunName) => {
+        const entries = tickableEntries('track', gunName);
+        const entry = getLevelEntry(gunName);
+        const done = (e) => isChecked('track', gunName, e.key);
+        // No level set: the highest level your ticks prove (Military 4 ticked = at least its level)
+        const floor = !entry ? Math.max(1, ...entries.filter(e => isLevelCamo(e.camo) && done(e)).map(e => e.camo.level || 0))
+            : entry.stage > 0 ? Infinity : entry.level;
+        const info = { gun: gunName, entry, floor, open: [], level: null, tier: null, steps: 0, prestige: null };
+
+        // The next Completionist camo: the first one with anything before it (or itself) unticked
+        const tier = entries.find((e, i) => e.camo.tier && entries.slice(0, i + 1).some(x => !done(x)));
+        if (tier) {
+            info.tier = tier;
+            info.steps = camosTo(gunName, tier.key);
+        }
+        const locked = [];
+        entries.filter(e => isLevelCamo(e.camo) && !done(e)).forEach(e => {
+            if (e.camo.level ? floor >= e.camo.level : floor === Infinity) info.open.push(e);
+            else if (e.camo.level) locked.push(e);
+        });
+        // Gold, Platinum, Harmonic Break: only once everything before it on this weapon is done
+        if (tier && info.steps === 1 && !done(tier)) {
+            const status = getLockStatus(gunName, tier.camo);
+            if (!status || status.open) info.open.push(tier);
+        }
+        if (locked.length) {
+            locked.sort((a, b) => a.camo.level - b.camo.level);
+            const at = locked[0].camo.level;
+            info.level = {
+                at, left: at - floor, sure: Boolean(entry),
+                from: Math.max(1, ...entries.map(e => e.camo.level || 0).filter(l => l <= floor)), // the last one you passed
+                camos: locked.filter(e => e.camo.level === at), then: locked.find(e => e.camo.level > at) || null
+            };
+        } else {
+            // Every weapon level is behind it: the next Prestige camo
+            const p = getEntries('prestige', gunName).find(e => e.camo.req && !isChecked('prestige', gunName, e.key));
+            if (p) {
+                const { stage, level } = p.camo.req;
+                const at = entry ? entry.stage : 0;
+                const counted = stage === 2 && level && at === 2;
+                info.prestige = {
+                    entry: p, left: counted ? Math.max(0, level - entry.level) : null,
+                    rank: counted ? 0 : at === 0 ? 1 : 2,
+                    text: level ? `Prestige Master level ${level}`
+                        : stage === 1 ? 'prestige this weapon at max level' : 'reach max level again in Prestige 1'
+                };
+            }
+        }
+        return info;
+    };
+
+    // Unlocks that need several weapons: { id, name, have, need, unit, text, guns (closest first), steps }
+    const nextGates = () => {
+        const gates = [];
+        // shut: its Platinum still waits for the class's Golds (those come after the ones you can do)
+        const platinumShut = (gun) => {
+            const camo = getGunCamos('track', gun).find(c => c.id === 'platinum');
+            const status = camo && getLockStatus(gun, camo);
+            return Boolean(status && !status.open);
+        };
+        const closest = (guns, tier) => guns.map(gun => ({ gun, steps: camosTo(gun, tier), shut: tier === 'platinum' && platinumShut(gun) }))
+            .sort((a, b) => a.steps - b.steps || Number(a.shut) - Number(b.shut));
+        const sum = (list, n) => list.slice(0, n).reduce((t, x) => t + x.steps, 0);
+        const gateOf = (gun, kind) => (getGunCamos('track', gun).find(c => c.gate && c.gate.kind === kind) || {}).gate;
+        gunTypeArray.forEach(type => {
+            const guns = weaponsByType[type] || [];
+            const gate = guns.length && gateOf(guns[0], 'classGold');
+            if (!gate) return;
+            const left = guns.filter(g => !isChecked('track', g, 'gold')), have = guns.length - left.length;
+            if (have >= gate.need) return;
+            const list = closest(left, 'gold');
+            gates.push({
+                id: `gold-${type}`, type, name: type, have, need: gate.need, unit: 'GOLD', word: 'Gold', tier: 'gold',
+                text: `Opens Platinum on every ${gate.label} weapon.`, guns: list, steps: sum(list, gate.need - have)
+            });
+        });
+        gates.sort((a, b) => a.steps - b.steps);
+        // The account-wide ones that aren't open yet
+        let later = false;
+        [
+            ['platinum', 'platinumTotal', 'PLATINUM', 'Platinum', 'HARMONIC BREAK', 'Opens Harmonic Break on every weapon.'],
+            ['harmonic', 'harmonicTotal', 'HARMONIC', 'Harmonic Break', 'DIVERGENCE + MASTERY', 'Earns Divergence and opens the Mastery camos.']
+        ].forEach(([tier, kind, unit, word, name, text]) => {
+            const gate = gateOf(allGuns[0], kind), have = countTrackChecked(tier);
+            if (!gate || have >= gate.need) return;
+            const list = closest(allGuns.filter(g => !isChecked('track', g, tier)), tier);
+            gates.push({ id: kind, name, have, need: gate.need, unit, word, tier, text, guns: list, steps: sum(list, gate.need - have), account: true, later });
+            later = true;
+        });
+        // Mastery is open: the next camo in each mode
+        if (isDivergenceUnlocked()) {
+            masteryModes.forEach(m => {
+                const c = m.camos.find(x => !getMastery(x.id).done);
+                if (!c) return;
+                gates.push({
+                    id: `mastery-${m.id}`, name: c.name, have: Math.min(getMastery(c.id).progress, c.target), need: c.target,
+                    text: `${m.label} MASTERY: ${c.challenge}`, guns: [], account: true, mastery: true
+                });
+            });
+        }
+        return gates;
+    };
+    const gateLeft = (g) => `${fmtNum(g.need - g.have)} ${g.mastery ? 'to go' : `more ${g.word}`}`;
+
+    const nextLists = () => {
+        const { nextClass } = state.ui;
+        const infos = allGuns.filter(g => nextClass === 'all' || gunTypeOf[g] === nextClass).map(nextForGun);
+        const tierRank = (i) => (i.tier ? ['gold', 'platinum', 'harmonic'].indexOf(i.tier.key) : -1);
+        return {
+            infos,
+            // closest to the weapon's next Completionist camo first; then the further along
+            ready: infos.filter(i => i.open.length).sort((a, b) => a.steps - b.steps || tierRank(b) - tierRank(a)),
+            level: infos.filter(i => i.level).sort((a, b) => a.level.left - b.level.left || Number(b.level.sure) - Number(a.level.sure)),
+            gates: nextGates().filter(g => nextClass === 'all' || g.type === nextClass),
+            prestige: infos.filter(i => i.prestige).sort((a, b) => a.prestige.rank - b.prestige.rank || (a.prestige.left || 0) - (b.prestige.left || 0))
+        };
+    };
+
+    const setNext = (patch) => { Object.assign(state.ui, patch); saveState(); render(); };
+
+    const renderNextNav = () => {
+        const { infos, ready, level, gates, prestige } = nextLists();
+        const challenges = ready.reduce((n, i) => n + i.open.filter(e => e.camo.section !== 'MILITARY').length, 0);
+        const togo = infos.filter(i => i.tier).length;
+        const meta = {
+            all: togo ? `${togo} of ${plural(infos.length, 'weapon')} to go` : 'Every weapon done',
+            ready: challenges ? `${plural(challenges, 'challenge')} · ${plural(ready.length, 'weapon')}` : ready.length ? `${plural(ready.length, 'weapon')} to tick` : 'Nothing open',
+            level: level.length ? `Closest: ${plural(level[0].level.left, 'level')}` : 'Nothing to level',
+            gates: gates.length ? `Closest: ${gateLeft(gates[0])}` : 'All open',
+            prestige: prestige.length ? plural(prestige.length, 'weapon') : 'Nothing yet'
+        };
+        renderSideNav(nextNav, {
+            title: NEXT_LABEL,
+            foldKey: 'nextNavCollapsed',
+            what: 'list',
+            current: 'true',
+            groups: [{
+                items: NEXT_FILTERS.map(([id, label]) => ({
+                    id, label, meta: meta[id], icon: NEXT_ICONS[id], active: state.ui.nextFilter === id,
+                    onClick: () => setNext({ nextFilter: id })
+                }))
+            }]
+        });
+    };
+
+    const renderNext = () => {
+        rightPanel.innerHTML = '';
+        const { nextFilter, nextClass } = state.ui;
+        const view = getTrackView();
+        const lists = nextLists();
+
+        // One slim line: the list, the class filter, and the Camo Track's mode switch
+        const header = el('div', 'right-panel-header pinned-header events-header next-header');
+        const titleRow = el('div', 'title-row');
+        titleRow.appendChild(el('h2', null, nextFilter === 'all' ? 'WHAT\'S NEXT' : NEXT_FILTERS.find(([id]) => id === nextFilter)[1]));
+        const select = el('select', 'text-input select-input next-class');
+        select.setAttribute('aria-label', 'Weapon class');
+        select.appendChild(new Option('ALL CLASSES', 'all'));
+        gunTypeArray.forEach(t => select.appendChild(new Option(t, t)));
+        select.value = nextClass;
+        select.addEventListener('change', () => {
+            setNext({ nextClass: select.value });
+            rightPanel.querySelector('.next-class').focus();
+        });
+        titleRow.appendChild(select);
+        // (only where challenges are listed)
+        if (['all', 'ready'].includes(nextFilter)) titleRow.appendChild(buildSegmented([[TRACK_ALL, 'ALL'], ...trackViewKeys.map(k => [k, trackViews[k]])], view,
+            (picked) => { state.ui.trackMode = picked; saveState(); render({ keepScroll: true }); }, 'view-toggle'));
+        header.appendChild(titleRow);
+        rightPanel.appendChild(header);
+
+        const gunButton = (gun, mode = 'track') => {
+            const b = el('button', 'next-gun', gun);
+            b.type = 'button';
+            b.title = `Open ${gun} on the ${mode === 'track' ? 'Camo Track' : 'Prestige tab'}`;
+            b.addEventListener('click', () => {
+                Object.assign(state.ui, { mode, gun, view: 'detail' });
+                saveState();
+                render();
+            });
+            return b;
+        };
+        const bar = (share) => {
+            const track = el('div', 'mat-progress');
+            const fill = el('div', 'mat-progress-fill');
+            fill.style.width = `${Math.max(0, Math.min(100, share * 100))}%`;
+            track.appendChild(fill);
+            return track;
+        };
+        // "MILITARY 5 at level 44", "NIGHT OPS opens at level 51"
+        const levelText = ({ camos, at }) => [camos.map(e => e.camo.name).join(' + '),
+            `${camos.every(e => e.camo.section === 'SPECIAL') ? ' opens' : ''} at level ${at}`];
+
+        // ----- DO NOW: a card per weapon, with a box to tick for each open challenge -----
+        const tick = (gun, entries) => {
+            const picks = entries.map(e => ({ gun, key: e.key }));
+            if (!tickMany('track', picks).length) return;
+            render({ keepScroll: true });
+            const next = [...rightPanel.querySelectorAll('.next-card')].find(c => c.dataset.gun === gun);
+            if (next) next.querySelector('input').focus({ preventScroll: true });
+            showToast({
+                label: `✓ ${plural(picks.length, 'CAMO').replace('CAMOs', 'CAMOS')} TICKED`, name: describeTicked(entries.map(e => e.camo.name)), detail: gun,
+                action: 'UNDO', actionTitle: 'Untick again', ms: 6000,
+                onClick: () => { untickMany('track', picks); render({ keepScroll: true }); }
+            });
+        };
+        const readyCard = (i) => {
+            const card = el('div', 'next-card');
+            card.dataset.gun = i.gun;
+            const top = el('div', 'next-card-top');
+            top.appendChild(gunButton(i.gun));
+            if (i.tier) top.appendChild(el('span', `tier-pill tiered tier-${i.tier.camo.tier} next-steps`, `${i.steps} TO ${i.tier.camo.name}`));
+            card.appendChild(top);
+            const challengeRow = (entries, name, tier, what) => {
+                const row = el('label', `next-challenge${tier ? ` tier-${tier}` : ''}`);
+                row.dataset.key = entries.map(e => e.key).join(' ');
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.setAttribute('aria-label', `${name} done on the ${i.gun}`);
+                box.addEventListener('change', () => tick(i.gun, entries));
+                row.appendChild(box);
+                const text = el('div', 'next-challenge-text');
+                text.appendChild(el('span', 'next-camo', name));
+                text.appendChild(what);
+                row.appendChild(text);
+                card.appendChild(row);
+            };
+            // Military camos whose level is behind it (or its ticks skip them): one box for all of them
+            const military = i.open.filter(e => e.camo.section === 'MILITARY');
+            if (military.length) {
+                challengeRow(military, describeTicked(military.map(e => e.camo.name)), null,
+                    el('p', 'camo-challenge', `Level reached: just tick ${military.length === 1 ? 'it' : 'them'}`));
+            }
+            i.open.filter(e => e.camo.section !== 'MILITARY').forEach(entry => {
+                const { camo } = entry;
+                challengeRow([entry], camo.name, camo.tier, (view === TRACK_ALL && buildModeChallenges(camo))
+                    || el('p', 'camo-challenge', getChallenge(camo, view === TRACK_ALL ? trackViewKeys[0] : view)));
+            });
+            if (i.level) card.appendChild(el('p', 'next-then', `Then: ${levelText(i.level).join('')}`));
+            return card;
+        };
+
+        // ----- LEVEL UP and PRESTIGE: one line per weapon -----
+        const levelsLeft = (n, sure = true) => {
+            const tag = el('span', `next-left${sure ? '' : ' guess'}`);
+            tag.appendChild(el('strong', null, `${sure ? '' : '≤ '}${n}`));
+            tag.appendChild(document.createTextNode(n === 1 ? ' LEVEL' : ' LEVELS'));
+            if (!sure) tag.title = 'No level set: worked out from the camos you\'ve ticked, so it may be closer. SET LEVEL makes it exact.';
+            return tag;
+        };
+        // share: how full the bar is (null = no bar)
+        const line = ({ i, mode, name, what, then, left, share }) => {
+            const row = el('div', 'next-line');
+            row.dataset.gun = i.gun;
+            const text = el('div', 'next-line-text');
+            const top = el('div', 'next-line-top');
+            top.appendChild(gunButton(i.gun, mode));
+            if (i.entry) top.appendChild(el('span', 'next-level-now', levelBadge(i.entry)));
+            text.appendChild(top);
+            const p = el('p', 'next-what');
+            p.appendChild(el('strong', null, name));
+            p.appendChild(document.createTextNode(what));
+            text.appendChild(p);
+            if (then) text.appendChild(el('p', 'next-then', then));
+            row.appendChild(text);
+            const side = el('div', 'next-line-side');
+            if (left) side.appendChild(left);
+            const set = el('button', 'ghost-button next-set-level', 'SET LEVEL');
+            set.type = 'button';
+            set.dataset.gun = i.gun;
+            set.setAttribute('aria-label', `Set the ${i.gun}'s level`);
+            set.setAttribute('aria-haspopup', 'dialog');
+            set.addEventListener('click', () => openLevelMenu(i.gun));
+            side.appendChild(set);
+            row.appendChild(side);
+            if (share !== null) row.appendChild(bar(share));
+            return row;
+        };
+        const levelLine = (i) => {
+            const { at, from, left, sure, then } = i.level;
+            const [name, what] = levelText(i.level);
+            return line({
+                i, mode: 'track', name, what, left: levelsLeft(left, sure),
+                then: then ? `Then ${then.camo.name}${then.camo.section === 'SPECIAL' ? ' opens' : ''} at ${then.camo.level}` : '',
+                share: sure ? (i.floor - from) / Math.max(1, at - from) : null
+            });
+        };
+        const prestigeLine = (i) => {
+            const { entry, left, text } = i.prestige;
+            const counted = left !== null;
+            return line({
+                i, mode: 'prestige', name: entry.camo.name, what: `: ${text}`, then: '',
+                left: counted ? levelsLeft(left) : null, share: counted ? i.entry.level / entry.camo.req.level : null
+            });
+        };
+
+        // ----- BIG UNLOCKS: what several weapons open together, and which are closest -----
+        const gateCard = (g) => {
+            const card = el('div', `next-card next-gate${g.later ? ' later' : ''}`);
+            card.dataset.gate = g.id;
+            const top = el('div', 'next-card-top');
+            top.appendChild(el('span', 'next-gate-name', g.name));
+            top.appendChild(el('span', `tier-pill next-steps${g.tier ? ` tiered tier-${g.tier}` : ''}`, `${fmtNum(g.have)}/${fmtNum(g.need)}${g.unit ? ` ${g.unit}` : ''}`));
+            card.appendChild(top);
+            card.appendChild(bar(g.have / g.need));
+            card.appendChild(el('p', 'camo-challenge', g.text));
+            if (g.mastery) {
+                const b = el('button', 'ghost-button next-mastery', 'OPEN MASTERY');
+                b.type = 'button';
+                b.addEventListener('click', () => { state.ui.mode = MASTERY_MODE; saveState(); render(); });
+                card.appendChild(b);
+                return card;
+            }
+            const p = el('p', 'next-closest', `${gateLeft(g)} needed. Closest: `);
+            g.guns.slice(0, 4).forEach(({ gun, steps, shut }, n) => {
+                if (n) p.appendChild(document.createTextNode(', '));
+                p.appendChild(gunButton(gun));
+                p.appendChild(document.createTextNode(` (${plural(steps, 'camo')}${shut ? ', needs class Golds' : ''})`));
+            });
+            card.appendChild(p);
+            return card;
+        };
+
+        const KINDS = {
+            ready: { title: 'DO NOW', hint: 'Challenges you can do right now. Weapons closest to their next Gold, Platinum or Harmonic Break come first. Tick a box when it\'s done.',
+                empty: 'No challenge is open yet. Level a weapon up to open its next Special camo.', cls: 'next-cards', draw: readyCard },
+            level: { title: 'LEVEL UP', hint: 'The fewest levels to the next Military camo, or to opening a Special.',
+                empty: 'Every Military and Special camo is open here.', cls: 'next-lines', draw: levelLine },
+            gates: { title: 'BIG UNLOCKS', hint: 'What several weapons open together, and the weapons closest to helping.',
+                empty: 'Everything that needs several weapons is open.', cls: 'next-cards', draw: gateCard },
+            prestige: { title: 'PRESTIGE', hint: 'Weapons with every Military and Special level behind them, and their next Pyroclast camo.',
+                empty: 'Nothing yet: a weapon shows here once it has passed every Military and Special level.', cls: 'next-lines', draw: prestigeLine }
+        };
+        const section = (id) => {
+            const kind = KINDS[id], list = lists[id], whole = nextFilter === id;
+            // EVERYTHING shows the closest few of each list (and always the account-wide unlock you're on)
+            let shown = whole ? list : list.slice(0, NEXT_TOP[id]);
+            if (!whole && id === 'gates' && !shown.some(g => g.account)) {
+                const account = list.find(g => g.account);
+                if (account) shown = [...shown.slice(0, NEXT_TOP.gates - 1), account];
+            }
+            if (!whole) { // on its own page the title already says it
+                const heading = el('h3', 'camo-section next-heading', kind.title);
+                heading.appendChild(el('span', 'recipe-count', String(list.length)));
+                rightPanel.appendChild(heading);
+            }
+            if (!list.length) {
+                rightPanel.appendChild(el('p', 'bp-empty', kind.empty));
+                return;
+            }
+            rightPanel.appendChild(el('p', 'next-hint', kind.hint));
+            const unset = id === 'level' ? list.filter(i => !i.level.sure).length : 0;
+            if (unset) {
+                const note = el('p', 'next-hint next-unset', `${unset} of ${list.length} have no level set: ≤ is a guess from your ticks. Use SET LEVEL, or `);
+                const b = el('button', 'next-gun', 'QUICK TICK');
+                b.type = 'button';
+                b.setAttribute('aria-haspopup', 'dialog');
+                b.addEventListener('click', () => openQuickTick('track'));
+                note.appendChild(b);
+                note.appendChild(document.createTextNode(' for what you\'ve already earned.'));
+                rightPanel.appendChild(note);
+            }
+            const wrap = el('div', kind.cls);
+            wrap.dataset.list = id;
+            shown.forEach(x => wrap.appendChild(kind.draw(x)));
+            rightPanel.appendChild(wrap);
+            if (shown.length < list.length) {
+                const more = el('button', 'ghost-button next-more', `SHOW ALL ${list.length}`);
+                more.type = 'button';
+                more.dataset.list = id;
+                more.setAttribute('aria-label', `Show all ${list.length} in ${kind.title}`);
+                more.addEventListener('click', () => setNext({ nextFilter: id }));
+                rightPanel.appendChild(more);
+            }
+        };
+        if (nextFilter === 'all') ['ready', 'level', 'gates', 'prestige'].forEach(id => { if (id !== 'prestige' || lists.prestige.length) section(id); });
+        else section(nextFilter);
+        rightPanel.appendChild(el('p', 'map-note next-note', 'Worked out from your ticks and weapon levels. The tracker can\'t see how far along a challenge is in game, so "closest" means the fewest camos or levels left.'));
+    };
+
     const renderStatsPanel = () => {
         rightPanel.innerHTML = '';
 
@@ -6822,7 +7244,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (selectMode && !(state.ui.view === 'detail' && state.ui.mode === selectMode.mode && state.ui.gun === selectMode.gun)) endSelect();
         if (!selectMode) rightPanel.classList.remove('selecting', 'unticking');
         // These tabs aren't per weapon (or have their own weapon cards), so the weapons sidebar is hidden.
-        leftPanel.hidden = state.ui.view === 'detail' && [LOADOUT_MODE, CHALLENGE_MODE, MASTERY_MODE, EVENTS_MODE].includes(state.ui.mode);
+        leftPanel.hidden = state.ui.view === 'detail' && [LOADOUT_MODE, CHALLENGE_MODE, MASTERY_MODE, EVENTS_MODE, NEXT_MODE].includes(state.ui.mode);
         // The DMZ screen has its sections down the left instead
         const onDmz = state.ui.view === 'detail' && state.ui.mode === LOADOUT_MODE;
         dmzNav.hidden = !onDmz;
@@ -6831,6 +7253,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const onEvents = state.ui.view === 'detail' && state.ui.mode === EVENTS_MODE;
         eventsNav.hidden = !onEvents;
         if (onEvents) renderEventsNav();
+        // NEXT has its lists there
+        const onNext = state.ui.view === 'detail' && state.ui.mode === NEXT_MODE;
+        nextNav.hidden = !onNext;
+        if (onNext) renderNextNav();
         document.body.classList.toggle('map-expanded', onDmz && !state.ui.dmzGun && state.ui.dmzView === 'map' && state.ui.mapExpanded);
         updateTabs();
         renderLegend();
@@ -6844,6 +7270,8 @@ document.addEventListener('DOMContentLoaded', () => {
             renderChallenges();
         } else if (state.ui.mode === EVENTS_MODE) {
             renderEvents();
+        } else if (state.ui.mode === NEXT_MODE) {
+            renderNext();
         } else if (state.ui.mode === MASTERY_MODE) {
             renderMasteryPanel();
         } else if (state.ui.mode === LOADOUT_MODE) {

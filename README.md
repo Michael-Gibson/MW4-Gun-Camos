@@ -19,7 +19,7 @@ python -m http.server
 
 ## Features
 
-The tabs sit in the header bar, between the title and Export / Import / Reset: **CAMO TRACK, PRESTIGE, MASTERY | DMZ, EVENTS, CHALLENGES** and **STATS**. In narrower windows they get a row of their own under the title. The colour key under the header only shows where it means something (the camo tabs, and DMZ Weapons & Manuals), and every panel reaches down to the bottom of the window.
+The tabs sit in the header bar, between the title and Export / Import / Reset: **CAMO TRACK, PRESTIGE, MASTERY, NEXT | DMZ, EVENTS, CHALLENGES** and **STATS**. In narrower windows they get a row of their own under the title. The colour key under the header only shows where it means something (the camo tabs, and DMZ Weapons & Manuals), and every panel reaches down to the bottom of the window.
 
 ### Camo tabs
 
@@ -32,6 +32,19 @@ The tabs sit in the header bar, between the title and Export / Import / Reset: *
 Camo Track and Prestige are tracked per weapon. Mastery isn't: in game any weapon counts toward it, and each Mastery camo unlocks on every weapon at once.
 
 The weapon list on the left is grouped by class and searchable. Each weapon is colored by the highest tier it has reached (all camos up to that tier must be checked in order). A class header only lights up once **every** weapon in that class reaches the tier.
+
+### What's next (the NEXT tab)
+
+The closest unlocks across every weapon, to plan a session at a glance. It's worked out from your ticks and weapon levels, so there's nothing extra to fill in. The tracker can't see how far along a challenge is in game, so "closest" means the fewest camos or levels left.
+
+The lists are in a sidebar on the left (it folds to icons, like the DMZ one). **EVERYTHING** shows the closest few of each, with **SHOW ALL** for the rest:
+
+- **DO NOW:** every challenge you can do right now: open Special camos, and Gold, Platinum or Harmonic Break once nothing else holds them back. Each weapon's card says how far it is from its next one (e.g. **3 TO GOLD**), closest first. Tick a camo right there; the message has an **UNDO**. Military camos whose level you've passed but haven't ticked share one box. The **ALL / MULTIPLAYER / DMZ / WARZONE** switch is the Camo Track's own.
+- **LEVEL UP:** the levels left to each weapon's next Military camo, or to opening its next Special, fewest first, with what follows. **SET LEVEL** is on every line. Without a level set, the distance is a guess from your ticks, marked **≤** in amber.
+- **BIG UNLOCKS:** what several weapons open together: the Golds each class needs for Platinum, 33 Platinum for Harmonic Break, and 33 Harmonic Breaks for Divergence and Mastery. Each names the weapons closest to helping, and says when a weapon's Platinum still needs its class's Golds. Once Mastery is open, the next Mastery camo in each mode shows here with your count.
+- **PRESTIGE:** weapons that have passed every Military and Special level, with their next Pyroclast camo and, in Prestige Master, the levels to go.
+
+The **class** menu narrows every list to one weapon class. Click a weapon's name to open it on the Camo Track (or the Prestige tab). The list, class and folding are remembered.
 
 ### DMZ
 
@@ -127,6 +140,7 @@ The `tests/` folder has browser tests that drive the real app in headless Micros
 - 3D Printer upgrades and costs;
 - the EVENTS tab, and live events (the `live-events/` checker, and merging them over the built-in events);
 - the Mastery tab;
+- the NEXT tab (open challenges, levels to go, big unlocks, prestige, ticking and UNDO, the class filter);
 - Export, Reset and Import, including old backups.
 
 You need [Node.js](https://nodejs.org) to run them:
@@ -221,6 +235,14 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-18
 
+- **New NEXT tab, "What's next":** your closest unlocks across every weapon, in four lists down the left.
+  - **DO NOW:** challenges that are open right now, closest to the next Gold, Platinum or Harmonic Break first. Tick them there, with UNDO.
+  - **LEVEL UP:** the fewest levels to the next Military camo or Special, with SET LEVEL on every line. Weapons without a level show a guess (≤) from your ticks.
+  - **BIG UNLOCKS:** class Golds, 33 Platinum, 33 Harmonic Breaks and the next Mastery camos, with the weapons closest to helping.
+  - **PRESTIGE:** the next Pyroclast camo on weapons that have passed every level.
+  - A class menu narrows all four, and a weapon's name opens its page.
+- **Header:** the tabs are a little tighter on laptop screens, so all eight still fit one row.
+- **Tests:** new `tests/test-whats-next.js` (56 checks); the nav and Mastery tests expect the new tab; 27 suites.
 - **Map: go to grid.** Type a square such as **F4** in the new **GO TO** box, or just type it on the map, and the map flies there and outlines it. A square that isn't on the map turns the box red and shows the range (A0–J9).
 - **Map: what's in a square.** Going to a square, or clicking one, lists everything on record in it: layer pins (even with their layer off), Commander areas that reach into it, keys and your own pins. Click a line for its card, and **← F4** to go back. The list sits beside the square (above or below it on a phone). Your layer choices don't change.
 - **Phones:** the hint line above the map is gone, so the map starts higher.

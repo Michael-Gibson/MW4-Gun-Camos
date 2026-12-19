@@ -45,7 +45,7 @@ const check = (label, ok, detail = '') => {
     await open({ mode: 'track', view: 'detail', gun: 'M4' });
     check('The tabs are inside the header bar', await page.locator('.app-header #tabsContainer').count() === 1);
     const tabs = await page.locator('#tabsContainer .toggle-button').evaluateAll(bs => bs.map(b => b.firstChild.textContent.trim()));
-    check('Tabs: CAMO TRACK, PRESTIGE, MASTERY, DMZ, EVENTS, CHALLENGES, STATS', tabs.join() === 'CAMO TRACK,PRESTIGE,MASTERY,DMZ,EVENTS,CHALLENGES,STATS', tabs.join());
+    check('Tabs: CAMO TRACK, PRESTIGE, MASTERY, NEXT, DMZ, EVENTS, CHALLENGES, STATS', tabs.join() === 'CAMO TRACK,PRESTIGE,MASTERY,NEXT,DMZ,EVENTS,CHALLENGES,STATS', tabs.join());
     const hdr = await rect('.app-header');
     const tabTops = await page.locator('#tabsContainer .toggle-button').evaluateAll(bs => bs.map(b => Math.round(b.getBoundingClientRect().top)));
     check(`1400px window: one slim bar (${Math.round(hdr.height)}px), all tabs on one row`, hdr.height <= 70 && new Set(tabTops).size === 1, `${hdr.height} ${tabTops}`);

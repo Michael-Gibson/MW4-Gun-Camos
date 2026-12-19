@@ -33,6 +33,7 @@ const suites = [
     ['test-events.js', 'EVENTS tab (countdowns, counters, event camos)'],
     ['test-live-events.js', 'Live events (live-events folder, checker, merge over built-in events)'],
     ['test-mastery.js', 'Mastery tab'],
+    ['test-whats-next.js', 'WHAT\'S NEXT (do now, level up, big unlocks, prestige)'],
     ['test-backup.js', 'Export / Reset / Import']
 ];
 
