@@ -5,7 +5,7 @@
 // Updates arrive as pull requests that change only this file: GitHub merges them once every check passes.
 window.MW4_LIVE_EVENTS = {
   "format": 1,
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "events": [
     {
       "id": "resupply-run-x01",
@@ -161,7 +161,7 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "The trade valuables are only found in X01, mostly in safes and weapons lockers in the key rooms: Medal of Unquestioning Service (Rare, $2,500), Animal Trial Records: R-4 (Rare, $3,000), R-4 Bio-Compound (Rare, $3,000; common: the flooded barracks, Deep Vault, Executive Room), Gilded Maritime Relic (Epic, $7,000; key-room safes, most often the Tech Lab), Ceramic Pup of Loyalty (Epic, $6,000; key rooms and hidden rooms), Weapons Grade Isotope (Legendary, $12,000, dmzmap says $24,000; behind keycard doors only). Keep them for the trades instead of selling."
       ],
-      "checked": "2026-12-18",
+      "checked": "2026-12-19",
       "sources": [
         "official blog (via GamesBeat, GamingTrend): dates, rewards, SERE Kit",
         "codcentral: trades, costs, valuables, and a screenshot of the in-game trade menu (18 Dec): amounts, 2 per trade, Large Secure Backpack, Grigori",
@@ -207,7 +207,7 @@ window.MW4_LIVE_EVENTS = {
         "Crates can hold Specialist or Classified Weapons (or, per some reports, a weapon camo), but not every crate has one. Some hold an explosive \"surprise\" instead. No drop odds have been published.",
         "In game (12 Dec) Slay Drop was already listed with the event camos, locked: \"Open 3 Slay Drop Crates\". It isn't the Christmas Truce camo (that one is Printed)."
       ],
-      "checked": "2026-12-18",
+      "checked": "2026-12-19",
       "sources": [
         "official Season 1 Reloaded announcement (quoted by theclick, ksgamingmedia, theloadout, dotesports): Slay Drop public event, gift crates, explosive surprises, 16 Dec, Core Battle Royale and Resurgence maps",
         "gamerant (16 Dec, tested), xboxplay, DETONATED (X), ksgamingmedia: open 3 crates, counted across matches",
@@ -237,7 +237,7 @@ window.MW4_LIVE_EVENTS = {
         "In November the rotation was Shipment, Shoot House and Transit 213.",
         "First added with the Season 1 refresh in early November. Infinity Ward hasn't said whether standalone Shipment 24/7 will return."
       ],
-      "checked": "2026-12-18",
+      "checked": "2026-12-19",
       "sources": [
         "Infinity Ward on X (16 Dec): \"SHRANSIT is back on the menu\", holiday twist",
         "happygamer, gamerant, opencritic: return on 16 Dec, playlist",
@@ -284,14 +284,40 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "Points per kill: DMZ 2, Multiplayer 10, Warzone 20. Boards reset about every 4 hours, and your final place counts."
       ],
-      "checked": "2026-12-18",
+      "checked": "2026-12-19",
       "sources": [
         "official Season 1 Reloaded announcement (quoted): a leaderboard with an LMG weapon blueprint, a vehicle camo and more",
         "codcentral (18 Dec): end date, points, boards, placements",
-        "Call of Duty Wiki: Crackle for the top 10"
+        "Call of Duty Wiki (Season One page): the 17 Dec to 1 Jan dates, Crackle for the top 10"
       ],
       "unconfirmed": [
-        "the 1 Jan end date, the points, the 4-hour boards and every reward except Crackle come from one site only (codcentral, 18 Dec)"
+        "the points, the 4-hour boards and every reward except Crackle come from one site only (codcentral, 18 Dec)",
+        "no start or end time has been published"
+      ]
+    },
+    {
+      "id": "free-trial",
+      "name": "FREE TRIAL WEEKEND",
+      "modes": [
+        "mp",
+        "dmz"
+      ],
+      "kind": "Free access",
+      "start": "2026-12-18T10:00:00-08:00",
+      "end": "2026-12-21T10:00:00-08:00",
+      "summary": "Free to play: the first two Campaign missions, a Multiplayer playlist and all of DMZ (PvE included). Good for bringing in a squad.",
+      "notes": [
+        "Most sources give 10 AM PT on Monday 21 Dec for the end (1 PM ET, 6 PM UK). Steam's store page says 9 AM PST, so on Steam it may close an hour earlier."
+      ],
+      "checked": "2026-12-19",
+      "sources": [
+        "official blog (Season 1 Reloaded announcement, as quoted): 18 to 21 Dec, two Campaign missions, a Multiplayer playlist, full DMZ",
+        "timesaver, Xbox Wire (Free Play Days, 17 Dec), player.one, hotukdeals: 10 AM PT start and end",
+        "Steam News: 9 AM PST end",
+        "happygamer, games.gg, gamertagmythras"
+      ],
+      "unconfirmed": [
+        "the end time: Steam's store page says 9 AM PST, while Xbox Wire, timesaver and others say 10 AM PT (the countdown uses 10 AM PT)"
       ]
     }
   ]
