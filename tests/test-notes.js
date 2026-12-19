@@ -147,9 +147,9 @@ const near = (a, b, tol = 2) => Math.abs(a - b) <= tol;
     await pill('UAV').getByRole('button', { name: '×' }).click();
     check('Removing UAV drops its untouched rows', await row('STRUCTURAL ALLOY').count() === 0 && await row('ELECTRONIC SENSORS').count() === 0);
     check('…including ELECTRONICS (only UAV needed it)', await row('ELECTRONICS').count() === 0);
-    await page.locator('.mat-add-form input').fill('Gold Bar');
+    await page.locator('.mat-add-form input').fill('Lucky Dice');
     await page.locator('.mat-add-form button[type=submit]').click();
-    check('Custom material added to the shopping list', await row('GOLD BAR').count() === 1);
+    check('Custom material added to the shopping list', await row('LUCKY DICE').count() === 1);
     check('…and to the picker under ADDED BY YOU', (await pick.locator('.mat-group-label').allTextContents()).includes('ADDED BY YOU'));
     check('Add box keeps focus for the next one', await page.evaluate(() => document.activeElement && document.activeElement.closest('.mat-add-form') !== null));
     await shop.getByRole('button', { name: 'Reset counts' }).click();
@@ -317,6 +317,52 @@ const near = (a, b, tol = 2) => Math.abs(a - b) <= tol;
     await page.evaluate(() => { document.getElementById('rightPanel').scrollTop = 0; });
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(outDir, 'shop-sorted.png') });
+
+    // ---------------------------------------------------------------
+    console.log('\nValuables in the picker');
+    await page.evaluate(KEY => localStorage.setItem(KEY, JSON.stringify({
+        ui: { mode: 'loadout', view: 'detail', dmzView: 'notes' },
+        materials: { custom: [{ name: 'Gold Bar', rarity: '' }], tracked: [{ name: 'GOLD BAR', have: 2, need: 5 }] }
+    })), KEY);
+    await page.reload();
+    const vals = await page.evaluate(() => {
+        const c = window.MW4_TRACKER_DATA.dmzSettings.materialCatalog;
+        return { hajin: c.VALUABLES, x01: c['VALUABLES: X01'], rar: window.MW4_TRACKER_DATA.dmzSettings.rarities.map(r => r.id),
+            names: Object.values(c).flat().map(m => (m.name || m).toUpperCase()),
+            upg: [...new Set(Object.values(window.MW4_TRACKER_DATA.dmzSettings.upgradeCosts).flat().flatMap(t => Object.keys(t.items)))].map(n => n.toUpperCase()),
+            craft: Object.values(window.MW4_TRACKER_DATA.dmzSettings.recipeCatalog).flat().map(i => i.name.toUpperCase()) };
+    });
+    const groups = await pick.locator('.mat-group-label').allTextContents();
+    check('The picker has VALUABLES and VALUABLES: X01, before SEASONAL', groups.indexOf('VALUABLES') > groups.indexOf('INGREDIENTS')
+        && groups.indexOf('VALUABLES: X01') === groups.indexOf('VALUABLES') + 1 && groups.indexOf('SEASONAL') === groups.indexOf('VALUABLES: X01') + 1, groups.join(', '));
+    const all = [...vals.hajin, ...vals.x01];
+    const badVals = all.filter(v => !vals.rar.includes(v.rarity) || !Number.isFinite(v.value) || v.valuable !== true).map(v => v.name);
+    check('All 28 have a rarity and a sell value (only the Irradiated Container sells for nothing)', all.length === 28 && !badVals.length
+        && all.filter(v => !v.value).map(v => v.name).join() === 'Irradiated Container', `${all.length} ${badVals.join()}`);
+    check('No name is on the list twice', new Set(vals.names).size === vals.names.length, vals.names.filter((n, i) => vals.names.indexOf(n) !== i).join());
+    const order = (l) => l.every((v, i) => !i || vals.rar.indexOf(v.rarity) <= vals.rar.indexOf(l[i - 1].rarity));
+    check('Rarest first in both groups', order(vals.hajin) && order(vals.x01));
+    const notListed = vals.upg.filter(n => !vals.names.includes(n) && !vals.craft.includes(n));
+    check('Every raid item the printer upgrades need can be picked now (only the 3 DRC lockers aren\'t items you carry)', notListed.length === 3 && notListed.every(n => /DRC/.test(n)), notListed.join());
+    const valChip = (name) => page.locator('.mat-picker .mat-chip.valuable', { hasText: name });
+    check('A chip shows its rarity colour and what it sells for', (await valChip('GOLD SKULL').getAttribute('class')).includes('rarity-ultra')
+        && (await valChip('GOLD SKULL').locator('.mat-chip-value').textContent()) === '$25,000' && /ULTRA · Sells for \$25,000 each/.test(await valChip('GOLD SKULL').getAttribute('title')));
+    check('Notes show where sites disagree (Weapons Grade Isotope)', /One site says \$24,000/.test(await valChip('WEAPONS GRADE ISOTOPE').getAttribute('title')));
+    check('A Gold Bar you had added yourself keeps its counts, and shows once in the picker', await row('GOLD BAR').locator('.mat-have input').inputValue() === '2'
+        && await needOf('GOLD BAR') === '5' && await valChip('GOLD BAR').count() === 1 && !groups.includes('ADDED BY YOU'));
+    await valChip('ENCRYPTED ARCHIVE').click();
+    await row('ENCRYPTED ARCHIVE').locator('.mat-need input').fill('10');
+    check('Clicking one adds it to the shopping list, with its sell value; you set how many you need', /Sells for \$2,000 each/.test(await row('ENCRYPTED ARCHIVE').locator('.mat-sources').textContent())
+        && (await statusOf('ENCRYPTED ARCHIVE')) === '10 LEFT' && (await valChip('ENCRYPTED ARCHIVE').getAttribute('class')).includes('tracked'));
+    check('Saved like any other material', (await saved()).materials.tracked.some(t => t.name === 'ENCRYPTED ARCHIVE' && t.need === 10));
+    await valChip('GILDED MARITIME RELIC').scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(outDir, 'valuables-picker.png') });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await valChip('GOLD SKULL').scrollIntoViewIfNeeded();
+    check('Phone: no sideways scrolling', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await page.screenshot({ path: path.join(outDir, 'valuables-phone.png') });
 
     console.log('\nJS errors on the page: ' + (errors.length ? '\n  ' + errors.join('\n  ') : 'none'));
     console.log(`\n${pass} passed, ${fail} failed`);

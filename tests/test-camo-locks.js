@@ -46,6 +46,7 @@ const check = (label, ok, detail = '') => {
     const detail = async (name) => (await row(name).locator('.camo-lock-detail').textContent()).trim();
     const tick = async (name) => row(name).locator('input[type=checkbox]').check();
     const untick = async (name) => row(name).locator('input[type=checkbox]').uncheck();
+    const ELEVEN = { mil1: true, mil2: true, mil3: true, mil4: true, mil5: true, mil6: true, mil7: true, mil8: true, sp1: true, sp2: true, sp3: true }; // Gold's prerequisites
     const nGuns = (n, camos) => Object.fromEntries(data.all.slice(0, n).map(g => [g, Object.fromEntries(camos.map(c => [c, true]))]));
 
     // ---------------------------------------------------------------
@@ -74,13 +75,13 @@ const check = (label, ok, detail = '') => {
     // ---------------------------------------------------------------
     console.log('\n2. Gold lock (this weapon\'s Military + Special)');
     await open({ camos: { track: { 'M4': { mil1: true, mil2: true, mil3: true, mil4: true, mil5: true, mil6: true } } }, ui: ui('M4') });
-    check('Shows "LOCKED · 6/11 Military + Special done"', (await lock('GOLD')) === 'LOCKED · 6/11 Military + Special done' && !(await lockOpen('GOLD')));
+    check('Military and Special counted apart: "LOCKED · 6/8 Military + 0/3 Special done"', (await lock('GOLD')) === 'LOCKED · 6/8 Military + 0/3 Special done' && !(await lockOpen('GOLD')));
     for (const n of ['MILITARY 7', 'MILITARY 8', 'MYRIAD', 'NIGHT OPS']) await tick(n);
-    check('Updates live as boxes are ticked (10/11)', (await lock('GOLD')) === 'LOCKED · 10/11 Military + Special done');
+    check('Updates live as boxes are ticked (8/8 + 2/3)', (await lock('GOLD')) === 'LOCKED · 8/8 Military + 2/3 Special done');
     await tick('GREEN');
-    check('All 11 → "✓ OPEN" in green', (await lock('GOLD')) === '✓ OPEN · 11/11 Military + Special done' && await lockOpen('GOLD'));
+    check('All 11 → "✓ OPEN" in green', (await lock('GOLD')) === '✓ OPEN · 8/8 Military + 3/3 Special done' && await lockOpen('GOLD'));
     await untick('GREEN');
-    check('Unticking locks it again', (await lock('GOLD')) === 'LOCKED · 10/11 Military + Special done');
+    check('Unticking locks it again', (await lock('GOLD')) === 'LOCKED · 8/8 Military + 2/3 Special done');
 
     // ---------------------------------------------------------------
     console.log('\n3. Platinum lock (N Golds in the class)');
@@ -100,7 +101,7 @@ const check = (label, ok, detail = '') => {
     await open({ camos: { track: Object.fromEntries(ARS.map(g => [g, { gold: true }])) }, ui: ui('M4') });
     check('All 9 still shows 8/8 (capped)', (await lock('PLATINUM')) === '✓ OPEN · 8/8 Assault Rifle Golds');
     // Live: ticking Gold on this gun's page updates its own Platinum line
-    await open({ camos: { track: Object.fromEntries(ARS.filter(g => g !== 'M4').slice(0, 7).map(g => [g, { gold: true }])) }, ui: ui('M4') });
+    await open({ camos: { track: { M4: ELEVEN, ...Object.fromEntries(ARS.filter(g => g !== 'M4').slice(0, 7).map(g => [g, { gold: true }])) } }, ui: ui('M4') });
     check('7 others + M4 not yet → 7/8', (await lock('PLATINUM')) === 'LOCKED · 7/8 Assault Rifle Golds');
     await tick('GOLD');
     check('Ticking M4 Gold opens Platinum live', (await lock('PLATINUM')) === '✓ OPEN · 8/8 Assault Rifle Golds');
@@ -113,7 +114,7 @@ const check = (label, ok, detail = '') => {
     await open({ camos: { track: nGuns(12, ['platinum']) }, ui: ui('M4') });
     check('12 Platinums → "LOCKED · 12/33 Platinum camos (any weapon)"', (await lock('HARMONIC BREAK')) === 'LOCKED · 12/33 Platinum camos (any weapon)');
     check('Notes that Season 1 guns are counted', /Season 1 guns included/.test(await row('HARMONIC BREAK').locator('.camo-lock-note').textContent()));
-    await open({ camos: { track: nGuns(32, ['platinum']) }, ui: ui(data.all[35]) });
+    await open({ camos: { track: { ...nGuns(32, ['platinum']), [MELEE[1]]: { gold: true } } }, ui: ui(MELEE[0]) }); // (a melee Gold opens Platinum here)
     check('32 → still locked', (await lock('HARMONIC BREAK')) === 'LOCKED · 32/33 Platinum camos (any weapon)');
     await tick('PLATINUM');
     check('Ticking the 33rd Platinum here opens it live', (await lock('HARMONIC BREAK')) === '✓ OPEN · 33/33 Platinum camos (any weapon)' && await lockOpen('HARMONIC BREAK'));
@@ -131,7 +132,7 @@ const check = (label, ok, detail = '') => {
     check('Clicking the box does nothing (nothing saved)', !(await isDone('DIVERGENCE')) && (await saved()).divergence === undefined
         && !('divergence' in ((await saved()).camos.track[M4] || {})));
 
-    await open({ camos: { track: nGuns(32, ['harmonic']) }, ui: ui(NEW) });
+    await open({ camos: { track: Object.fromEntries(data.all.map((g, i) => [g, i < 32 ? { platinum: true, harmonic: true } : { platinum: true }])) }, ui: ui(NEW) });
     check('32 Harmonic Breaks, none on this weapon: LOCKED and says both are needed',
         (await lock('DIVERGENCE')) === "LOCKED · 32/33 Harmonic Breaks, and this weapon's Harmonic Break" && !(await isDone('DIVERGENCE')));
     await tick('HARMONIC BREAK');
@@ -184,7 +185,7 @@ const check = (label, ok, detail = '') => {
     // ---------------------------------------------------------------
     console.log('\n7. Both views and phone width');
     await open({ camos: { track: { ...sixAR } }, ui: ui('M4', 'dmz') });
-    check('DMZ view shows the same lock lines', (await lock('PLATINUM')) === 'LOCKED · 6/8 Assault Rifle Golds' && (await lock('GOLD')).startsWith('LOCKED · 0/11'));
+    check('DMZ view shows the same lock lines', (await lock('PLATINUM')) === 'LOCKED · 6/8 Assault Rifle Golds' && (await lock('GOLD')).startsWith('LOCKED · 0/8 Military + 0/3 Special'));
     await page.locator('.view-toggle button', { hasText: 'MULTIPLAYER' }).click();
     check('Switching to MP keeps them', (await lock('PLATINUM')) === 'LOCKED · 6/8 Assault Rifle Golds');
     check('Military / Special rows have no lock line', await row('MILITARY 1').locator('.camo-lock').count() === 0);
@@ -203,6 +204,69 @@ const check = (label, ok, detail = '') => {
     await page.setViewportSize({ width: 1400, height: 1000 });
     await page.locator('.camo-section', { hasText: 'COMPLETIONIST' }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(outDir, 'locks-completionist.png') });
+
+    // ---------------------------------------------------------------
+    console.log('\n8. Locked boxes can\'t be ticked (gun page)');
+    const box = (name) => row(name).locator('input[type=checkbox]');
+    const isLocked = async (name) => await box(name).isDisabled() && (await row(name).getAttribute('class')).includes('locked');
+    const ten = { ...ELEVEN }; delete ten.sp3;
+    await open({ camos: { track: { M4: ten } }, ui: ui('M4') });
+    check('Gold, Platinum and Harmonic Break are locked; Military and Special aren\'t (no level set)', await isLocked('GOLD') && await isLocked('PLATINUM')
+        && await isLocked('HARMONIC BREAK') && await box('GREEN').isEnabled());
+    await row('GOLD').click({ force: true });
+    await row('PLATINUM').click({ force: true });
+    let t = (await saved()).camos.track.M4;
+    check('Clicking a locked camo does nothing', !t.gold && !t.platinum && !(await box('GOLD').isChecked()));
+    check('Pointing at it says why', (await row('GOLD').getAttribute('title')) === 'LOCKED · 8/8 Military + 2/3 Special done');
+    await page.mouse.move(5, 5);
+    await page.screenshot({ path: path.join(outDir, 'locked-boxes.png'), fullPage: true });
+    await tick('GREEN');
+    check('The last Special opens Gold straight away', await box('GOLD').isEnabled() && !(await isLocked('GOLD')) && (await row('GOLD').getAttribute('title')) === '');
+    await tick('GOLD');
+    check('…and Gold can be ticked; Platinum still waits for the class Golds', (await saved()).camos.track.M4.gold === true && await isLocked('PLATINUM'));
+    await untick('GREEN');
+    check('Unticking a Special keeps the Gold you ticked', (await saved()).camos.track.M4.gold === true && await box('GOLD').isChecked() && await box('GOLD').isEnabled());
+    await untick('GOLD');
+    check('…it can be unticked, and then it\'s locked again', !(await saved()).camos.track.M4.gold && await isLocked('GOLD'));
+
+    const wrong = [];
+    for (const [type, guns] of Object.entries(data.byType)) {
+        const need = await page.evaluate(g => Object.assign({}, ...Object.values(window.MW4_TRACKER_DATA.weapons))[g].track.find(c => c.id === 'platinum').gate.need, guns[0]);
+        const golds = (n) => Object.fromEntries(guns.slice(0, n).map(g => [g, { gold: true }]));
+        await open({ camos: { track: golds(need - 1) }, ui: ui(guns[guns.length - 1]) });
+        if (!await isLocked('PLATINUM')) wrong.push(`${type}: open at ${need - 1}`);
+        await open({ camos: { track: golds(need) }, ui: ui(guns[guns.length - 1]) });
+        if (await isLocked('PLATINUM')) wrong.push(`${type}: locked at ${need}`);
+    }
+    check('Every class: Platinum is locked one Gold short of the launch count, and opens at it', !wrong.length, wrong.join(', '));
+    const launch = await page.evaluate(() => Object.values(window.MW4_TRACKER_DATA.weapons).map(w => Object.values(w)[0].track.find(c => c.id === 'platinum').gate.need));
+    check('The launch counts add up to the 33 launch weapons', launch.reduce((a, b) => a + b, 0) === 33, launch.join());
+    await open({ camos: { track: nGuns(32, ['platinum']) }, ui: ui(data.all[0]) });
+    check('Harmonic Break: locked at 32 Platinums', await isLocked('HARMONIC BREAK'));
+    await open({ camos: { track: nGuns(33, ['platinum']) }, ui: ui(data.all[36]) });
+    check('…open at 33, on any weapon', await box('HARMONIC BREAK').isEnabled());
+
+    console.log('\n9. Weapon levels lock Military, Special and Prestige once a level is set');
+    await open({ camos: { track: {} }, levels: { M4: { stage: 0, level: 30 } }, ui: ui('M4') });
+    check('M4 at level 30: Military 3 (26) and Myriad (26) are open, Military 4 (35) and Night Ops (51) are locked', await box('MILITARY 3').isEnabled()
+        && await box('MYRIAD').isEnabled() && await isLocked('MILITARY 4') && await isLocked('NIGHT OPS'));
+    check('…and say how far it is', (await row('MILITARY 4').getAttribute('title')) === 'LOCKED · 5 levels to go');
+    await page.getByRole('button', { name: 'PRESTIGE', exact: true }).click();
+    check('Prestige tab: Pyroclast is locked until the weapon is prestiged', await isLocked('PYROCLAST'));
+    await open({ camos: { track: {} }, ui: { mode: 'prestige', view: 'detail', gun: 'M4' } });
+    check('No level set: the tracker can\'t know, so the boxes stay open', await box('PYROCLAST').isEnabled());
+    await open({ camos: { track: {} }, levels: { '.50 GS': { stage: 0, level: 37 }, 'FINN LMG': { stage: 0, level: 59 } }, ui: ui('.50 GS') });
+    check('.50 GS at its max level 37: its levels aren\'t confirmed, so nothing is locked by level', await box('MILITARY 8').isEnabled()
+        && /LEVEL 46 NOT CONFIRMED/.test(await lock('MILITARY 8')));
+    await open({ camos: { track: {} }, levels: { 'FINN LMG': { stage: 0, level: 59 } }, ui: ui('FINN LMG') });
+    check('FINN LMG at its max level 59: the third Special isn\'t locked', await page.locator('.camo-row[data-key="sp3"] input').isEnabled());
+
+    console.log('\n10. Saves from before this rule');
+    const odd = { M4: { gold: true, platinum: true }, AXION: { harmonic: true } };
+    await open({ camos: { track: odd }, ui: ui('M4') });
+    check('Ticks without their prerequisites are kept', JSON.stringify((await saved()).camos.track) === JSON.stringify(odd)
+        && await box('GOLD').isChecked() && await box('PLATINUM').isChecked());
+    check('…and can still be unticked', await box('PLATINUM').isEnabled());
 
     console.log('\nJS errors on the page: ' + (errors.length ? '\n  ' + errors.join('\n  ') : 'none'));
     console.log(`\n${pass} passed, ${fail} failed`);

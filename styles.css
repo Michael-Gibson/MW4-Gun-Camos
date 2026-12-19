@@ -4256,3 +4256,22 @@ body.map-expanded #gunListContainer { margin-top: 0; }
     .next-header .next-class { flex: 0 1 auto; max-width: 48%; }
     .next-header .view-toggle { order: 3; }
 }
+
+/* =========================
+   LOCKED CAMO BOXES: prerequisites not done yet, so the box can't be ticked
+   ========================= */
+.camo-row.locked { cursor: not-allowed; border-left-style: dashed; }
+.camo-row.locked:hover { background: var(--panel-2); border-color: var(--line); }
+.camo-row.locked .camo-name, .camo-row.locked .camo-challenge, .camo-row.locked .camo-modes { opacity: 0.6; }
+.camo-row input[type="checkbox"]:disabled { cursor: not-allowed; }
+.camo-row.locked input[type="checkbox"], .qt-cell.locked {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a968f' stroke-width='2.6' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2' fill='%238a968f'/%3E%3Cpath d='M8 11V7.5a4 4 0 0 1 8 0V11'/%3E%3C/svg%3E") center / 13px no-repeat;
+    border-color: var(--line-strong);
+    border-style: dashed;
+}
+.qt-cell.locked { background-size: 12px; border-color: var(--line); opacity: 0.6; cursor: not-allowed; }
+.qt-set.locked { cursor: not-allowed; }
+.qt-set.locked .qt-box { border-style: dashed; opacity: 0.6; }
+
+/* Valuables in the material picker: what one sells for, after the name */
+.mat-chip-value { margin-left: 7px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; opacity: 0.8; }

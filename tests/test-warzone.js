@@ -160,7 +160,8 @@ const check = (label, ok, detail = '') => {
 
     // ---------------------------------------------------------------
     console.log('\n4. Ticks are shared across all three views');
-    await open(track('M4', 'wz'));
+    const mil8 = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => [`mil${n}`, true]));
+    await open({ camos: { track: { M4: { ...mil8, sp2: true, sp3: true } } }, ...track('M4', 'wz') });
     await row('MYRIAD').locator('input[type=checkbox]').check();
     await row('GOLD').locator('input[type=checkbox]').check();
     let sv = await saved();
@@ -169,10 +170,10 @@ const check = (label, ok, detail = '') => {
     check('…shows ticked in MULTIPLAYER', await row('MYRIAD').locator('input[type=checkbox]').isChecked() && await row('GOLD').locator('input[type=checkbox]').isChecked());
     await viewBtn('DMZ').click();
     check('…and in DMZ', await row('MYRIAD').locator('input[type=checkbox]').isChecked());
-    check('Weapon list counts it once (2/15)', (await page.locator('.gun-list-item', { hasText: 'M4' }).first().innerText()).includes('2/15'));
+    check('Weapon list counts it once (12/15)', (await page.locator('.gun-list-item', { hasText: 'M4' }).first().innerText()).includes('12/15'));
     await open({ camos: { track: { M4: { mil1: true, sp2: true } } }, ...track('M4', 'wz') });
     check('Ticks saved before Warzone existed show in the Warzone view', await row('MILITARY 1').locator('input[type=checkbox]').isChecked() && await row('NIGHT OPS').locator('input[type=checkbox]').isChecked());
-    check('Gold lock line works in Warzone (2/11)', (await row('GOLD').locator('.camo-lock').first().textContent()).includes('2/11'));
+    check('Gold lock line works in Warzone (1/8 Military + 1/3 Special)', (await row('GOLD').locator('.camo-lock').first().textContent()).includes('1/8 Military + 1/3 Special'));
 
     // ---------------------------------------------------------------
     console.log('\n5. The ALL view: every mode side by side');
@@ -197,7 +198,7 @@ const check = (label, ok, detail = '') => {
     const wantPlat = [];
     ['mp', 'dmz', 'wz'].forEach(m => { const g = wantPlat.find(x => x[1] === s50[m]); if (g) g[0] += ' · ' + { mp: 'MP', dmz: 'DMZ', wz: 'WZ' }[m]; else wantPlat.push([{ mp: 'MP', dmz: 'DMZ', wz: 'WZ' }[m], s50[m]]); });
     check('Signal 50 Platinum: each mode\'s text (DMZ 200 prone), matching the data', JSON.stringify(plat) === JSON.stringify(wantPlat) && plat.some(l => l[1] === 'Get 200 enemy kills while prone'), JSON.stringify(plat));
-    await open({ camos: { track: { M4: { sp1: true } } }, ...track('M4', 'all') });
+    await open({ camos: { track: { M4: { ...mil8, sp1: true, sp2: true, sp3: true } } }, ...track('M4', 'all') });
     check('Ticks are shared: Myriad ticked in MULTIPLAYER (sp1) shows ticked in ALL', await row('MYRIAD').locator('input[type=checkbox]').isChecked());
     await row('GOLD').locator('input[type=checkbox]').check();
     check('Ticking in ALL saves under the same id (gold) and shows in WARZONE', (await saved()).camos.track.M4.gold === true

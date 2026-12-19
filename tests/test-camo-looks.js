@@ -89,7 +89,8 @@ const check = (label, ok, detail = '') => {
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(outDir, 'camo-looks-track.png') });
 
-    await open({ camos: { track: { [M4]: { gold: true } } }, ui: { mode: 'track', view: 'detail', gun: M4, trackMode: 'mp' } });
+    const arGolds = await page.evaluate(() => Object.fromEntries(window.MW4_TRACKER_DATA.weaponsByType['ASSAULT RIFLES'].slice(1, 8).map(g => [g, { gold: true }]))); // opens Platinum
+    await open({ camos: { track: { ...arGolds, [M4]: { gold: true } } }, ui: { mode: 'track', view: 'detail', gun: M4, trackMode: 'mp' } });
     check('Not earned: no look (Platinum unticked, Divergence locked)', !/gradient/.test((await look(row('PLATINUM'))).img)
         && !(await row('DIVERGENCE').getAttribute('class')).includes('done') && !/gradient/.test((await look(row('DIVERGENCE'))).img)
         && /gradient/.test((await look(row('GOLD'))).img));

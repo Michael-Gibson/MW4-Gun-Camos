@@ -175,6 +175,7 @@ const buildMilitary = (gun) => Array.from({ length: 8 }, (_, i) => {
         modes: ["mp", "dmz", "wz"],
         challenge: { mp: text, dmz: text, wz: text }, // weapon level counts in every mode
         level: level || 0, // weapon level that unlocks it (0 = unknown); used by the weapon level box
+        levelUnsure: (levelsUnsure[gun] || []).includes(`mil${i + 1}`), // shown, but never locks the box
         section: "MILITARY"
     };
 });
@@ -251,6 +252,14 @@ const specialLevels = {
     // MELEE
     "FSS CARBON EDGE 1095": [16, 31, 46],   // confirmed (codcentral's in-game text)
     "ZLR TALONHAWK":        [16, 31, 46]    // checked in game (12 Dec 2026); same ladder as the FSS
+};
+
+// Camos whose level above is likely wrong: the app still shows the level but doesn't lock the box on it,
+// or Gold could never open (the FINN's Special 3 is at 60 with a max level of 59; the .50 GS's max is 37,
+// but its lists run to 46 and 50). Take a gun out once its levels are checked in game.
+const levelsUnsure = {
+    "FINN LMG": ["sp3"],
+    ".50 GS": ["mil1", "mil2", "mil3", "mil4", "mil5", "mil6", "mil7", "mil8", "sp1", "sp2", "sp3"]
 };
 
 // Three weapon-specific camos per gun, in in-game order.
@@ -554,6 +563,7 @@ const buildSpecial = (gun) => Array.from({ length: 3 }, (_, i) => {
         unlock: !name ? "Not published yet for this weapon"
             : level ? `Opens at weapon level ${level}` : "Unlock level not confirmed yet",
         level: (name && level) || 0, // weapon level that opens it (0 = unknown)
+        levelUnsure: (levelsUnsure[gun] || []).includes(`sp${i + 1}`), // shown, but never locks the box
         section: "SPECIAL"
     };
 });
@@ -657,7 +667,8 @@ const buildCompletionist = (type, gun) => {
     const wz = { gold: "8 player kills in a single match", ...(classWarzone[type] || {}) }; // Warzone text (no "Get")
     const withWz = (text, wzText) => ({ ...text, wz: wzText ? `Get ${wzText}` : WZ_NOT_PUBLISHED });
     const divergence = `Earned once for your account after ${harmonicNeededForDivergence} Harmonic Break challenges. Shown here once this weapon has Harmonic Break and at least ${harmonicNeededForDivergence} weapons do`;
-    // gate = what the app counts for the live "LOCKED / OPEN" line under each camo
+    // gate = what the app counts for the live "LOCKED / OPEN" line under each camo. The box can't be
+    // ticked until its gate is open (script.js, lockedWhy).
     return [
         {
             id: "gold", name: "GOLD", tier: "gold",
@@ -763,6 +774,10 @@ const modeCamos = {
         { name: "PYROCLAST CASCADE", challenge: "Reach Weapon Prestige Master Level 250", req: { stage: 2, level: 250 }, tier: "p4" }
     ]
 };
+
+// A DMZ valuable (materialCatalog below): found in raids, worth cash, some needed for printer upgrades.
+// value = what one sells for ($, 0 = nothing); note = shown when you point at it
+const valuable = (name, rarity, value, note = "") => ({ name, rarity, value, note, valuable: true });
 
 // =========================
 // DMZ LOADOUT SETTINGS
@@ -2480,10 +2495,48 @@ const dmzSettings = {
             { name: "Detonators", rarity: "uncommon" },
             { name: "Control Unit", rarity: "uncommon" }
         ],
+        // Valuables (researched 19 Dec 2026; community databases, nothing official): codmunity, codcentral,
+        // ggranked, dmztracker.gg, dmzcodex, codstats, dmzinteractivemap, dmzmap, metaradar, missionkey.
+        // At least 2 sites agree on every rarity and value. Left out: Genesis Vial and Quantum Archive
+        // (one site only), Cash Bag (a side op item), dog tags.
+        "VALUABLES": [
+            valuable("Gold Bar", "ultra", 25000),
+            valuable("Gold Skull", "ultra", 25000),
+            valuable("Irradiated Container", "ultra", 0, "Sells for nothing as it is. Needed for a late Bank Upgrade, or decontaminate it in Reactor 02 and open it"),
+            valuable("Sanctioned Assassination List", "legendary", 10000),
+            valuable("W.M.D. Manifest", "epic", 5000),
+            valuable("Foreign Intelligence Targets", "epic", 5000),
+            valuable("Cipher Code Ledger", "epic", 5000),
+            valuable("Degraded Execution Footage", "rare", 2000),
+            valuable("Encrypted Archive", "rare", 2000, "One site says $4,000"),
+            valuable("Nuclear Program Files", "rare", 2000),
+            valuable("Ballistic Flight Logs", "uncommon", 1000),
+            valuable("Infantry Invasion Plans", "uncommon", 1000),
+            valuable("Regional Combat Notes", "uncommon", 1000),
+            // Fixed spots on Hajin, one per match (codcentral, ggranked)
+            valuable("North Korean Bayonet", "uncommon", 1000, "Hajin, fixed spot"),
+            valuable("Rex's Goggles", "uncommon", 1000, "Hajin, fixed spot"),
+            valuable("Dud Mortar Round", "uncommon", 1000, "Hajin, fixed spot"),
+            valuable("Ju-Kwon's Glasses", "uncommon", 1000, "Hajin, fixed spot"),
+            valuable("Reed's Helmet", "uncommon", 1000, "Hajin, fixed spot")
+        ],
+        // Only found in X01. Several pay for the Resupply Run: X01 trades (live-events/events.js)
+        "VALUABLES: X01": [
+            valuable("R-18: Grade 3 Bio-Toxin", "ultra", 50000),
+            valuable("Gilded Guardian of Allegiance", "ultra", 30000),
+            valuable("Gilded Medal of Absolute Loyalty", "legendary", 15000),
+            valuable("Weapons Grade Isotope", "legendary", 12000, "One site says $24,000 since 2 Dec (7 say $12,000): check in game"),
+            valuable("Human Trial Records: R-18", "epic", 8000),
+            valuable("Gilded Maritime Relic", "epic", 7000),
+            valuable("Ceramic Pup of Loyalty", "epic", 6000),
+            valuable("Animal Trial Records: R-4", "rare", 3000),
+            valuable("R-4 Bio-Compound", "rare", 3000),
+            valuable("Medal of Unquestioning Service", "rare", 2500)
+        ],
         // Season 1 Reloaded (Dec 2026): a Rare valuable ($2,500) spent on the printer's Special tab.
         // Found in lockers, rifle cases and safes (codcentral; dmzcodex)
         "SEASONAL": [
-            { name: "Seasonal Contraband", rarity: "rare" }
+            valuable("Seasonal Contraband", "rare", 2500, "Spend it on the printer's Special tab")
         ]
     },
 

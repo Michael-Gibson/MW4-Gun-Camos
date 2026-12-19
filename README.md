@@ -33,6 +33,17 @@ Camo Track and Prestige are tracked per weapon. Mastery isn't: in game any weapo
 
 The weapon list on the left is grouped by class and searchable. Each weapon is colored by the highest tier it has reached (all camos up to that tier must be checked in order). A class header only lights up once **every** weapon in that class reaches the tier.
 
+**Locked camos can't be ticked.** A camo's box has a padlock until what it needs is done, on the weapon's page, in SELECT and in QUICK TICK:
+
+| Camo | Opens once you've ticked |
+| --- | --- |
+| **Gold** | all 8 Military and 3 Special camos on that weapon |
+| **Platinum** | as many Golds in the class as it had weapons at launch (AR 8, SMG 5, Shotgun 2, LMG 3, Marksman 3, Sniper 3, Pistol 4, Launcher 4, Melee 1), on any of its weapons |
+| **Harmonic Break** | 33 Platinums on any weapons |
+| **Military, Special, Prestige** | the weapon level or prestige, once you've used SET LEVEL on that weapon. With no level set the tracker can't know, so the box stays open |
+
+In SELECT and QUICK TICK your picks count as you go: pick a gun's 8 Military and 3 Special camos and its Gold opens, so you can still tick everything in one go. Ticks you already have are never removed, and you can always untick.
+
 ### What's next (the NEXT tab)
 
 The closest unlocks across every weapon, to plan a session at a glance. It's worked out from your ticks and weapon levels, so there's nothing extra to fill in. The tracker can't see how far along a challenge is in game, so "closest" means the fewest camos or levels left.
@@ -57,7 +68,7 @@ The top of every DMZ page stays pinned while you scroll: the section title, the 
 
 - **Weapons & Manuals:** mark which weapons are unlocked at the Gunsmith (click a card's **LOCKED / ✓ GUNSMITH** button) and, separately, how many Weapon Manuals you've extracted toward the *War Spoils* camo (click the diamonds, 3 needed), plus per-weapon blueprints. Click anywhere else on a card to open that weapon; **← All weapons** takes you back to the same spot in the list. The overview works well on a second monitor.
 - **Blueprints & Recipes:** a checklist of 3D Printer recipes grouped like the in-game menu, with rarity tags. Every recipe comes from the data file, so new ones appear automatically after an update. An **X01 PRINTER** section lists the recipes only the 3D Printer inside X01 can make, an **INGREDIENTS** section the ingredients you can print once you have the Uncommon / Epic Ingredient Printing upgrades, and a **SPECIAL** section the Season 1 Reloaded recipes paid only with Seasonal Contraband. Newer recipes show a short note on how to unlock them (e.g. "Unlock: X01 Orders page 2") or what they cost.
-- **Notes & Materials:** a notepad (left) next to your shopping list (right). Pick the items you're crafting, or click base resources and ingredients, in the section below, and the shopping list fills in the materials you need with have/need counts, sorted rarest first (Ultra at the top, base resources at the bottom). Long lists scroll inside the shopping list so the notepad stays beside it; on narrow screens the two stack. A message pops up in the top right corner whenever something is added to or removed from the list (click it to jump up to the list). Below that, **3D Printer Upgrades** shows every upgrade with its tier (I, II, III…) and the cash and materials the next tier needs, including raid items like intel documents and Gold Bars, kept separate from the shopping list. Press **+** when you build a tier.
+- **Notes & Materials:** a notepad (left) next to your shopping list (right). Pick the items you're crafting, or click base resources, ingredients and valuables (with what each sells for), in the section below, and the shopping list fills in the materials you need with have/need counts, sorted rarest first (Ultra at the top, base resources at the bottom). Long lists scroll inside the shopping list so the notepad stays beside it; on narrow screens the two stack. A message pops up in the top right corner whenever something is added to or removed from the list (click it to jump up to the list). Below that, **3D Printer Upgrades** shows every upgrade with its tier (I, II, III…) and the cash and materials the next tier needs, including raid items like intel documents and Gold Bars, kept separate from the shopping list. Press **+** when you build a tier.
 - **Boss Board:** every DMZ boss, with Hajin and X01 kept separate: the 10 Hajin Lieutenants, 3 Hajin Commanders (Colossus, Deathstalker, Tank), 3 X01 Lieutenants (Tae-Hyun, Chol-Min, Blix) and 2 X01 Commanders (The Captain, Wheelson). Each card shows where to find the boss and your counts. Click one to open its page: where to find them (grid squares and tips), every known drop (signature drops first, coloured by rarity), and two counters you update yourself with − / + or by typing a number: **dog tags exfiled** and **times killed**. Commanders don't drop dog tags, so they only have a kill counter. The stat tiles total your kills and dog tags.
 - **Keys:** a searchable list of every DMZ key and keycard: 74 on Hajin, 15 in X01, plus a short list of unconfirmed ones. Type any part of a key's name, a place or building (e.g. "casino", "reactor", "Rice Mill") or a grid square (e.g. "F4") and the list filters as you type; other spellings are searched too. **ALL / HAJIN / X01** narrows it to one map. Click a key to see exactly where to go: the grid square, the building the door is in, step-by-step directions to the door (and the floor in X01), what it opens, how to get the key, and how many uses it has. Your search stays put when you go back. A Hajin key's page has **SHOW ON MAP**.
 - **Map:** a zoomable map of Hajin, made from your own in-game screenshots, that works like the in-game map.
@@ -232,6 +243,18 @@ Your raw map screenshots go in `map-screenshots/`, which isn't committed (only t
 ## Changelog
 
 Newest first. Your saved progress carries over through every change listed here.
+
+### 2026-12-19
+
+- **Camos with missing prerequisites can't be ticked:** their boxes show a padlock and say what's missing.
+  - **Gold** needs the weapon's 8 Military and 3 Special camos, **Platinum** the class's launch number of Golds (AR 8, SMG 5, ...), **Harmonic Break** 33 Platinums on any weapons. The same counts as before; until now they were only shown.
+  - **Military, Special and Prestige** camos are locked by weapon level once you've set that weapon's level. The .50 GS and the FINN LMG's third Special aren't, because their recorded levels are above the weapon's max level and need a check in game.
+  - **SELECT and QUICK TICK** count your picks as you go: picking a gun's 11 camos opens its Gold, and unpicking one drops the Gold again. PICK ALL and dragging skip what's locked.
+  - Gold's line counts them apart: "LOCKED · 8/8 Military + 2/3 Special done" instead of "10/11 Military + Special done".
+  - Ticks you already had stay, even without their prerequisites, and can be unticked.
+- **Valuables in the shopping list picker (DMZ > Notes & Materials):** 28 more items in two groups, **VALUABLES** (Gold Bar, Gold Skull, the intel documents, the Hajin finds) and **VALUABLES: X01**, with their rarity and what one sells for. Everything the 3D Printer upgrades ask for can now go on the list, apart from the DRC lockers.
+  - The rarities and prices come from community sites (19 Dec 2026), at least two per item. One site says the Weapons Grade Isotope sells for $24,000 instead of $12,000: its chip says so.
+- **Tests:** `test-camo-locks.js` (locked boxes, every class, weapon levels, older saves), `test-bulk-tick.js` (locks in SELECT, QUICK TICK and dragging) and `test-notes.js` (valuables).
 
 ### 2026-12-18
 

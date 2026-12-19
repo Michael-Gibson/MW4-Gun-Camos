@@ -53,25 +53,32 @@ const check = (label, ok, detail = '') => {
         && await page.locator('.select-tick').isDisabled());
     check('An already-ticked camo can\'t be picked; Divergence has no box', await row('MILITARY 1').locator('input').isDisabled()
         && (await row('MILITARY 1').getAttribute('class')).includes('pick-done') && await row('DIVERGENCE').locator('input').count() === 0);
-    for (const n of ['MILITARY 2', 'MILITARY 3', 'GOLD']) await row(n).click();
+    for (const n of ['MILITARY 2', 'MILITARY 3', 'SMOKE']) await row(n).click();
     check('Tapping 3 camos picks them (outlined, not saved yet)', /3 camos picked/.test(await barText())
-        && (await row('GOLD').getAttribute('class')).includes('picked') && !(await row('GOLD').getAttribute('class')).includes(' done')
-        && !(await saved()).camos.track[G].gold && (await page.locator('.select-tick').textContent()) === 'TICK 3');
+        && (await row('SMOKE').getAttribute('class')).includes('picked') && !(await row('SMOKE').getAttribute('class')).includes(' done')
+        && !(await saved()).camos.track[G].sp1 && (await page.locator('.select-tick').textContent()) === 'TICK 3');
     await row('MILITARY 3').click();
     check('Tapping one again unpicks it', /2 camos picked/.test(await barText()));
     await row('MILITARY 3').click();
     await page.click('.select-tick');
     await page.waitForTimeout(150);
     let s = (await saved()).camos.track[G];
-    check('TICK saves all 3 at once and SELECT ends', s.mil2 && s.mil3 && s.gold && s.mil1 && !s.mil4
-        && await page.locator('.select-bar').count() === 0 && (await row('GOLD').getAttribute('class')).includes('done'));
+    check('TICK saves all 3 at once and SELECT ends', s.mil2 && s.mil3 && s.sp1 && s.mil1 && !s.mil4
+        && await page.locator('.select-bar').count() === 0 && (await row('SMOKE').getAttribute('class')).includes('done'));
     const toast = (await page.locator('.toast').first().textContent()) || '';
-    check('A message says what was ticked', /3 CAMOS TICKED/.test(toast) && /MILITARY 2, 3/.test(toast) && /GOLD/.test(toast), toast);
+    check('A message says what was ticked', /3 CAMOS TICKED/.test(toast) && /MILITARY 2, 3/.test(toast) && /SMOKE/.test(toast), toast);
     check('The weapon list count updates', /4\/15/.test(await page.locator('.gun-list-item.selected').textContent()));
 
     await page.click('.select-btn');
     await page.click('.select-all');
-    check('PICK ALL picks every camo not ticked yet (10 here, not Divergence)', /10 camos picked/.test(await barText()));
+    check('PICK ALL picks every camo it can (8: 7 Military and Special, and the Gold they open; Platinum and Harmonic Break stay locked)', /8 camos picked/.test(await barText())
+        && (await row('GOLD').getAttribute('class')).includes('picked') && (await row('PLATINUM').getAttribute('class')).includes('locked'), await barText());
+    await row('STORMWAVE').click();
+    check('Unpicking a Special drops the Gold that needed it, and locks it', /6 camos picked/.test(await barText())
+        && (await row('GOLD').getAttribute('class')).includes('locked') && await row('GOLD').locator('input').isDisabled(), await barText());
+    await row('STORMWAVE').click();
+    check('Picking it again opens Gold to pick (not picked by itself)', /7 camos picked/.test(await barText()) && await row('GOLD').locator('input').isEnabled()
+        && (await row('GOLD').getAttribute('class')).includes('pickable'), await barText());
     await page.click('.select-clear');
     check('CLEAR drops the picks', /tap the camos/.test(await barText()) && await page.locator('.camo-row.picked').count() === 0);
     await page.locator('.camo-row.pickable').nth(0).click();
@@ -184,13 +191,14 @@ const check = (label, ok, detail = '') => {
     await cell(G2, 'mil2').click();
     check('Tapping again unpicks', !(await cell(G2, 'mil2').getAttribute('class')).includes('picked'));
     await dlg.locator(`tr[data-gun="${G}"] .qt-gun`).click();
-    check('A gun\'s name picks its whole row (12 open camos here)', await dlg.locator(`tr[data-gun="${G}"] .qt-cell.picked`).count() === 12);
+    check('A gun\'s name picks its whole row (the 10 open camos here: Platinum and Harmonic Break are locked)', await dlg.locator(`tr[data-gun="${G}"] .qt-cell.picked`).count() === 10);
     await dlg.locator(`tr[data-gun="${G}"] .qt-gun`).click();
     check('…tapping it again unpicks the row', await dlg.locator(`tr[data-gun="${G}"] .qt-cell.picked`).count() === 0);
     await dlg.locator('.qt-chip', { hasText: data.types[0] }).click();
     check(`The class filter shows only ${data.types[0]} (${data.byType[data.types[0]].length})`, await dlg.locator('.qt-gun').count() === data.byType[data.types[0]].length);
-    await dlg.locator('.qt-col', { hasText: /^PLAT$/ }).click();
-    check('A camo at the top picks its column for the guns shown', await dlg.locator('.qt-cell.picked[data-key="platinum"]').count() === data.byType[data.types[0]].length);
+    check('PLAT can\'t be picked yet: no class has its Golds', await dlg.locator('.qt-col', { hasText: /^PLAT$/ }).isDisabled());
+    await dlg.locator('.qt-col', { hasText: /^S1$/ }).click();
+    check('A camo at the top picks its column for the guns shown', await dlg.locator('.qt-cell.picked[data-key="sp1"]').count() === data.byType[data.types[0]].length);
     await page.mouse.move(5, 5);
     await page.screenshot({ path: path.join(outDir, 'quick-tick.png') });
     await dlg.locator('.qt-chip', { hasText: /^ALL$/ }).click();
@@ -200,8 +208,8 @@ const check = (label, ok, detail = '') => {
     await page.waitForTimeout(200);
     s = (await saved()).camos.track;
     check('TICK saves every pick at once and closes', await page.locator('dialog.quick-tick').count() === 0
-        && data.byType[data.types[0]].every(g => s[g]?.platinum) && s[G2]?.mil1 && s[G].gold && s[G].mil1);
-    check('The gun page and message update', (await row('PLATINUM').getAttribute('class')).includes('done')
+        && data.byType[data.types[0]].every(g => s[g]?.sp1) && s[G2]?.mil1 && s[G].gold && s[G].mil1);
+    check('The gun page and message update', (await row('SMOKE').getAttribute('class')).includes('done')
         && /10 CAMOS TICKED/.test(await page.locator('.toast').first().textContent()) && /on 9 weapons/.test(await page.locator('.toast').first().textContent()));
 
     await page.click('.quick-tick-btn');
@@ -217,12 +225,18 @@ const check = (label, ok, detail = '') => {
     check('Esc closes too, saving nothing', await page.locator('dialog.quick-tick').count() === 0
         && JSON.stringify((await saved()).camos.track) === JSON.stringify(s));
 
-    // Harmonic Break on every gun at once: Divergence fills in by itself
+    // Everything on every gun at once: Divergence fills in by itself
     await open({ camos: { track: {} }, ui: trackUi() });
     await page.click('.quick-tick-btn');
-    await page.locator('dialog.quick-tick .qt-col', { hasText: /^HB$/ }).click();
+    check('A new save: HB and COMPLETIONIST are locked until what they need is picked', await page.locator('dialog.quick-tick .qt-col', { hasText: /^HB$/ }).isDisabled()
+        && await page.locator('dialog.quick-tick [data-qt="band:COMPLETIONIST"]').isDisabled());
+    await page.locator('dialog.quick-tick .qt-all').click();
+    check(`PICK ALL SHOWN with every weapon picks all of it in one go (${data.all.length * 14}), each camo's prerequisites included`,
+        await page.locator('dialog.quick-tick .qt-cell.picked').count() === data.all.length * 14);
     await page.locator('dialog.quick-tick .qt-tick').click();
     await page.waitForTimeout(200);
+    s = (await saved()).camos.track;
+    check('…and TICK saves all of it', data.all.every(g => Object.keys(s[g] || {}).length === 14));
     check(`Harmonic Break on all ${data.all.length} guns: Divergence fills in on this gun`, (await row('DIVERGENCE').getAttribute('class')).includes('done'));
 
     // ---------------------------------------------------------------
@@ -272,7 +286,8 @@ const check = (label, ok, detail = '') => {
     await q.locator('.qt-chip', { hasText: /^ALL$/ }).click();
     await q.locator('[data-qt="class:1"]').click();
     const smgs = data.byType[data.types[1]];
-    check(`A class heading picks every camo on every gun in it (${data.types[1]}: ${smgs.length * 14})`, await picks() === smgs.length * 14
+    check(`A class heading picks every camo it can on every gun in it (${data.types[1]}: ${smgs.length * 13}, Gold and Platinum included; Harmonic Break is locked)`, await picks() === smgs.length * 13
+        && (await stateOf('tr[data-gun="' + smgs[0] + '"] .qt-cell[data-key="harmonic"]')).includes('locked')
         && /\ball\b/.test(await stateOf('[data-qt="class:1"]')));
     await q.locator('[data-qt="class:1"]').click();
     check('…and tapping it again unpicks the class', await picks() === 0);
@@ -285,16 +300,33 @@ const check = (label, ok, detail = '') => {
     });
     check('Scrolling down: the band row and the camo row stay pinned, one under the other', pin.band <= 2 && Math.abs(pin.gap) <= 1, JSON.stringify(pin));
     await q.locator('.qt-scroll').evaluate(n => { n.scrollTop = 0; });
-    await q.locator('[data-qt="band:COMPLETIONIST"]').click();
-    await qcell(G2, 'mil6').click();
+    // Locked boxes: what a gun's picks open
+    check('A locked box shows a padlock, can\'t be pressed, and says why', await qcell(G2, 'gold').isDisabled() && (await stateOf(`tr[data-gun="${G2}"] .qt-cell[data-key="gold"]`)).includes('locked')
+        && /GOLD \(LOCKED · 0\/8 Military \+ 0\/3 Special done\)/.test(await qcell(G2, 'gold').getAttribute('title')), await qcell(G2, 'gold').getAttribute('title'));
+    await qcell(G2, 'mil8').click();
+    for (const k of ['sp1', 'sp2']) await qcell(G2, k).click();
+    check('10 of 11 picked: Gold is still locked', await qcell(G2, 'gold').isDisabled() && /8\/8 Military \+ 2\/3 Special/.test(await qcell(G2, 'gold').getAttribute('title')));
+    await qcell(G2, 'sp3').click();
+    check('The 11th pick opens Gold', await qcell(G2, 'gold').isEnabled());
+    await qcell(G2, 'gold').click();
+    await qcell(G2, 'sp3').click();
+    check('Unpicking one of them drops that Gold', !(await pickedKeys(G2)).includes('gold') && (await pickedKeys(G2)).length === 10);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(outDir, 'quick-tick-locked.png') });
+    await q.locator('.qt-clear').click();
+    for (const b of ['MILITARY', 'SPECIAL', 'COMPLETIONIST']) await q.locator(`[data-qt="band:${b}"]`).click();
+    check(`MILITARY, then SPECIAL, then COMPLETIONIST picks everything (${(data.all.length - 1) * 14 - 2})`, await picks() === (data.all.length - 1) * 14 - 2, String(await picks()));
+    await qcell(G2, 'sp3').click();
+    check('Unpicking one Special takes just that gun\'s Gold with it', (await pickedKeys(G2)).join() === 'mil1,mil2,mil3,mil4,mil5,mil6,mil7,mil8,sp1,sp2,platinum,harmonic', (await pickedKeys(G2)).join());
     await page.mouse.move(5, 5);
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(outDir, 'quick-tick-groups.png') });
     await q.locator('.qt-tick').click();
     await page.waitForTimeout(200);
     s = (await saved()).camos.track;
-    check('TICK saves the group picks (Gold/Plat/HB everywhere, M1–M6 on the M4)', data.all.every(g => s[g]?.harmonic && s[g]?.platinum)
-        && ['mil1', 'mil2', 'mil3', 'mil4', 'mil5', 'mil6'].every(k => s[G2][k]) && !s[G2].mil7);
+    check('TICK saves the group picks (everything, but no Gold or third Special on the M4)', data.all.every(g => s[g]?.harmonic && s[g]?.platinum && s[g]?.mil8)
+        && data.all.filter(g => !s[g].gold).join() === G2 && !s[G2].sp3);
 
     // Prestige tab: no Military, so no bands and no Military option
     await open({ camos: {}, ui: { mode: 'prestige', view: 'detail', gun: G } });
@@ -308,19 +340,28 @@ const check = (label, ok, detail = '') => {
     check('No PICK ALL on the headings until SELECT is on', await page.locator('.section-pick').count() === 0);
     await page.click('.select-btn');
     const sp = (sec) => page.locator(`.section-pick[data-section="${sec}"]`);
-    check('SELECT: MILITARY, SPECIAL and COMPLETIONIST headings get PICK ALL (open camos only, no Divergence)', (await sp('MILITARY').textContent()) === 'PICK ALL 7'
-        && (await sp('SPECIAL').textContent()) === 'PICK ALL 3' && (await sp('COMPLETIONIST').textContent()) === 'PICK ALL 2');
+    check('SELECT: the MILITARY and SPECIAL headings get PICK ALL; COMPLETIONIST doesn\'t (what\'s left of it is locked)', (await sp('MILITARY').textContent()) === 'PICK ALL 7'
+        && (await sp('SPECIAL').textContent()) === 'PICK ALL 3' && await sp('COMPLETIONIST').count() === 0);
     await sp('MILITARY').click();
     check('PICK ALL picks the whole section and turns into UNPICK ALL', /7 camos picked/.test(await barText()) && /UNPICK ALL/.test(await sp('MILITARY').textContent()));
     await row('SMOKE').click();
     check('Tapping one row updates its heading straight away (–)', /\bsome\b/.test(await sp('SPECIAL').getAttribute('class')) && (await sp('SPECIAL').locator('.qt-box').textContent()) === '–');
     await sp('MILITARY').click();
     check('UNPICK ALL drops just that section', /1 camo picked/.test(await barText()));
-    await sp('COMPLETIONIST').click();
     await page.click('.select-tick');
     await page.waitForTimeout(150);
     s = (await saved()).camos.track[G];
-    check('TICK saves them (Smoke, Platinum, Harmonic Break)', s.sp1 && s.platinum && s.harmonic && !s.mil2);
+    check('TICK saves it (Smoke)', s.sp1 && !s.platinum && !s.mil2);
+    await open({ camos: { track: {} }, ui: trackUi() });
+    await page.click('.select-btn');
+    await sp('MILITARY').click();
+    check('Military picked: Gold still needs the Specials', await sp('COMPLETIONIST').count() === 0);
+    await sp('SPECIAL').click();
+    check('Military and Special picked: COMPLETIONIST offers Gold', (await sp('COMPLETIONIST').textContent()) === 'PICK ALL 1');
+    await sp('COMPLETIONIST').click();
+    await page.click('.select-tick');
+    await page.waitForTimeout(150);
+    check('TICK saves the 11 and their Gold together', Object.keys((await saved()).camos.track[G]).length === 12 && (await saved()).camos.track[G].gold === true);
 
     // ---------------------------------------------------------------
     console.log('\n2c. QUICK TICK in reverse: UNTICK, and CLEAR');
@@ -443,23 +484,28 @@ const check = (label, ok, detail = '') => {
     check('UNDO starts off (nothing to undo); PICK ALL SHOWN is ready', await undoBtn.isDisabled() && await allBtn.isEnabled() && /PICK ALL SHOWN/.test(await allBtn.textContent()));
     check('The help line mentions dragging', /drag across boxes/.test(await q.locator('.qt-sub').textContent()));
     await dragTo(qcell(AR[0], 'sp1'), qcell(AR[2], 'gold'));
-    const want = block(AR.slice(0, 3), ['sp1', 'sp2', 'sp3', 'gold']).split(',').filter(x => x !== `${AR[1]}:sp2`).join();
-    check('Dragging from S1 to GOLD over 3 guns picks the block while you drag (11: the ticked one is skipped)', (await qpicks()) === want
-        && /11 camos picked on 3 weapons/.test(await q.locator('.qt-count').textContent()), await qpicks());
+    const want = block(AR.slice(0, 3), ['sp1', 'sp2', 'sp3']).split(',').filter(x => x !== `${AR[1]}:sp2`).join();
+    check('Dragging from S1 to GOLD over 3 guns picks the block while you drag (8: the ticked one and the locked Golds are skipped)', (await qpicks()) === want
+        && /8 camos picked on 3 weapons/.test(await q.locator('.qt-count').textContent()), await qpicks());
     await page.screenshot({ path: path.join(outDir, 'quick-tick-drag.png') });
     await page.mouse.move(...await mid(qcell(AR[1], 'sp1')), { steps: 4 });
     check('Dragging back shrinks the block', (await qpicks()) === block(AR.slice(0, 2), ['sp1']), await qpicks());
     await page.mouse.up();
     check('Letting go keeps it (no stray click on the last box)', (await qpicks()) === block(AR.slice(0, 2), ['sp1']));
-    await qcell(AR[4], 'gold').click();
-    check('A plain click still works right after a drag', (await qpicks()).includes(`${AR[4]}:gold`));
-    await qcell(AR[4], 'gold').click();
+    await qcell(AR[4], 'sp3').click();
+    check('A plain click still works right after a drag', (await qpicks()).includes(`${AR[4]}:sp3`));
+    await qcell(AR[4], 'sp3').click();
     await dragTo(qcell(AR[0], 'sp1'), qcell(AR[1], 'gold'));
     await page.mouse.up();
     check('Starting on a picked box, the drag unpicks', (await qpicks()) === '', await qpicks());
     await dragTo(qcell(AR[1], 'sp2'), qcell(AR[1], 'gold'));
     await page.mouse.up();
-    check('You can start on a ticked box: it stays ticked, the rest get picked', (await qpicks()) === block([AR[1]], ['sp3', 'gold']), await qpicks());
+    check('You can start on a ticked box: it stays ticked, the rest get picked', (await qpicks()) === block([AR[1]], ['sp3']), await qpicks());
+    await q.locator('.qt-clear').click();
+    await dragTo(qcell(AR[3], 'mil1'), qcell(AR[3], 'platinum'));
+    await page.mouse.up();
+    check('Dragging along a whole row picks its Gold too (its 11 are in the drag), not the locked Platinum', (await qpicks()).split(',').length === 12 && (await qpicks()).includes(`${AR[3]}:gold`)
+        && !(await qpicks()).includes('platinum'), await qpicks());
     await q.locator('.qt-clear').click();
     await dragTo(qcell(AR[0], 'mil3'), qcell(AR[1], 'mil3'));
     await page.mouse.up();
@@ -471,24 +517,24 @@ const check = (label, ok, detail = '') => {
     await page.mouse.up();
     check('…and letting go after Esc changes nothing', (await qpicks()) === before);
     await q.locator('.qt-clear').click();
-    await dragTo(qcell(AR[AR.length - 1], 'gold'), qcell(SMG[0], 'gold'));
+    await dragTo(qcell(AR[AR.length - 1], 'sp3'), qcell(SMG[0], 'sp3'));
     await page.mouse.up();
-    check('A drag carries on over a class heading', (await qpicks()) === block([AR[AR.length - 1], SMG[0]], ['gold']), await qpicks());
+    check('A drag carries on over a class heading', (await qpicks()) === block([AR[AR.length - 1], SMG[0]], ['sp3']), await qpicks());
     await q.locator('.qt-clear').click();
-    await dragTo(qcell(AR[0], 'platinum'), qcell(AR[1], 'platinum'));
+    await dragTo(qcell(AR[0], 'sp1'), qcell(AR[1], 'sp1'));
     const sb = await q.locator('.qt-scroll').boundingBox();
-    await page.mouse.move((await mid(qcell(AR[1], 'platinum')))[0], sb.y + sb.height + 30, { steps: 3 });
+    await page.mouse.move((await mid(qcell(AR[1], 'sp1')))[0], sb.y + sb.height + 30, { steps: 3 });
     await page.waitForFunction(() => { const n = document.querySelector('.qt-scroll'); return n.scrollTop + n.clientHeight >= n.scrollHeight - 1; }, null, { timeout: 8000 });
     await page.mouse.up();
-    check(`Held below the grid, it scrolls along and picks to the last gun (${data.all.length})`, (await qpicks()) === block(data.all, ['platinum']), `${(await qpicks()).split(',').length}`);
+    check(`Held below the grid, it scrolls along and picks to the last gun (${data.all.length})`, (await qpicks()) === block(data.all, ['sp1']), `${(await qpicks()).split(',').length}`);
     await undoBtn.click();
     check('UNDO takes back the whole drag', (await qpicks()) === '');
 
     // PICK ALL SHOWN
     await q.locator('.qt-chip', { hasText: new RegExp(`^${data.types[0]}$`) }).click();
     await allBtn.click();
-    const everyAr = AR.length * 14 - 1;
-    check(`PICK ALL SHOWN with the ${data.types[0]} filter picks every open box in that class (${everyAr})`, (await qpicks()).split(',').length === everyAr
+    const everyAr = AR.length * 13 - 1; // Harmonic Break is locked (needs 33 Platinums)
+    check(`PICK ALL SHOWN with the ${data.types[0]} filter picks every box it can in that class (${everyAr})`, (await qpicks()).split(',').length === everyAr
         && new RegExp(`^${everyAr} camos picked on ${AR.length} weapons`).test(await q.locator('.qt-count').textContent()), await q.locator('.qt-count').textContent());
     check('…and it now reads UNPICK ALL SHOWN', /UNPICK ALL SHOWN/.test(await allBtn.textContent()) && (await allBtn.locator('.qt-box').textContent()) === '✓');
     await page.mouse.move(5, 5);

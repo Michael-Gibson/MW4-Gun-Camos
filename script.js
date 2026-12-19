@@ -686,6 +686,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const setChecked = (mode, gunName, key, value) => {
         if (mode === 'track' && key === 'divergence') return; // automatic: nothing to save
+        if (value && lockedWhy(mode, gunName, camoOf(mode, gunName, key))) return; // its prerequisites come first
         if (!state.camos[mode]) state.camos[mode] = {};
         if (!state.camos[mode][gunName]) state.camos[mode][gunName] = {};
         if (value) state.camos[mode][gunName][key] = true;
@@ -725,6 +726,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return { open: false, text: `LOCKED · ${plural(camo.req.level - entry.level, 'Prestige Master level')} to go` };
         }
         if (!camo.level) return null; // level not confirmed yet
+        if (camo.levelUnsure) return { open: false, text: `LEVEL ${camo.level} NOT CONFIRMED · tick it if it's open in game` };
         return { open: false, text: `LOCKED · ${plural(camo.level - entry.level, 'level')} to go` };
     };
 
@@ -1228,36 +1230,41 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // ----- Live "LOCKED / OPEN" status for the Completionist camos -----
-    // Pure information from the boxes already ticked; it never stops you ticking a camo.
+    // Worked out from the boxes already ticked. A locked camo can't be ticked (see lockedWhy below).
     const gunTypeOf = Object.fromEntries(gunTypeArray.flatMap(t => (weaponsByType[t] || []).map(g => [g, t])));
     const listGuns = (guns, max = 5) => guns.length > max
         ? `${guns.slice(0, max).join(', ')} +${guns.length - max} more`
         : guns.join(', ');
 
     // -> { open, text, detail?, note? } or null for camos without a gate
-    const getLockStatus = (gunName, camo) => {
+    // has(gun, key): what counts as ticked. SELECT and QUICK TICK also count the camos picked so far.
+    const savedTick = (gun, key) => isChecked('track', gun, key);
+    const getLockStatus = (gunName, camo, has = savedTick) => {
         const gate = camo.gate;
         if (!gate) return null;
         const tag = (open) => (open ? '✓ OPEN' : 'LOCKED');
         if (gate.kind === 'weapon') {
-            const before = getEntries('track', gunName).filter(e => e.camo.section === 'MILITARY' || e.camo.section === 'SPECIAL');
-            const done = before.filter(e => isChecked('track', gunName, e.key)).length;
-            const open = done === before.length;
-            return { open, text: `${tag(open)} · ${done}/${before.length} Military + Special done` };
+            // Counted apart, as the game does: "8/8 Military + 2/3 Special done"
+            const counts = [['MILITARY', 'Military'], ['SPECIAL', 'Special']].map(([section, label]) => {
+                const camos = getEntries('track', gunName).filter(e => e.camo.section === section);
+                return { label, need: camos.length, done: camos.filter(e => has(gunName, e.key)).length };
+            });
+            const open = counts.every(c => c.done === c.need);
+            return { open, text: `${tag(open)} · ${counts.map(c => `${c.done}/${c.need} ${c.label}`).join(' + ')} done` };
         }
         if (gate.kind === 'classGold') {
             const guns = weaponsByType[gunTypeOf[gunName]] || [];
-            const golds = guns.filter(g => isChecked('track', g, 'gold')).length;
+            const golds = guns.filter(g => has(g, 'gold')).length;
             const open = golds >= gate.need;
             const status = { open, text: `${tag(open)} · ${Math.min(golds, gate.need)}/${gate.need} ${gate.label} Golds` };
             if (!open) {
-                const missing = guns.filter(g => !isChecked('track', g, 'gold'));
+                const missing = guns.filter(g => !has(g, 'gold'));
                 status.detail = `Need ${gate.need - golds} more · no Gold yet: ${listGuns(missing)}`;
             }
             return status;
         }
         if (gate.kind === 'platinumTotal') {
-            const n = countTrackChecked('platinum');
+            const n = allGuns.filter(g => has(g, 'platinum')).length;
             const open = n >= gate.need;
             return {
                 open,
@@ -1278,6 +1285,35 @@ document.addEventListener('DOMContentLoaded', () => {
             return { open, text, note: 'Automatic: no box to tick. Counts every weapon here, Season 1 guns included (not officially confirmed).' };
         }
         return null;
+    };
+
+    // ----- Prerequisites: a camo can't be ticked before what it needs is done -----
+    //   Gold           - this weapon's 8 Military and 3 Special camos
+    //   Platinum       - as many Golds in the class as it had weapons at launch (any of its weapons)
+    //   Harmonic Break - 33 Platinums on any weapons
+    //   Military, Special, Prestige - the weapon level or prestige, once SET LEVEL says what it is
+    //                    (no level set = not known, so the box stays open)
+    // Only ticking is stopped: what's already ticked stays, and can be unticked.
+    // -> '' when it's open, else the reason ("LOCKED · 6/8 Assault Rifle Golds")
+    const camoOf = (mode, gunName, key) => getGunCamos(mode, gunName).find((c, i) => (c.id || String(i)) === key);
+    const lockedWhy = (mode, gunName, camo, has = savedTick) => {
+        if (!camo || camo.account) return '';
+        if (!camo.gate && camo.levelUnsure) return '';
+        const status = camo.gate ? getLockStatus(gunName, camo, has) : levelStatus(gunName, camo);
+        return status && !status.open ? status.text : '';
+    };
+    // The { gun, key } picks that can be ticked together: each one's prerequisites must be ticked
+    // already or be among the picks too (so a gun's 11 camos and its Gold can go in one go).
+    const PREREQ_STEP = { gold: 1, platinum: 2, harmonic: 3 };
+    const allowedPicks = (mode, picks) => {
+        const step = (p) => (mode === 'track' && PREREQ_STEP[p.key]) || 0;
+        const got = new Set();
+        const has = (gun, key) => got.has(`${gun}|${key}`) || savedTick(gun, key);
+        return [...picks].sort((a, b) => step(a) - step(b)).filter(({ gun, key }) => {
+            if (lockedWhy(mode, gun, camoOf(mode, gun, key), has)) return false;
+            got.add(`${gun}|${key}`);
+            return true;
+        });
     };
 
     // "MILITARY 1–8 · PYROCLAST" for the ticked message
@@ -1317,10 +1353,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================
     // TICK MANY AT ONCE: SELECT on one gun's page, QUICK TICK grid for every gun
     // =========================
-    // Ticks every { gun, key } in one go and saves once. Never unticks. Returns the ones that were new.
+    // Ticks every { gun, key } in one go and saves once. Never unticks, and leaves out any whose
+    // prerequisites aren't done. Returns the ones that were new.
     const tickMany = (mode, picks) => {
         const added = [];
-        picks.forEach(({ gun, key }) => {
+        allowedPicks(mode, picks).forEach(({ gun, key }) => {
             if (mode === 'track' && key === 'divergence') return; // automatic, nothing to tick
             if (!weaponLookup[gun] || isChecked(mode, gun, key)) return;
             if (!state.camos[mode]) state.camos[mode] = {};
@@ -1395,8 +1432,19 @@ document.addEventListener('DOMContentLoaded', () => {
         updateAllColors(); // Harmonic Break counts for every weapon
         if (changed.length) ticksToast(mode, changed, untick ? 'UNTICKED' : 'TICKED');
     };
-    // SELECT can pick this camo: not ticked yet (TICK), or ticked (UNTICK)
-    const selectCanPick = (mode, gunName, key) => isChecked(mode, gunName, key) === Boolean(selectMode && selectMode.untick);
+    // SELECT: the ones of these camo keys you can pick now. UNTICK: the ticked ones. TICK: not ticked yet,
+    // with their prerequisites ticked, picked, or among these keys too.
+    const selectPickable = (mode, gunName, keys) => {
+        const open = keys.filter(key => isChecked(mode, gunName, key) === selectMode.untick);
+        if (selectMode.untick) return open;
+        const ok = new Set(allowedPicks(mode, [...selectMode.picked, ...open].map(key => ({ gun: gunName, key }))).map(p => p.key));
+        return open.filter(key => ok.has(key));
+    };
+    // Unpicking a camo also drops the picks that needed it (S3 unpicked: Gold goes too)
+    const pruneSelect = () => {
+        if (selectMode.untick) return;
+        selectMode.picked = new Set(allowedPicks(selectMode.mode, [...selectMode.picked].map(key => ({ gun: selectMode.gun, key }))).map(p => p.key));
+    };
 
     // The bar under the gun's header while SELECT is on. Returns { bar, update }.
     const buildSelectBar = (gunName, mode, view) => {
@@ -1432,7 +1480,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         bar.insertBefore(modeSwitch, info);
         btn('PICK ALL', 'ghost-button select-all', () => {
-            tickableEntries(mode, gunName, view).forEach(({ key }) => { if (selectCanPick(mode, gunName, key)) selectMode.picked.add(key); });
+            selectPickable(mode, gunName, tickableEntries(mode, gunName, view).map(e => e.key)).forEach(key => selectMode.picked.add(key));
             rerenderCamoPanel(gunName);
         });
         const clear = btn('CLEAR', 'ghost-button select-clear', () => {
@@ -1499,12 +1547,34 @@ document.addEventListener('DOMContentLoaded', () => {
         // stays right, and dragging can look boxes up fast.
         const boxes = new Map();
         allGuns.forEach(gun => getEntries(mode, gun).forEach(({ camo, key }) => {
-            boxes.set(pid(gun, key), { ticked: isChecked(mode, gun, key), name: camo.name });
+            // levelLocked: its weapon level isn't reached, whatever you pick (gates like Gold's can open as you pick)
+            boxes.set(pid(gun, key), { ticked: isChecked(mode, gun, key), name: camo.name, camo, levelLocked: camo.gate ? '' : lockedWhy(mode, gun, camo) });
         }));
         const hasCamo = (gun, key) => boxes.has(pid(gun, key));
         const isTicked = (gun, key) => Boolean((boxes.get(pid(gun, key)) || {}).ticked);
-        // A box you can pick: not ticked yet (TICK), or ticked (UNTICK)
-        const isOpen = (gun, key) => hasCamo(gun, key) && isTicked(gun, key) === untick;
+        // A box you may pick: not ticked yet and its level reached (TICK), or ticked (UNTICK)
+        const isOpen = (gun, key) => hasCamo(gun, key) && isTicked(gun, key) === untick && (untick || !boxes.get(pid(gun, key)).levelLocked);
+        // TICK: why a box can't be picked yet ('' = it can). The picks so far count as ticked, so picking a
+        // gun's 8 Military and 3 Special camos opens its Gold.
+        const hasOrPicked = (gun, key) => picked.has(pid(gun, key)) || isTicked(gun, key);
+        const whyLocked = (gun, key) => {
+            const b = boxes.get(pid(gun, key));
+            if (!b || b.ticked) return '';
+            return b.levelLocked || (b.camo.gate ? lockedWhy(mode, gun, b.camo, hasOrPicked) : '');
+        };
+        // The boxes of a set you can pick together: their prerequisites ticked, picked, or in the set too
+        const reach = (pairs) => {
+            const open = pairs.filter(([g, k]) => isOpen(g, k));
+            if (untick || !open.length) return open;
+            const ok = new Set(allowedPicks(mode, [...picked.values(), ...open.map(([gun, key]) => ({ gun, key }))]).map(p => pid(p.gun, p.key)));
+            return open.filter(([g, k]) => ok.has(pid(g, k)));
+        };
+        // Drops picks whose prerequisites aren't there (a drag over a locked box; S3 unpicked after Gold)
+        const prune = () => {
+            if (untick) return;
+            const ok = allowedPicks(mode, [...picked.values()]);
+            if (ok.length !== picked.size) setPicks(new Map(ok.map(p => [pid(p.gun, p.key), p])));
+        };
         const setPick = (gun, key, on) => {
             if (on) picked.set(pid(gun, key), { gun, key });
             else picked.delete(pid(gun, key));
@@ -1520,6 +1590,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const act = (change) => {
             const before = new Map(picked);
             change();
+            prune();
             remember(before);
             drawGrid();
         };
@@ -1543,16 +1614,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!on && (untick ? below : above)) setPick(gun, m.key, false);
             });
         };
-        // 'none' | 'some' | 'all' picked of the boxes still open, or 'done' when nothing is left to pick
+        // 'none' | 'some' | 'all' picked of the boxes you can pick; 'locked' when the ones left need other
+        // camos or levels first; 'done' when nothing is left to pick
         const pickState = (pairs) => {
-            const open = pairs.filter(([g, k]) => isOpen(g, k));
-            if (!open.length) return 'done';
+            const open = reach(pairs);
+            if (!open.length) return !untick && pairs.some(([g, k]) => hasCamo(g, k) && !isTicked(g, k)) ? 'locked' : 'done';
             const n = open.filter(([g, k]) => picked.has(pid(g, k))).length;
             return n === 0 ? 'none' : n === open.length ? 'all' : 'some';
         };
         // Pick every open box in the list, or unpick them all if they're all picked already
         const toggleGroup = (pairs) => {
-            const open = pairs.filter(([g, k]) => isOpen(g, k));
+            const open = reach(pairs);
             const on = !(open.length && open.every(([g, k]) => picked.has(pid(g, k))));
             act(() => {
                 open.forEach(([g, k]) => setPick(g, k, on));
@@ -1566,7 +1638,7 @@ document.addEventListener('DOMContentLoaded', () => {
             b.setAttribute('aria-hidden', 'true');
             return b;
         };
-        const stateWords = { none: 'none picked', some: 'some picked', all: 'all picked', done: 'all ticked already' };
+        const stateWords = { none: 'none picked', some: 'some picked', all: 'all picked', locked: 'locked: needs other camos or weapon levels first', done: 'all ticked already' };
         const untickWords = { ...stateWords, done: 'nothing ticked to untick' };
         // A button that picks a whole set (a group, a column, a class or a gun's row)
         const setButton = (cls, text, title, pairs, extra = {}) => {
@@ -1577,7 +1649,7 @@ document.addEventListener('DOMContentLoaded', () => {
             b.appendChild(el('span', 'qt-set-label', text));
             b.title = `${title} (${(untick ? untickWords : stateWords)[st]})`;
             b.setAttribute('aria-label', b.title);
-            if (st === 'done') b.disabled = true;
+            if (st === 'done' || st === 'locked') b.disabled = true;
             else b.setAttribute('aria-pressed', st === 'all' ? 'true' : st === 'some' ? 'mixed' : 'false');
             Object.entries(extra).forEach(([k, v]) => { b.dataset[k] = v; });
             b.addEventListener('click', () => toggleGroup(pairs));
@@ -1677,7 +1749,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pickAll.innerHTML = '';
             pickAll.appendChild(box(st));
             pickAll.appendChild(el('span', null, st === 'all' ? 'UNPICK ALL SHOWN' : 'PICK ALL SHOWN'));
-            pickAll.disabled = st === 'done';
+            pickAll.disabled = st === 'done' || st === 'locked';
             pickAll.title = `${st === 'all' ? 'Unpick' : 'Pick'} every ${untick ? 'ticked camo' : "camo you haven't ticked"} on ${where} (${(untick ? untickWords : stateWords)[st]})`;
             pickAll.setAttribute('aria-label', pickAll.title);
         };
@@ -1691,7 +1763,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const sets = `${showBands ? 'a group at the top (MILITARY, SPECIAL, COMPLETIONIST), ' : ''}a camo's column, a class or a gun's row`;
             sub.textContent = untick
                 ? `${modeLabels[mode] || mode}, UNTICK: pick the ticked camos to take off: single boxes, drag across boxes for a block (touch screen: hold a box, then drag), or a ☐ for a whole set: ${sets}. Do it again to unpick. Then UNTICK takes them all off at once. Empty boxes aren't ticked, so there's nothing to untick.`
-                : `${modeLabels[mode] || mode}: tap single boxes, drag across boxes to pick a block (touch screen: hold a box, then drag), or use a ☐ to pick a whole set: ${sets}. Do it again to unpick. Then TICK saves them all at once. Faint ✓ = already ticked.`;
+                : `${modeLabels[mode] || mode}: tap single boxes, drag across boxes to pick a block (touch screen: hold a box, then drag), or use a ☐ to pick a whole set: ${sets}. Do it again to unpick. Then TICK saves them all at once. Faint ✓ = already ticked. Padlock = locked: pick or tick what it needs first (hover it to see what).`;
             optText.textContent = untick
                 ? 'Military in order: picking M3 to untick also picks M4–M8 (unpicking M5 unpicks M1–M4)'
                 : 'Military in order: picking M5 also picks M1–M4 (unpicking M3 unpicks M4–M8)';
@@ -1716,16 +1788,18 @@ document.addEventListener('DOMContentLoaded', () => {
         // One box's look and words, from what's ticked and picked. TICK: ticked boxes are done (faint ✓).
         // UNTICK: they're the ones you pick (✓, ✕ once picked); boxes not ticked can't be picked (empty, faint).
         const dressCell = ({ td, b, gun, key }) => {
-            const ticked = isTicked(gun, key), on = picked.has(pid(gun, key)), locked = !isOpen(gun, key);
+            const ticked = isTicked(gun, key), on = picked.has(pid(gun, key));
+            const why = untick ? '' : whyLocked(gun, key), closed = !isOpen(gun, key) || Boolean(why);
             b.className = untick
-                ? `qt-cell${locked ? ' off' : ' ticked'}${on ? ' picked' : ''}`
-                : `qt-cell${ticked ? ' done' : ''}${on ? ' picked' : ''}`;
+                ? `qt-cell${closed ? ' off' : ' ticked'}${on ? ' picked' : ''}`
+                : `qt-cell${ticked ? ' done' : why ? ' locked' : ''}${on ? ' picked' : ''}`;
             b.textContent = untick ? (on ? '✕' : ticked ? '✓' : '') : (ticked || on ? '✓' : '');
-            td.title = `${gun} · ${boxes.get(pid(gun, key)).name}${untick ? (ticked ? (on ? ' (will be unticked)' : ' (ticked)') : ' (not ticked)') : ticked ? ' (already ticked)' : ''}`;
+            td.title = `${gun} · ${boxes.get(pid(gun, key)).name}${untick ? (ticked ? (on ? ' (will be unticked)' : ' (ticked)') : ' (not ticked)') : ticked ? ' (already ticked)' : why ? ` (${why})` : ''}`;
             b.title = td.title;
             b.setAttribute('aria-label', td.title);
-            b.disabled = locked;
-            if (!locked) b.setAttribute('aria-pressed', String(on));
+            b.disabled = closed;
+            if (closed) b.removeAttribute('aria-pressed');
+            else b.setAttribute('aria-pressed', String(on));
         };
         let cells = [];   // the boxes on screen: { td, b, gun, key }
         let gunRows = []; // the gun rows on screen, top to bottom: { gun, tr }
@@ -1858,6 +1932,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     followMilitary(gun, key, drag.on);
                 }
             }
+            prune();
             cells.forEach(dressCell); // the same buttons, new looks: a redraw would end a touch drag
             updateFoot();
         };
@@ -2181,15 +2256,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const listEl = el('div', 'camo-list');
         let lastSection = null;
-        const lockUpdaters = []; // refresh every lock line after any tick on this page
+        const lockUpdaters = []; // refresh every lock line (and locked box) after any tick on this page
+        // SELECT: the camos that can be picked one by one right now (the picks so far count as ticked)
+        const selectHas = (gun, key) => savedTick(gun, key) || (gun === gunName && Boolean(sel) && sel.picked.has(key));
+        const pickableKeys = () => entries.filter(({ camo, key }) => (sel.untick ? isChecked(mode, gunName, key)
+            : !isChecked(mode, gunName, key) && !lockedWhy(mode, gunName, camo, isTrack ? selectHas : savedTick))).map(e => e.key);
+        const pickableNow = new Set(sel ? pickableKeys() : []);
         const sectionPainters = []; // SELECT: the PICK ALL buttons on the section headings
 
         entries.forEach(({ camo, key }) => {
             if (camo.section && camo.section !== lastSection) {
                 const heading = el('h3', 'camo-section', camo.section);
                 // SELECT: pick (or unpick) every camo in this section that isn't ticked yet (UNTICK: that is ticked)
-                const sectionOpen = sel ? entries.filter(e => e.camo.section === camo.section && !(isTrack && e.camo.account)
-                    && selectCanPick(mode, gunName, e.key)).map(e => e.key) : [];
+                const sectionOpen = sel ? selectPickable(mode, gunName, entries.filter(e => e.camo.section === camo.section
+                    && !(isTrack && e.camo.account)).map(e => e.key)) : [];
                 if (sectionOpen.length) {
                     const b = el('button', 'section-pick');
                     b.type = 'button';
@@ -2216,6 +2296,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     b.addEventListener('click', () => {
                         const allIn = sectionOpen.every(k => selectMode.picked.has(k));
                         sectionOpen.forEach(k => (allIn ? selectMode.picked.delete(k) : selectMode.picked.add(k)));
+                        pruneSelect();
                         rerenderCamoPanel(gunName);
                         const again = rightPanel.querySelector(`.section-pick[data-section="${section}"]`);
                         if (again) again.focus({ preventScroll: true });
@@ -2230,6 +2311,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Divergence (camo.account) is automatic: a box with no checkbox, filled once earned
             const auto = isTrack && camo.account;
             const row = el(auto ? 'div' : 'label', auto ? 'camo-row auto-camo' : 'camo-row');
+            row.dataset.key = key;
             if (camo.tier) row.classList.add('milestone', `tier-${camo.tier}`);
             // Earned camos that have a look-alike pattern show it as the box's background
             if (isTrack && CAMO_LOOKS.has(key)) row.classList.add(...camoLookClass(key).split(' '));
@@ -2242,10 +2324,11 @@ document.addEventListener('DOMContentLoaded', () => {
             // UNTICK, the reverse: ticked camos can be picked, and a pick clears the box (red dashed
             // outline) until UNTICK takes it off; camos not ticked are left alone.
             if (sel && !auto) {
-                if (!selectCanPick(mode, gunName, key)) {
+                if (!pickableNow.has(key)) {
                     checkbox.disabled = true;
-                    row.classList.add('pick-done');
-                    row.title = sel.untick ? 'Not ticked: nothing to untick' : 'Already ticked';
+                    const locked = !sel.untick && !saved;
+                    row.classList.add(locked ? 'locked' : 'pick-done');
+                    row.title = locked ? lockedWhy(mode, gunName, camo, selectHas) : sel.untick ? 'Not ticked: nothing to untick' : 'Already ticked';
                 } else {
                     const on = sel.picked.has(key);
                     checkbox.checked = sel.untick ? !on : on;
@@ -2303,10 +2386,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
 
+            // Prerequisites not done: the box is locked until they are (a ticked one can still be unticked)
+            if (!auto && !sel) {
+                lockUpdaters.push(() => {
+                    const why = checkbox.checked ? '' : lockedWhy(mode, gunName, camo);
+                    checkbox.disabled = Boolean(why);
+                    row.classList.toggle('locked', Boolean(why));
+                    row.title = why;
+                });
+            }
+
             checkbox.addEventListener('change', () => {
                 if (selectMode) { // picking, not saving (UNTICK: clearing the box picks it)
                     const on = selectMode.untick ? !checkbox.checked : checkbox.checked;
                     if (on) selectMode.picked.add(key); else selectMode.picked.delete(key);
+                    const size = selectMode.picked.size;
+                    pruneSelect();
+                    // This pick opened or locked another camo (the 11th opens Gold): draw the list again
+                    if (selectMode.picked.size !== size || pickableKeys().join() !== [...pickableNow].join()) {
+                        rerenderCamoPanel(gunName);
+                        const again = rightPanel.querySelector(`.camo-row[data-key="${key}"] input`);
+                        if (again) again.focus({ preventScroll: true });
+                        return;
+                    }
                     row.classList.toggle('picked', on);
                     if (selectMode.untick) row.title = on ? 'Picked: UNTICK takes it off' : 'Ticked: tap to pick it to untick';
                     if (selectBar) selectBar.update();
@@ -2755,7 +2857,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // A catalog entry is "Name" or { name, rarity }.
     const toMatItem = (m) => (typeof m === 'string'
         ? { name: matKey(m), rarity: '' }
-        : { name: matKey((m && m.name) || ''), rarity: (m && m.rarity) || '' });
+        : { name: matKey((m && m.name) || ''), rarity: (m && m.rarity) || '', ...(m && m.valuable ? { valuable: true, value: m.value || 0, note: m.note || '' } : {}) });
+    // "Sells for $25,000 each" (valuables only)
+    const sellText = (m) => (m.value ? `Sells for ${formatCash(m.value)} each` : 'No sell value');
 
     // [[group, [{ name, rarity }], isCustom], ...] from mw4-data.js, plus materials added in the app.
     const getMaterialGroups = () => {
@@ -2835,7 +2939,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Kept apart from the shopping list because some costs are raid items (intel, Gold Bars).
     const formatCash = (n) => `$${n.toLocaleString('en-US')}`;
 
-    const buildUpgradesSection = (rarityOf, rerender) => {
+    const buildUpgradesSection = (rarityOf, rerender, valuables = {}) => {
         // Items you make at the 3D Printer (e.g. Fulton Drop Marker), with their rarity
         const craftableRarity = {};
         Object.values(dmzSettings.recipeCatalog || {}).forEach(list => (list || []).forEach(it => {
@@ -2925,7 +3029,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 items.appendChild(cash);
                 Object.entries(cost.items).forEach(([name, n]) => {
                     // Ingredients/base resources (rarity color), printable items (CRAFT), or raid finds (RAID)
-                    const isMaterial = Object.prototype.hasOwnProperty.call(rarityOf, name);
+                    const found = valuables[matKey(name)]; // on the materials list, but still a raid find
+                    const isMaterial = !found && Object.prototype.hasOwnProperty.call(rarityOf, name);
                     const isCraft = !isMaterial && Object.prototype.hasOwnProperty.call(craftableRarity, name);
                     let cls = ' raid';
                     if (isMaterial) cls = rarityClass(rarityOf[name]);
@@ -2938,7 +3043,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         chip.title = 'Made at the 3D Printer';
                     } else if (!isMaterial) {
                         chip.appendChild(el('span', 'upg-tag', 'RAID'));
-                        chip.title = 'Found in raids (not a printer ingredient)';
+                        chip.title = `Found in raids (not a printer ingredient)${found ? ` · ${rarityLabel[found.rarity]} · ${sellText(found)}` : ''}`;
                     } else if (rarityOf[name]) chip.title = rarityLabel[rarityOf[name]] || rarityOf[name].toUpperCase();
                     items.appendChild(chip);
                 });
@@ -3007,6 +3112,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tracked = mats.tracked;
         const materialGroups = getMaterialGroups();
         const rarityOf = Object.fromEntries(materialGroups.flatMap(([, items]) => items.map(i => [i.name, i.rarity])));
+        const valuables = Object.fromEntries(materialGroups.flatMap(([, items]) => items.filter(i => i.valuable).map(i => [i.name, i])));
 
         const header = buildDmzHeader();
         header.appendChild(el('p', 'panel-subtitle', 'Jot down plans, and pick what to craft to get a shopping list of materials.'));
@@ -3243,6 +3349,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const nameWrap = el('div', 'mat-name-wrap');
             nameWrap.appendChild(el('span', `mat-name${rarityClass(rarityOf[matKey(t.name)])}`, t.name));
             if (fromCraft) nameWrap.appendChild(el('span', 'mat-sources', `For ${craftSources[matKey(t.name)].join(', ')}`));
+            else if (valuables[matKey(t.name)]) nameWrap.appendChild(el('span', 'mat-sources', sellText(valuables[matKey(t.name)])));
             row.appendChild(nameWrap);
 
             const haveGroup = el('div', 'mat-counts mat-have');
@@ -3362,15 +3469,21 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const picker = el('div', 'mat-picker');
-        picker.appendChild(el('p', 'panel-hint', 'Click a material to track it. Click it again to stop tracking.'));
+        picker.appendChild(el('p', 'panel-hint', 'Click a material or valuable to track it. Click it again to stop tracking. The $ is what one sells for (from community sites).'));
         materialGroups.forEach(([group, items, isCustom]) => {
             picker.appendChild(el('h4', 'mat-group-label', group));
             const chips = el('div', 'mat-chips');
-            items.forEach(({ name, rarity }) => {
+            items.forEach((item) => {
+                const { name, rarity } = item;
                 const on = trackedSet.has(name);
                 const chip = el('button', `mat-chip${on ? ' tracked' : ''}${rarityClass(rarity)}`, name);
                 chip.type = 'button';
                 if (rarity) chip.title = rarityLabel[rarity] || rarity.toUpperCase();
+                if (item.valuable) {
+                    chip.classList.add('valuable');
+                    if (item.value) chip.appendChild(el('span', 'mat-chip-value', formatCash(item.value)));
+                    chip.title = [chip.title, sellText(item), item.note].filter(Boolean).join(' · ');
+                }
                 chip.setAttribute('aria-pressed', String(on));
                 chip.addEventListener('click', () => toggleMaterial(name));
                 if (!isCustom) {
@@ -3424,7 +3537,7 @@ document.addEventListener('DOMContentLoaded', () => {
         picker.appendChild(form);
         pickSection.appendChild(picker);
         // Order: [notepad | shopping list], then 3D Printer upgrades, then the pickers
-        rightPanel.appendChild(buildUpgradesSection(rarityOf, rerender));
+        rightPanel.appendChild(buildUpgradesSection(rarityOf, rerender, valuables));
         rightPanel.appendChild(pickSection);
 
         rightPanel.scrollTop = keepScroll;
