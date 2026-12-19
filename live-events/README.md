@@ -46,7 +46,7 @@ window.MW4_LIVE_EVENTS = {
 | `kind` | yes | A short type: `"Event camos"`, `"Trades"`, `"Threat Briefing"`, `"Event Pass"`, `"Limited modes"`, `"Warzone"`, `"Free access"`… |
 | `start` | yes* | Time **with its time zone**: `"2026-12-15T10:00:00-08:00"`. |
 | `end` | yes* | The same, or `null` with an `endNote` (`"not announced"`). |
-| `weekly` | instead of start/end | `{ "first": "2026-11-21T10:00:00-08:00", "hours": 24, "label": "Every Friday for 24 hours" }`. |
+| `weekly` | instead of start/end | `{ "first": "2026-11-20T10:00:00-08:00", "hours": 24, "label": "Every Friday for 24 hours" }`. |
 | `timeUnknown` + `timeNote` | if no time was announced | `true`, plus a note such as `"No start or end time announced: the countdown assumes 10 AM PT, the usual reset."` (use 10 AM PT). |
 | `summary` | yes | One or two plain sentences: what to do. |
 | `counter` + `rewards` | for reward tiers | `"counter": true` and `"rewards": [{ "at": 1, "text": "..." }, ...]`, with `at` going up. Without a counter, `rewards` is `[{ "text": "..." }]`. |

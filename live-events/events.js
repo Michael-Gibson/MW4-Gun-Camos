@@ -288,10 +288,11 @@ window.MW4_LIVE_EVENTS = {
       "sources": [
         "official Season 1 Reloaded announcement (quoted): a leaderboard with an LMG weapon blueprint, a vehicle camo and more",
         "codcentral (18 Dec): end date, points, boards, placements",
+        "dmztracker.com (19 Dec), quoting timesaver and TheSpazo: the same points and 4-hour boards",
         "Call of Duty Wiki (Season One page): the 17 Dec to 1 Jan dates, Crackle for the top 10"
       ],
       "unconfirmed": [
-        "the points, the 4-hour boards and every reward except Crackle come from one site only (codcentral, 18 Dec)",
+        "every reward except Crackle comes from one site only (codcentral, 18 Dec)",
         "no start or end time has been published"
       ]
     },
@@ -307,16 +308,20 @@ window.MW4_LIVE_EVENTS = {
       "end": "2026-12-21T10:00:00-08:00",
       "summary": "Free to play: the first two Campaign missions, a Multiplayer playlist and all of DMZ (PvE included). Good for bringing in a squad.",
       "notes": [
-        "Most sources give 10 AM PT on Monday 21 Dec for the end (1 PM ET, 6 PM UK). Steam's store page says 9 AM PST, so on Steam it may close an hour earlier."
+        "Most sources give 10 AM PT on Monday 21 Dec for the end (1 PM ET, 6 PM UK). Steam's store page says 9 AM PST, so on Steam it may close an hour earlier.",
+        "Can't get into DMZ on Steam? Activision is looking into it. Reported fix: uninstall both trials, then install DMZ first and Multiplayer second."
       ],
       "checked": "2026-12-19",
       "sources": [
         "official blog (Season 1 Reloaded announcement, as quoted): 18 to 21 Dec, two Campaign missions, a Multiplayer playlist, full DMZ",
         "timesaver, Xbox Wire (Free Play Days, 17 Dec), player.one, hotukdeals: 10 AM PT start and end",
         "Steam News: 9 AM PST end",
-        "happygamer, games.gg, gamertagmythras"
+        "happygamer, games.gg, gamertagmythras",
+        "neuralboost (19 Dec): Activision's known-issues card for DMZ in the trial",
+        "dmztracker.com (19 Dec): the install-order fix"
       ],
       "unconfirmed": [
+        "the Steam install-order fix comes from one site (dmztracker.com)",
         "the end time: Steam's store page says 9 AM PST, while Xbox Wire, timesaver and others say 10 AM PT (the countdown uses 10 AM PT)"
       ]
     }

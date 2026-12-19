@@ -1102,8 +1102,8 @@ const dmzSettings = {
             opens: "An explosives lab", directions: "Rice Mill, top floor.", source: "Loot", verify: "Two sites say the door opened without a key in Season 1." },
         { id: "gorani-scout-overlook", name: "Gorani's Scout Overlook", map: "hajin", area: "Imjin Farmland / Rice Mill", grids: ["D8"], building: "rice-mill", rarity: "legendary",
             opens: "Gorani's lookout room", directions: "Top of the Rice Mill: grey steel door with a red hazard sign, reached by parkour.", source: "Lt. Gorani (not always)" },
-        { id: "rice-mill-bunker", name: "Rice Mill Bunker", map: "hajin", area: "Imjin Farmland / Rice Mill", grids: ["D8"], building: "rice-mill", rarity: "",
-            opens: "A bunker (green metal door with a round knob)", directions: "Rice Mill.", source: "Loot", verify: "Not on dmzmap, dmzcodex or codcentral." },
+        { id: "rice-mill-bunker", name: "Rice Mill Bunker", map: "hajin", area: "Imjin Farmland / Rice Mill", grids: ["D8"], building: "rice-mill", rarity: "rare", aka: ["Mill Bunker"],
+            opens: "A bunker with a safe and 3 Military Lockers (green metal door, round knob)", directions: "Rice Mill, the long building with the Grain Silo sign, between the big silos: up the steps, in through the top door, across the dark hall to the back, then a short lit corridor.", source: "Loot", verify: "The route and the loot come from one site (codcentral, 18 Dec), which also says the game calls it the Mill Bunker key and that a Door Breacher Charge opens the door too." },
         { id: "haejeok-radio-station", name: "Haejeok Radio Station", map: "hajin", area: "Imjin Farmland / Rice Mill", grids: ["D6"], building: "imjin-radio-station", rarity: "rare",
             opens: "The broadcast room", directions: "Imjin Suburb: white transmitter building under the red radio mast.", source: "Loot" },
         { id: "iskra-control-room", name: "Iskra's Control Room", map: "hajin", area: "Cheonwang Peak Array", grids: ["F7"], building: "cheonwang-broadcast", rarity: "legendary", // F7 checked in game (12 Dec 2026)
@@ -2859,7 +2859,7 @@ const events = [
     // ===== EVERY WEEK =====
     {
         id: "joint-fire", name: "JOINT FIRE", modes: ["mp", "dmz", "wz"], kind: "Weekly",
-        weekly: { first: "2026-11-21T10:00:00-08:00", hours: 24, label: "Every Friday for 24 hours" }, timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+        weekly: { first: "2026-11-20T10:00:00-08:00", hours: 24, label: "Every Friday for 24 hours" }, timeUnknown: true, timeNote: "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
         summary: "Earn Joint Fire event XP with a squad: solo 100%, duo 300%, trio or more 500%. Progress carries from one Friday to the next.",
         counter: { label: "Joint Fire XP earned (thousands)" },
         rewards: [

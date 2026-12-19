@@ -43,7 +43,7 @@ const has = (res, re) => res.errors.some(e => re.test(e));
         && has(run([{ ...good(), checked: day(3) }], { today: realToday }), /future/));
     check('Resupply Run: X01 was moved out of mw4-data.js (the live file holds it while it matters)', !builtIn.some(e => e.id === 'resupply-run-x01'));
     check('A good event passes', run([good()]).errors.length === 0, run([good()]).errors.join(' | '));
-    const weekly = { ...good(), id: 'weekly-test', start: undefined, end: undefined, weekly: { first: '2026-11-21T10:00:00-08:00', hours: 24, label: 'Every Friday' } };
+    const weekly = { ...good(), id: 'weekly-test', start: undefined, end: undefined, weekly: { first: '2026-11-20T10:00:00-08:00', hours: 24, label: 'Every Friday' } };
     delete weekly.start; delete weekly.end;
     check('A weekly event passes', run([weekly]).errors.length === 0, run([weekly]).errors.join(' | '));
 

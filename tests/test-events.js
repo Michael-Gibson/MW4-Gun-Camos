@@ -122,7 +122,7 @@ const span = (ms) => {
     check('No time announced → the card says so', (await card(ds.id).locator('.event-time-note').count()) === 1 && await card(woc.id).locator('.event-time-note').count() === 0);
     const jf = ev('joint-fire'), jt = times(jf, now);
     check('Joint Fire: next Friday occurrence, right status', (await clockOf('joint-fire')) === (jt.status === 'live' ? `LIVE · ENDS IN ${about(jf)}${span(jt.end - now)}` : `STARTS IN ${about(jf)}${span(jt.start - now)}`)
-        && new Date(jt.start).getUTCDay() === new Date(Date.parse(jf.weekly.first)).getUTCDay(), await clockOf('joint-fire'));
+        && new Date(jt.start).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/Los_Angeles' }) === 'Friday', await clockOf('joint-fire'));
     check('A published time is shown in your local time ("(your time)")', (await card('war-on-christmas').locator('.event-when').textContent()).endsWith('(your time)'),
         await card('war-on-christmas').locator('.event-when').textContent());
     check('Free trial in LA time: Fri 18 Dec, 10:00 AM → Mon 21 Dec', /Fri, Dec 18.*10:00\sAM.*Mon, Dec 21/.test(await card('free-trial').locator('.event-when').textContent()), await card('free-trial').locator('.event-when').textContent());

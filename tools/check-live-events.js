@@ -83,7 +83,7 @@ function checkLiveEvents(text, { builtIn = [], baseText = null, today = new Date
         // when
         if (ev.weekly !== undefined) {
             const w = ev.weekly;
-            if (!isObj(w) || !ZONED.test(w.first || '') || isNaN(Date.parse(w.first))) err('"weekly.first" must be a time with its time zone, e.g. "2026-11-21T10:00:00-08:00".');
+            if (!isObj(w) || !ZONED.test(w.first || '') || isNaN(Date.parse(w.first))) err('"weekly.first" must be a time with its time zone, e.g. "2026-11-20T10:00:00-08:00".');
             else if (w.hours !== undefined && !(typeof w.hours === 'number' && w.hours > 0 && w.hours <= 168)) err('"weekly.hours" must be 1-168.');
             if (ev.start !== undefined || ev.end !== undefined) err('a weekly event has no "start" / "end".');
         } else {

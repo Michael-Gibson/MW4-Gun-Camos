@@ -2937,6 +2937,20 @@ button.key-grid:hover { background: #fff; }
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 .map-pin.other:hover .map-pin-mark { transform: scale(1.4); }
+/* PICKED KEYS: a smaller marker than the pinned key's, with the name */
+.map-pin.kept { z-index: 2; }
+.map-pin.other.kept .map-pin-mark {
+    left: -8px;
+    top: -19px;                 /* the tip sits on the spot */
+    width: 16px;
+    height: 16px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 0 0 1px var(--r), 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.map-pin.other.kept:hover { z-index: 3; }
+.map-pin.other.kept:hover .map-pin-mark { transform: rotate(-45deg) scale(1.25); }
+.map-pin.kept .map-pin-name { font-size: 11px; padding: 1px 6px; }
 /* MAP LAYERS: one colour per layer (pins, the panel rows and the card tag) */
 .layer-exfil { --lc: #3fd46b; }
 .layer-uav { --lc: #4cc3ff; }
@@ -3168,7 +3182,50 @@ button.key-grid:hover { background: #fff; }
     border-radius: var(--radius);
 }
 .map-find-results { flex: 1; min-height: 0; overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.map-find-row { display: flex; align-items: stretch; gap: 4px; }
+.map-picked { display: flex; align-items: center; gap: 6px; min-height: 28px; margin-top: 8px; }
+.map-picked .map-btn { padding: 3px 9px; font-size: 0.72rem; }
+.map-picked-only { margin-right: auto; }
+.map-picked-hint { font-size: 0.74rem; color: var(--text-dim); }
+/* The tick box of a key: FIND KEY (just the box), the KEYS pages and the key card (with words) */
+.key-tick:not(.key-tick-text) {
+    flex: 0 0 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #0b120d;
+    cursor: pointer;
+    position: relative;
+    isolation: isolate;
+}
+.key-tick:not(.key-tick-text)::before {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 10px) calc(50% - 10px);
+    z-index: -1;
+    border: 2px solid var(--text-dim);
+    border-radius: 4px;
+}
+.key-tick:not(.key-tick-text):hover::before { border-color: var(--accent); }
+.key-tick.on:not(.key-tick-text)::before { background: var(--accent); border-color: var(--accent); }
+.key-tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.key-tick-text { padding: 4px 12px; font-size: 0.8rem; }
+.key-tick-text.on, .key-tick-text.on:hover { color: #0b120d; background: var(--accent); border-color: var(--accent); }
+.key-tick-text.on:hover { filter: brightness(1.1); }
+.key-row-meta .key-tick-text { margin-left: auto; padding: 3px 10px; font-size: 0.72rem; }
+.key-pick-bar { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.key-pick-bar[hidden] { display: none; }
+.key-pick-count { font-size: 0.82rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
 .map-find-result {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;

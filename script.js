@@ -297,6 +297,7 @@ document.addEventListener('DOMContentLoaded', () => {
             refSearch: '',          // REFERENCE: what's typed in the search bar
             refMap: 'all',          // REFERENCE: 'all' | 'hajin' | 'x01'
             mapKey: null,           // MAP: the key pinned on the map (null = none)
+            mapKeys: [],            // MAP: the keys you picked to see together (key ids, in the order picked)
             mapAllKeys: false,      // MAP: show a dot for every key
             mapView: null,          // MAP: where you were, { cx, cy, s } (centre in map px, zoom)
             mapExpanded: false,     // MAP: EXPAND hides the header and DMZ sections so the map fills the window
@@ -777,6 +778,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.ui.keyId && !(dmzSettings.keys || []).some(k => k.id === state.ui.keyId)) state.ui.keyId = null;
     // MAP: only a key with a grid square on a map we have can be pinned
     if (state.ui.mapKey && !(dmzSettings.keys || []).some(k => k.id === state.ui.mapKey && (dmzSettings.maps || {})[k.map] && (k.grids || []).length)) state.ui.mapKey = null;
+    // ...and the same for the picked keys, each once
+    state.ui.mapKeys = Array.isArray(state.ui.mapKeys) ? [...new Set(state.ui.mapKeys)].filter(id => (dmzSettings.keys || [])
+        .some(k => k.id === id && (dmzSettings.maps || {})[k.map] && (k.grids || []).length)) : [];
     state.ui.mapAllKeys = state.ui.mapAllKeys === true;
     state.ui.mapExpanded = state.ui.mapExpanded === true;
     // MAP LAYERS: only layers that exist, each once; the Lieutenant filter must be a boss with spots
@@ -4201,7 +4205,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return card;
     };
 
-    // Keep the countdowns ticking. If an event starts or ends, redraw the page so it moves section.
+    // Keep the countdowns ticking. If an event starts, ends or gets to its last
+    // 48 hours (amber), redraw the page.
     setInterval(() => {
         updateTabs();
         if (state.ui.mode !== EVENTS_MODE || state.ui.view !== 'detail') return;
@@ -4210,7 +4215,8 @@ document.addEventListener('DOMContentLoaded', () => {
         rightPanel.querySelectorAll('.event-card').forEach(card => {
             const ev = eventList().find(e => e.id === card.dataset.event);
             if (!ev) return;
-            if (eventTimes(ev, now).status !== card.dataset.status) moved = true;
+            const t = eventTimes(ev, now);
+            if (t.status !== card.dataset.status || t.endingSoon !== card.classList.contains('ending-soon')) moved = true;
             const clock = card.querySelector('.event-clock');
             if (clock) clock.textContent = eventClockText(ev, now);
         });
@@ -4705,7 +4711,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const renderKeyFinder = () => {
         rightPanel.innerHTML = '';
         const header = buildDmzHeader();
-        header.appendChild(el('p', 'panel-subtitle', 'Search any key by name, place or grid square. Click a key to see exactly where its door is and how to get the key.'));
+        header.appendChild(el('p', 'panel-subtitle', 'Click a key to see where its door is and how to get it, or PICK several to see them on the map together.'));
+        // The keys picked for the map: on the title row, which stays pinned on phones too
+        const pickBar = el('div', 'key-pick-bar');
+        header.querySelector('.title-row').appendChild(pickBar);
+        const drawPickBar = () => {
+            pickBar.innerHTML = '';
+            pickBar.hidden = !state.ui.mapKeys.length;
+            if (pickBar.hidden) return;
+            pickBar.appendChild(el('span', 'key-pick-count', `${pickedCount()} picked`));
+            const add = (text, cls, aria, fn) => {
+                const b = el('button', `ghost-button map-btn ${cls}`, text);
+                b.type = 'button';
+                b.setAttribute('aria-label', aria);
+                b.addEventListener('click', fn);
+                pickBar.appendChild(b);
+            };
+            add('SHOW ON MAP', 'key-pick-show', 'Show every picked key on the map', showPickedOnMap);
+            add('CLEAR', 'key-pick-clear', 'Unpick every key', () => clearPickedKeys(() => { drawPickBar(); drawList(); }));
+        };
         rightPanel.appendChild(header);
 
         const bar = el('div', 'key-search-bar');
@@ -4772,6 +4796,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const bNames = keyBuildingNames(k);
                     if (bNames.length) meta.appendChild(el('span', 'key-building', bNames.length > 2 ? `${bNames.length} buildings` : bNames.join(' · ')));
                     if (k.verify) meta.appendChild(el('span', 'key-flag', '⚠ unconfirmed details'));
+                    if (keyOnMap(k)) meta.appendChild(keyTick(k, drawPickBar, ['PICK', '✓ PICKED']));
                     row.appendChild(meta);
                     row.addEventListener('click', () => openKey(k.id));
                     row.addEventListener('keydown', (e) => {
@@ -4790,6 +4815,7 @@ document.addEventListener('DOMContentLoaded', () => {
             saveState();
             drawList();
         });
+        drawPickBar();
         drawList();
     };
 
@@ -4835,6 +4861,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 show.type = 'button';
                 show.addEventListener('click', () => showKeyOnMap(k.id));
                 gridLine.appendChild(show);
+                gridLine.appendChild(keyTick(k, () => {}, ['PICK FOR MAP', '✓ PICKED FOR MAP']));
             } else if (!mapInfo(k.map)) {
                 gridLine.appendChild(el('span', 'key-map-none', `No ${keyMapLabel(k.map)} map in the tracker yet`));
             }
@@ -5176,7 +5203,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const MAP_MAX_ZOOM = 2;     // 2 screen px per map px: twice the in-game close-up
     const MAP_WHEEL_STEP = 1.2; // zoom per mouse-wheel click (about the game's)
     const MAP_POI_FADE = [0.7, 0.9]; // big names fade out here, as the map's own names get readable
-    let mapFlyPending = false;  // SHOW ON MAP: fly to the key when the map opens
+    let mapFlyPending = false;  // SHOW ON MAP: fly to the key when the map opens ('picked': to all the picked keys)
     let mapMoveMode = false;    // MOVE PIN is on (not saved)
     let activeMap = null;       // the map on screen, for window resizes
 
@@ -5255,6 +5282,76 @@ document.addEventListener('DOMContentLoaded', () => {
             const a = -Math.PI / 2 + sharing.indexOf(k.id) * 2 * Math.PI / sharing.length;
             return { grid: g, x: cx + Math.cos(a) * sq * 0.24, y: cy + Math.sin(a) * sq * 0.24, moved: false };
         });
+    };
+
+    // PICKED KEYS: the keys you tick (FIND KEY on the map, the KEYS pages) to see on the map together
+    const keyPicked = (id) => state.ui.mapKeys.includes(id);
+    const pickedKeys = () => state.ui.mapKeys.map(id => keyList().find(k => k.id === id)).filter(Boolean);
+    const pickedCount = () => `${state.ui.mapKeys.length} key${state.ui.mapKeys.length === 1 ? '' : 's'}`;
+    const setKeyPicked = (id, on) => {
+        state.ui.mapKeys = on ? [...state.ui.mapKeys.filter(x => x !== id), id] : state.ui.mapKeys.filter(x => x !== id);
+        saveState();
+    };
+    // CLEAR, with an UNDO in the message. redraw: what the page you're on has to refresh
+    const clearPickedKeys = (redraw) => {
+        const { mapKeys, mapKey } = state.ui;
+        const label = `${pickedCount()} taken off the map`;
+        state.ui.mapKeys = [];
+        if (mapKeys.includes(mapKey)) {
+            state.ui.mapKey = null;
+            mapMoveMode = false;
+        }
+        saveState();
+        redraw();
+        showToast({
+            label: 'PICKED KEYS CLEARED', name: label, kind: 'remove', action: 'UNDO', actionTitle: 'Put them back', ms: 6000,
+            onClick: () => {
+                state.ui.mapKeys = [...new Set([...mapKeys, ...state.ui.mapKeys])];
+                if (activeMap && activeMap.view.isConnected) activeMap.keepView();
+                const panelAt = rightPanel.scrollTop, pageAt = window.scrollY;
+                saveState();
+                render();
+                rightPanel.scrollTop = panelAt;
+                window.scrollTo(0, pageAt);
+            }
+        });
+    };
+    // The tick box of a key. text: [off, on] for a worded button (the KEYS pages), else just the box
+    const keyTick = (k, onChange, text = null) => {
+        const b = el('button', `key-tick${text ? ' ghost-button key-tick-text' : ''}`);
+        b.type = 'button';
+        b.dataset.pick = k.id;
+        b.setAttribute('role', 'checkbox');
+        b.setAttribute('aria-label', `Pick ${k.name} for the map`);
+        b.title = 'Picked keys show on the map together';
+        const draw = () => {
+            const on = keyPicked(k.id);
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-checked', String(on));
+            b.textContent = text ? text[on ? 1 : 0] : on ? '✓' : '';
+        };
+        b.addEventListener('click', (e) => {
+            e.stopPropagation(); // it can sit in a card that opens the key
+            setKeyPicked(k.id, !keyPicked(k.id));
+            draw();
+            onChange(keyPicked(k.id));
+        });
+        b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
+        draw();
+        return b;
+    };
+    // Open the map on every picked key
+    const showPickedOnMap = () => {
+        state.ui.dmzView = 'map';
+        state.ui.mapKey = null;
+        state.ui.mapFindOpen = false; // it would cover part of the map
+        mapFlyPending = 'picked';
+        mapMoveMode = false;
+        mapSpotPicked = null;
+        mapSquare = null;
+        mapSquareFrom = null;
+        saveState();
+        render();
     };
 
     const showKeyOnMap = (id) => {
@@ -5416,7 +5513,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (activeMap.typeLetter(e.key.toUpperCase())) e.preventDefault();
     });
 
-    // The zoomable map. opts: { getPins() -> { selected: {key, spots} | null, others: [key] },
+    // The zoomable map. opts: { getPins() -> { selected: {key, spots} | null, kept: [picked key], others: [key] },
     // moveMode(), onPickKey(id), onMovePin(grid, x, y) }
     const buildMapViewer = (map, opts) => {
         const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -5579,6 +5676,29 @@ document.addEventListener('DOMContentLoaded', () => {
             // names are centred on their spot; a pin's point sits on it (see .map-pin in styles.css)
             node.style.transform = `translate(${(v.tx + x * v.s).toFixed(1)}px, ${(v.ty + y * v.s).toFixed(1)}px)${node.classList.contains('map-label') ? ' translate(-50%, -50%)' : ''}`;
         };
+        // PICKED KEYS: every one shows its name, so names that would land on each other move: beside or
+        // above the pin, or stacked under it (keys in the same building, seen from far away)
+        const spreadNames = () => {
+            if (!pinLayer.querySelector('.map-pin.kept')) return;
+            const pins = [...pinLayer.querySelectorAll('.map-pin.selected'), ...pinLayer.querySelectorAll('.map-pin.kept')]
+                .map(n => ({ n, name: n.querySelector('.map-pin-name'), x: v.tx + +n.dataset.x * v.s, y: v.ty + +n.dataset.y * v.s }))
+                .filter(p => p.x > -200 && p.x < vw + 200 && p.y > -60 && p.y < vh + 60);
+            pins.forEach(p => { p.w = p.name.offsetWidth; p.h = p.name.offsetHeight; });
+            const marks = pins.map(p => ({ p, l: p.x - 11, r: p.x + 11, t: p.y - 27, b: p.y }));
+            const taken = [];
+            const hits = (a, b) => a.l < b.r + 2 && a.r > b.l - 2 && a.t < b.b + 2 && a.b > b.t - 2;
+            pins.forEach(p => {
+                // [move right, move down] from the usual place, centred under the pin
+                const side = p.w / 2 + 16, line = p.h + 3;
+                const places = [[0, 0], [side, -12 - p.h / 2 - 6], [-side, -12 - p.h / 2 - 6], [0, -36 - p.h - 6]];
+                for (let i = 1; i <= 12; i++) places.push([0, i * line], [0, -36 - p.h - 6 - i * line]);
+                const box = ([dx, dy]) => ({ l: p.x + dx - p.w / 2, r: p.x + dx + p.w / 2, t: p.y + 6 + dy, b: p.y + 6 + dy + p.h });
+                const clear = places.filter(at => !taken.some(o => hits(box(at), o)));
+                const at = clear.find(a => !marks.some(m => m.p !== p && hits(box(a), m))) || clear[0] || places[0];
+                taken.push(box(at));
+                p.name.style.transform = `translateX(-50%) translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
+            });
+        };
         // In game: fully zoomed out shows only the region names; one step in shows the big
         // places; zoom further and the map's own (smaller) names take over.
         const drawOverlay = () => {
@@ -5591,6 +5711,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 place(n, +n.dataset.x, +n.dataset.y);
             });
             pinLayer.querySelectorAll('.map-pin').forEach(n => place(n, +n.dataset.x, +n.dataset.y));
+            spreadNames();
             colLabels.forEach((n, i) => {
                 const x = v.tx + (i + 0.5) * sq * v.s;
                 n.style.transform = `translateX(${x.toFixed(1)}px) translateX(-50%)`;
@@ -5794,15 +5915,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // ---- pins ----
-        const pinNode = (k, spot, selected) => {
-            const n = el('div', `map-pin ${selected ? 'selected' : 'other'} ${k.rarity ? `rarity-${k.rarity}` : 'no-rarity'}`);
+        // selected: the pinned key; kept: one of your picked keys; neither: a dot (ALL KEYS)
+        const pinNode = (k, spot, selected, kept = false) => {
+            const n = el('div', `map-pin ${selected ? 'selected' : kept ? 'other kept' : 'other'} ${k.rarity ? `rarity-${k.rarity}` : 'no-rarity'}`);
             n.dataset.key = k.id;
             n.dataset.grid = spot.grid;
             n.dataset.x = String(spot.x);
             n.dataset.y = String(spot.y);
             n.appendChild(el('span', 'map-pin-mark'));
-            if (selected) n.appendChild(el('span', 'map-pin-name', k.grids.length > 1 ? `${k.name} · ${spot.grid}` : k.name));
-            else n.title = `${k.name} (${spot.grid}): click to pin it`;
+            if (selected || kept) n.appendChild(el('span', 'map-pin-name', k.grids.length > 1 ? `${k.name} · ${spot.grid}` : k.name));
+            if (!selected) n.title = `${k.name} (${spot.grid}): click to ${kept ? 'see its card' : 'pin it'}`;
             return n;
         };
         // A layer pin: a small badge with the layer's icon; the picked one shows its name
@@ -5833,7 +5955,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         const refreshPins = () => {
             pinLayer.innerHTML = '';
-            const { selected, others, spots = [], picked = null, routes = [], pickedRoute = null, square = null } = opts.getPins();
+            const { selected, others, kept = [], spots = [], picked = null, routes = [], pickedRoute = null, square = null } = opts.getPins();
             squareRect.style.display = square ? '' : 'none';
             if (square) {
                 const [cx, cy] = squareCentre(map, square);
@@ -5847,6 +5969,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 .forEach(r => routeSvg.appendChild(routeNode(r, r.id === pickedRoute)));
             spots.forEach(p => pinLayer.appendChild(spotNode(p, p.id === picked)));
             others.forEach(k => keyPinSpots(k).forEach(s => pinLayer.appendChild(pinNode(k, s, false))));
+            kept.forEach(k => keyPinSpots(k).forEach(s => pinLayer.appendChild(pinNode(k, s, false, true))));
             if (selected) selected.spots.forEach(s => pinLayer.appendChild(pinNode(selected.key, s, true)));
             view.classList.toggle('moving-pin', Boolean(selected) && opts.moveMode());
             drawOverlay();
@@ -6382,10 +6505,44 @@ document.addEventListener('DOMContentLoaded', () => {
             if (links.children.length) card.appendChild(links);
         };
         // ---- FIND KEY panel (top right): search Hajin keys by name, building, grid; filter by area / rarity ----
-        let findResults = null;
-        const findList = () => mapFilteredKeys().filter(k => keyMatches(k, mapKeyQuery));
+        // Tick keys to see them on the map together; PICKED lists only those (whatever the search and filters say)
+        let findResults = null, findPicked = null, findPickedOnly = false;
+        const findList = () => (findPickedOnly ? pickedKeys() : mapFilteredKeys().filter(k => keyMatches(k, mapKeyQuery)));
+        const showAllPicked = () => {
+            state.ui.mapFindOpen = false; // it would cover part of the map
+            mapKeyCardHidden = true;
+            mapSpotPicked = null;
+            closeSquare();
+            saveState();
+            update();
+            viewer.view.focus({ preventScroll: true });
+            viewer.flyToSpots(pickedKeys().flatMap(keyPinSpots));
+        };
+        const fillPicked = () => {
+            findPicked.innerHTML = '';
+            const n = state.ui.mapKeys.length;
+            if (!n) {
+                findPicked.appendChild(el('span', 'map-picked-hint', 'Tick the keys you want on the map together.'));
+                return;
+            }
+            const only = button(`PICKED · ${n}`, `map-picked-only${findPickedOnly ? ' active' : ''}`,
+                findPickedOnly ? 'Back to the search results' : 'List only the picked keys', () => {
+                    findPickedOnly = !findPickedOnly;
+                    fillFindResults();
+                    findPanel.querySelector('.map-picked-only').focus({ preventScroll: true });
+                });
+            only.setAttribute('aria-pressed', String(findPickedOnly));
+            findPicked.appendChild(only);
+            findPicked.appendChild(button('SHOW ALL', 'map-picked-show', 'Zoom so every picked key is on screen', showAllPicked));
+            findPicked.appendChild(button('CLEAR', 'map-picked-clear', 'Take every picked key off the map', () => clearPickedKeys(update)));
+        };
         const fillFindResults = () => {
             if (!findResults) return;
+            if (!state.ui.mapKeys.length) findPickedOnly = false;
+            fillPicked();
+            // the list is drawn again: stay where you were in it, on the box you ticked
+            const at = findResults.scrollTop;
+            const ticked = findResults.contains(document.activeElement) ? document.activeElement.dataset.pick : null;
             findResults.innerHTML = '';
             const found = findList();
             findPanel.querySelector('.map-find-count').textContent = `${found.length} key${found.length === 1 ? '' : 's'}`;
@@ -6405,14 +6562,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 const where = keyBuildingNames(k);
                 b.appendChild(el('span', 'map-find-where', where.length ? (where.length > 2 ? `${where.length} buildings` : where.join(' · ')) : k.area));
                 b.addEventListener('click', () => pickKey(k.id));
-                findResults.appendChild(b);
+                const row = el('div', 'map-find-row');
+                row.append(keyTick(k, (on) => {
+                    // unticking the key that's pinned takes its pin off too
+                    if (!on && state.ui.mapKey === k.id) {
+                        state.ui.mapKey = null;
+                        mapMoveMode = false;
+                        saveState();
+                    }
+                    update();
+                }), b);
+                findResults.appendChild(row);
             });
+            findResults.scrollTop = at;
+            if (ticked) (findResults.querySelector(`[data-pick="${ticked}"]`) || findPanel.querySelector('.map-picked-only') || findPanel.querySelector('.map-find-input')).focus({ preventScroll: true });
         };
         const fillFind = () => {
             findPanel.hidden = !state.ui.mapFindOpen;
             if (findPanel.hidden) {
                 findPanel.innerHTML = '';
                 findResults = null;
+                findPickedOnly = false;
                 return;
             }
             if (findResults) { // already built: keep the search box (and its focus), refresh the list
@@ -6434,7 +6604,7 @@ document.addEventListener('DOMContentLoaded', () => {
             input.placeholder = 'Name, building, area or grid';
             input.setAttribute('aria-label', 'Search Hajin keys');
             input.value = mapKeyQuery;
-            input.addEventListener('input', () => { mapKeyQuery = input.value; fillFindResults(); });
+            input.addEventListener('input', () => { mapKeyQuery = input.value; findPickedOnly = false; fillFindResults(); });
             input.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
                     const first = findList()[0];
@@ -6459,7 +6629,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     sel.appendChild(o);
                 });
                 sel.value = value;
-                sel.addEventListener('change', () => { onChange(sel.value); saveState(); fillFindResults(); viewer.refreshPins(); });
+                sel.addEventListener('change', () => { onChange(sel.value); findPickedOnly = false; saveState(); fillFindResults(); viewer.refreshPins(); });
                 filters.appendChild(sel);
             };
             select('map-find-area', 'Filter by area', state.ui.mapKeyArea,
@@ -6469,6 +6639,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 [['all', 'ALL RARITIES'], ...rarities.map(r => [r, rarityLabel[r] || r.toUpperCase()]),
                     ...(hajin.some(k => !k.rarity) ? [['none', 'RARITY ?']] : [])], v => { state.ui.mapKeyRarity = v; });
             findPanel.appendChild(filters);
+            findPicked = el('div', 'map-picked');
+            findPanel.appendChild(findPicked);
             findPanel.appendChild(el('p', 'map-find-foot', 'The filters also apply to ALL KEYS.'));
             findResults = el('div', 'map-find-results');
             findPanel.insertBefore(findResults, findPanel.lastChild);
@@ -6527,6 +6699,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveState();
                 render();
             }));
+            // (unpicking here leaves the pin and this card until you pin another key)
+            const pick = keyTick(k, () => { update(); const again = keyCard.querySelector('.key-tick'); if (again) again.focus({ preventScroll: true }); }, ['PICK', '✓ PICKED']);
+            pick.classList.add('map-btn');
+            links.appendChild(pick);
             keyCard.appendChild(links);
         };
 
@@ -6564,13 +6740,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 bar.appendChild(button('✕', 'map-clear', `Take ${k.name} off the map`, () => {
                     state.ui.mapKey = null;
                     mapMoveMode = false;
-                    saveState();
+                    setKeyPicked(k.id, false); // (saves)
                     update();
                 }));
             } else {
                 bar.appendChild(el('span', 'map-bar-hint', 'Type or click a square to see what\'s in it.'));
             }
-            bar.appendChild(button('FIND KEY', `map-find-btn${state.ui.mapFindOpen ? ' active' : ''}`,
+            const picks = state.ui.mapKeys.length;
+            bar.appendChild(button(picks ? `FIND KEY · ${picks}` : 'FIND KEY', `map-find-btn${state.ui.mapFindOpen ? ' active' : ''}`,
                 state.ui.mapFindOpen ? 'Close FIND KEY' : 'Search for a key and show it on the map', () => {
                     state.ui.mapFindOpen = !state.ui.mapFindOpen;
                     if (state.ui.mapFindOpen && narrow()) state.ui.mapLayersOpen = false;
@@ -6617,7 +6794,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const squareKeys = new Set(mapSquare ? mapSquareInfo('hajin', mapSquare).keys.map(x => x.id) : []);
                 return {
                     selected: k ? { key: k, spots: keyPinSpots(k) } : null,
-                    others: keyList().filter(x => (!k || x.id !== k.id) && (shownKeys.has(x.id) || squareKeys.has(x.id))),
+                    kept: pickedKeys().filter(x => !k || x.id !== k.id),
+                    others: keyList().filter(x => (!k || x.id !== k.id) && !keyPicked(x.id) && (shownKeys.has(x.id) || squareKeys.has(x.id))),
                     spots: visibleSpots(),
                     square: mapSquare,
                     picked: pickedSpot() ? mapSpotPicked : null,
@@ -6711,9 +6889,10 @@ document.addEventListener('DOMContentLoaded', () => {
         viewer.init(state.ui.mapView);
         activeMap = viewer;
         if (mapFlyPending) {
+            const k = mapFlyPending === 'picked' ? null : pinnedKey();
+            const keys = mapFlyPending === 'picked' ? pickedKeys() : k ? [k] : [];
             mapFlyPending = false;
-            const k = pinnedKey();
-            if (k) viewer.flyToSpots(keyPinSpots(k));
+            viewer.flyToSpots(keys.flatMap(keyPinSpots));
         }
         // (called once the page is in place: see render)
         viewer.openPending = () => {

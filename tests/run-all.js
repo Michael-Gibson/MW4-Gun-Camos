@@ -29,6 +29,7 @@ const suites = [
     ['test-map-grid.js', 'GO TO GRID (type or click a square, what\'s in it)'],
     ['test-grid-links.js', 'Clickable grid squares (Boss Board, Keys, Reference to the map and back)'],
     ['test-keys-by-building.js', 'Keys by building (buildings, FIND KEY, filters, key card)'],
+    ['test-picked-keys.js', 'PICKED KEYS (several keys on the map at once)'],
     ['test-my-pins.js', 'MY PINS (add, note, type, move, delete, list, saved)'],
     ['test-reference.js', 'DMZ Reference (pictures, codes, your notes)'],
     ['test-events.js', 'EVENTS tab (countdowns, counters, event camos)'],
