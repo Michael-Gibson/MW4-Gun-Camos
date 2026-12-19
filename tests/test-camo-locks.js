@@ -53,14 +53,14 @@ const check = (label, ok, detail = '') => {
     console.log('\n1. Text fixes');
     await open({ camos: {}, ui: ui('M4') });
     const unlocks = await page.locator('.camo-row .camo-unlock').allTextContents();
-    check('Platinum: "Opens after 8 Gold camos on Assault Rifle weapons"', (await row('PLATINUM').locator('.camo-unlock').textContent()) === 'Opens after 8 Gold camos on Assault Rifle weapons');
-    check('Harmonic Break: "Opens after 33 Platinum camos on any weapons (account-wide)"',
-        (await row('HARMONIC BREAK').locator('.camo-unlock').textContent()) === 'Opens after 33 Platinum camos on any weapons (account-wide)');
+    check('Platinum: "Opens after 8 Gold camos on Assault Rifle weapons, including this one"', (await row('PLATINUM').locator('.camo-unlock').textContent()) === 'Opens after 8 Gold camos on Assault Rifle weapons, including this one');
+    check('Harmonic Break: "Opens after 33 Platinum camos on any weapons, including this one"',
+        (await row('HARMONIC BREAK').locator('.camo-unlock').textContent()) === 'Opens after 33 Platinum camos on any weapons, including this one');
     check('No more "Opens after Platinum" or "every … weapon" wording', !unlocks.some(t => t === 'Opens after Platinum' || /Gold on every/.test(t))
         && !/Harmonic Break challenge on every/.test(await page.locator('#rightPanel').innerText()));
     check('Divergence challenge is account-wide', /Earned once for your account after 33 Harmonic Break challenges/.test(await row('DIVERGENCE').locator('.camo-challenge').textContent()));
     await open({ camos: {}, ui: ui('FSS CARBON EDGE 1095') });
-    check('Melee: "Opens after 1 Gold camo on Melee weapons" (singular)', (await row('PLATINUM').locator('.camo-unlock').textContent()) === 'Opens after 1 Gold camo on Melee weapons');
+    check('Melee needs 1: "Opens after this weapon\'s Gold camo"', (await row('PLATINUM').locator('.camo-unlock').textContent()) === 'Opens after this weapon\'s Gold camo');
     const perClass = { 'SMGS': 5, 'SHOTGUNS': 2, 'LMGS': 3, 'MARKSMAN RIFLES': 3, 'SNIPER RIFLES': 3, 'PISTOLS': 4, 'LAUNCHERS': 4 };
     const bad = [];
     for (const [type, n] of Object.entries(perClass)) {
@@ -68,7 +68,7 @@ const check = (label, ok, detail = '') => {
         const t = await row('PLATINUM').locator('.camo-unlock').textContent();
         if (!t.startsWith(`Opens after ${n} Gold camos`)) bad.push(`${type}: ${t}`);
         const l = await lock('PLATINUM');
-        if (!l.includes(`0/${n} `)) bad.push(`${type} lock: ${l}`);
+        if (!l.includes(`this weapon's Gold · 0/${n} `)) bad.push(`${type} lock: ${l}`);
     }
     check('Launch Gold counts per class (SMG 5, Shotgun 2, LMG 3, Marksman 3, Sniper 3, Pistol 4, Launcher 4)', !bad.length, bad.join(' | '));
 
@@ -86,6 +86,7 @@ const check = (label, ok, detail = '') => {
     // ---------------------------------------------------------------
     console.log('\n3. Platinum lock (N Golds in the class)');
     const sixAR = Object.fromEntries(ARS.slice(0, 6).map(g => [g, { gold: true }]));
+    check('Test setup: the M4 is one of the six', ARS.slice(0, 6).includes('M4'));
     await open({ camos: { track: sixAR }, ui: ui('M4') });
     check('6 AR Golds → "LOCKED · 6/8 Assault Rifle Golds"', (await lock('PLATINUM')) === 'LOCKED · 6/8 Assault Rifle Golds');
     const d = await detail('PLATINUM');
@@ -102,11 +103,12 @@ const check = (label, ok, detail = '') => {
     check('All 9 still shows 8/8 (capped)', (await lock('PLATINUM')) === '✓ OPEN · 8/8 Assault Rifle Golds');
     // Live: ticking Gold on this gun's page updates its own Platinum line
     await open({ camos: { track: { M4: ELEVEN, ...Object.fromEntries(ARS.filter(g => g !== 'M4').slice(0, 7).map(g => [g, { gold: true }])) } }, ui: ui('M4') });
-    check('7 others + M4 not yet → 7/8', (await lock('PLATINUM')) === 'LOCKED · 7/8 Assault Rifle Golds');
+    check('7 others + M4 not yet → its own Gold and 7/8', (await lock('PLATINUM')) === 'LOCKED · needs this weapon\'s Gold · 7/8 Assault Rifle Golds');
     await tick('GOLD');
     check('Ticking M4 Gold opens Platinum live', (await lock('PLATINUM')) === '✓ OPEN · 8/8 Assault Rifle Golds');
     await open({ camos: { track: { 'FSS CARBON EDGE 1095': { gold: true } } }, ui: ui('ZLR TALONHAWK') });
-    check('Melee: 1 Gold on any melee opens it (even from the other melee weapon)', (await lock('PLATINUM')) === '✓ OPEN · 1/1 Melee Golds');
+    check('Melee: a Gold on the other melee weapon isn\'t enough, it needs its own', (await lock('PLATINUM')) === 'LOCKED · needs this weapon\'s Gold'
+        && await row('PLATINUM').locator('.camo-lock-detail').isHidden());
     await page.screenshot({ path: path.join(outDir, 'locks-melee.png'), fullPage: false });
 
     // ---------------------------------------------------------------
@@ -114,8 +116,8 @@ const check = (label, ok, detail = '') => {
     await open({ camos: { track: nGuns(12, ['platinum']) }, ui: ui('M4') });
     check('12 Platinums → "LOCKED · 12/33 Platinum camos (any weapon)"', (await lock('HARMONIC BREAK')) === 'LOCKED · 12/33 Platinum camos (any weapon)');
     check('Notes that Season 1 guns are counted', /Season 1 guns included/.test(await row('HARMONIC BREAK').locator('.camo-lock-note').textContent()));
-    await open({ camos: { track: { ...nGuns(32, ['platinum']), [MELEE[1]]: { gold: true } } }, ui: ui(MELEE[0]) }); // (a melee Gold opens Platinum here)
-    check('32 → still locked', (await lock('HARMONIC BREAK')) === 'LOCKED · 32/33 Platinum camos (any weapon)');
+    await open({ camos: { track: { ...nGuns(32, ['platinum']), [MELEE[0]]: { gold: true } } }, ui: ui(MELEE[0]) }); // (its Gold opens Platinum here)
+    check('32, none here → needs both', (await lock('HARMONIC BREAK')) === 'LOCKED · needs this weapon\'s Platinum · 32/33 Platinum camos (any weapon)');
     await tick('PLATINUM');
     check('Ticking the 33rd Platinum here opens it live', (await lock('HARMONIC BREAK')) === '✓ OPEN · 33/33 Platinum camos (any weapon)' && await lockOpen('HARMONIC BREAK'));
 
@@ -233,18 +235,29 @@ const check = (label, ok, detail = '') => {
     for (const [type, guns] of Object.entries(data.byType)) {
         const need = await page.evaluate(g => Object.assign({}, ...Object.values(window.MW4_TRACKER_DATA.weapons))[g].track.find(c => c.id === 'platinum').gate.need, guns[0]);
         const golds = (n) => Object.fromEntries(guns.slice(0, n).map(g => [g, { gold: true }]));
-        await open({ camos: { track: golds(need - 1) }, ui: ui(guns[guns.length - 1]) });
+        await open({ camos: { track: golds(need - 1) }, ui: ui(guns[0]) });
         if (!await isLocked('PLATINUM')) wrong.push(`${type}: open at ${need - 1}`);
-        await open({ camos: { track: golds(need) }, ui: ui(guns[guns.length - 1]) });
+        await open({ camos: { track: golds(need) }, ui: ui(guns[0]) });
         if (await isLocked('PLATINUM')) wrong.push(`${type}: locked at ${need}`);
+        // enough Golds in the class, but not on this weapon
+        const last = guns[guns.length - 1];
+        await open({ camos: { track: golds(need) }, ui: ui(last) });
+        if (guns.length > need && !(await isLocked('PLATINUM') && /^LOCKED · needs this weapon's Gold( · .* ✓)?$/.test(await lock('PLATINUM')))) wrong.push(`${type}: open without its own Gold`);
     }
-    check('Every class: Platinum is locked one Gold short of the launch count, and opens at it', !wrong.length, wrong.join(', '));
+    check('Every class: Platinum is locked one Gold short of the launch count, opens at it, and always needs the weapon\'s own Gold', !wrong.length, wrong.join(', '));
     const launch = await page.evaluate(() => Object.values(window.MW4_TRACKER_DATA.weapons).map(w => Object.values(w)[0].track.find(c => c.id === 'platinum').gate.need));
     check('The launch counts add up to the 33 launch weapons', launch.reduce((a, b) => a + b, 0) === 33, launch.join());
     await open({ camos: { track: nGuns(32, ['platinum']) }, ui: ui(data.all[0]) });
     check('Harmonic Break: locked at 32 Platinums', await isLocked('HARMONIC BREAK'));
     await open({ camos: { track: nGuns(33, ['platinum']) }, ui: ui(data.all[36]) });
-    check('…open at 33, on any weapon', await box('HARMONIC BREAK').isEnabled());
+    check('…at 33 a weapon without its own Platinum stays locked, and says so', await isLocked('HARMONIC BREAK')
+        && (await lock('HARMONIC BREAK')) === 'LOCKED · needs this weapon\'s Platinum · 33/33 Platinum camos (any weapon) ✓', await lock('HARMONIC BREAK'));
+    await page.evaluate(() => document.querySelector('.camo-row[data-key="harmonic"]').scrollIntoView({ block: 'end' }));
+    await page.screenshot({ path: path.join(outDir, 'locks-own-platinum.png') });
+    await open({ camos: { track: nGuns(33, ['platinum']) }, ui: ui(data.all[0]) });
+    check('…and opens on one that has it', await box('HARMONIC BREAK').isEnabled());
+    await untick('PLATINUM');
+    check('Unticking that Platinum locks it again', await isLocked('HARMONIC BREAK'));
 
     console.log('\n9. Weapon levels lock Military, Special and Prestige once a level is set');
     await open({ camos: { track: {} }, levels: { M4: { stage: 0, level: 30 } }, ui: ui('M4') });

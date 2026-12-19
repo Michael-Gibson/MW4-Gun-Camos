@@ -102,6 +102,35 @@ const check = (label, ok, detail = '') => {
     check('…and unticking takes it away', !/gradient/.test((await look(row('PLATINUM'))).img));
 
     // ---------------------------------------------------------------
+    console.log('\n1b. PRESTIGE tab: the four Pyroclast camos');
+    const PYRO = [['PYROCLAST', 'pyroclast'], ['PYROCLAST TERMINUS', 'pyroclast-terminus'], ['PYROCLAST SCATTER', 'pyroclast-scatter'], ['PYROCLAST CASCADE', 'pyroclast-cascade']];
+    const prestigeUi = { mode: 'prestige', view: 'detail', gun: M4 };
+    await open({ camos: { prestige: { [M4]: { 0: true, 1: true, 2: true, 3: true } } }, ui: prestigeUi });
+    for (const [name, id] of PYRO) {
+        const l = await look(row(name));
+        check(`${name} earned: its own picture is the box's background`, l.img.includes(`camo-swatches/${id}.svg`) && (await row(name).getAttribute('class')).includes('done'), l.img);
+    }
+    const pics = await page.evaluate(ids => Promise.all(ids.map(id => new Promise(res => {
+        const im = new Image();
+        im.onload = () => res(im.naturalWidth === 420);
+        im.onerror = () => res(false);
+        im.src = `camo-swatches/${id}.svg`;
+    }))), PYRO.map(p => p[1]));
+    check('All 4 pictures load', pics.every(Boolean), pics.join());
+    const moves = [];
+    for (const [name] of PYRO) moves.push(await row(name).evaluate(n => { const c = getComputedStyle(n, '::after'); return `${c.animationName} ${c.animationDuration}`; }));
+    check('As in game: Pyroclast is still, Terminus moves, Scatter and Cascade move faster', /^none/.test(moves[0]) && moves[1] === 'camo-sheen 5s'
+        && moves[2] === 'camo-sheen 2.6s' && moves[3] === 'camo-sheen 2.6s', moves.join());
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(outDir, 'camo-looks-prestige.png') });
+    await open({ camos: { prestige: { [M4]: { 0: true } } }, ui: prestigeUi });
+    check('Not earned: no picture', /svg/.test((await look(row('PYROCLAST'))).img) && !/svg/.test((await look(row('PYROCLAST TERMINUS'))).img));
+    await row('PYROCLAST TERMINUS').locator('input').check();
+    await page.waitForTimeout(100);
+    check('Ticking one shows it straight away', /pyroclast-terminus/.test((await look(row('PYROCLAST TERMINUS'))).img));
+
+    // ---------------------------------------------------------------
     console.log('\n2. MASTERY tab: all 9 Mastery camos');
     const mastery = Object.fromEntries(data.mastery.flatMap(m => m.camos).map(id => [id, { done: true, progress: 0 }]));
     await open({ camos: { track: others }, mastery, ui: { mode: 'mastery', view: 'detail' } });
@@ -190,6 +219,8 @@ const check = (label, ok, detail = '') => {
     await open({ camos: { track: { [M4]: full, ...others } }, ui: { mode: 'track', view: 'detail', gun: M4, trackMode: 'mp' } });
     check('With reduced motion asked for, nothing moves', (await look(row('HARMONIC BREAK'), '::after')).anim === 'none'
         && (await look(row('DIVERGENCE'), '::before')).anim === 'none');
+    await open({ camos: { prestige: { [M4]: { 0: true, 1: true, 2: true, 3: true } } }, ui: prestigeUi });
+    check('…nor on the Prestige tab', (await look(row('PYROCLAST CASCADE'), '::after')).anim === 'none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     // ---------------------------------------------------------------
@@ -199,6 +230,9 @@ const check = (label, ok, detail = '') => {
     check('No sideways page scroll', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     await row('HARMONIC BREAK').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(outDir, 'camo-looks-phone.png') });
+    await open({ camos: { prestige: { [M4]: { 0: true, 1: true, 2: true, 3: true } } }, ui: prestigeUi });
+    await row('PYROCLAST SCATTER').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(outDir, 'camo-looks-prestige-phone.png') });
     await open({ camos: { track: others }, mastery, ui: { mode: 'mastery', view: 'detail' } });
     check('Phone MASTERY: no sideways scroll, and each swatch stays inside its card', await page.evaluate(() =>
         document.documentElement.scrollWidth <= document.documentElement.clientWidth

@@ -318,15 +318,15 @@ const check = (label, ok, detail = '') => {
     for (const b of ['MILITARY', 'SPECIAL', 'COMPLETIONIST']) await q.locator(`[data-qt="band:${b}"]`).click();
     check(`MILITARY, then SPECIAL, then COMPLETIONIST picks everything (${(data.all.length - 1) * 14 - 2})`, await picks() === (data.all.length - 1) * 14 - 2, String(await picks()));
     await qcell(G2, 'sp3').click();
-    check('Unpicking one Special takes just that gun\'s Gold with it', (await pickedKeys(G2)).join() === 'mil1,mil2,mil3,mil4,mil5,mil6,mil7,mil8,sp1,sp2,platinum,harmonic', (await pickedKeys(G2)).join());
+    check('Unpicking one Special takes that gun\'s Gold, Platinum and Harmonic Break with it', (await pickedKeys(G2)).join() === 'mil1,mil2,mil3,mil4,mil5,mil6,mil7,mil8,sp1,sp2', (await pickedKeys(G2)).join());
     await page.mouse.move(5, 5);
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(outDir, 'quick-tick-groups.png') });
     await q.locator('.qt-tick').click();
     await page.waitForTimeout(200);
     s = (await saved()).camos.track;
-    check('TICK saves the group picks (everything, but no Gold or third Special on the M4)', data.all.every(g => s[g]?.harmonic && s[g]?.platinum && s[g]?.mil8)
-        && data.all.filter(g => !s[g].gold).join() === G2 && !s[G2].sp3);
+    check('TICK saves the group picks (everything, but no third Special or anything after it on the M4)', data.all.every(g => s[g]?.mil8)
+        && ['gold', 'platinum', 'harmonic', 'sp3'].every(k => data.all.filter(g => !s[g][k]).join() === G2));
 
     // Prestige tab: no Military, so no bands and no Military option
     await open({ camos: {}, ui: { mode: 'prestige', view: 'detail', gun: G } });

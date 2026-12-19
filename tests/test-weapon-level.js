@@ -98,8 +98,8 @@ const check = (label, ok, detail = '') => {
     check('PRESTIGE 1: asks for "Level in Prestige 1" and explains the restart',
         (await menu().locator('.level-menu-label').textContent()) === 'Level in Prestige 1' && (await menu().locator('.level-menu-help').textContent()).includes('restarts the weapon at level 1'));
     await stageBtn('PRESTIGE MASTER').click();
-    check('PRESTIGE MASTER: asks for "Prestige Master level", up to 250',
-        (await menu().locator('.level-menu-label').textContent()) === 'Prestige Master level' && (await menu().locator('.level-menu-input').getAttribute('max')) === '250');
+    check('PRESTIGE MASTER: asks for "Prestige Master level", up to 1000',
+        (await menu().locator('.level-menu-label').textContent()) === 'Prestige Master level' && (await menu().locator('.level-menu-input').getAttribute('max')) === '1000');
     await page.screenshot({ path: path.join(outDir, 'level-menu-master.png') });
     await menu().locator('.level-menu-cancel').click();
     check('CANCEL closes it without saving', !(await menuOpen()) && !((await saved()) || {}).levels?.M4);
@@ -203,9 +203,21 @@ const check = (label, ok, detail = '') => {
     };
     check('Empty: "Enter a level from 1 to 150." and the menu stays open', (await tryLevel('NO', '')) === 'Enter a level from 1 to 150.');
     check('0 is refused', (await tryLevel('NO', 0)) === 'Enter a level from 1 to 150.');
-    check('151 when not prestiged is refused', (await tryLevel('NO', 151)) === 'Enter a level from 1 to 150.');
-    check('251 in Prestige Master: "Enter a level from 1 to 250."', (await tryLevel('PRESTIGE MASTER', 251)) === 'Enter a level from 1 to 250.');
+    check('262 when not prestiged is refused, and says where it goes', (await tryLevel('NO', 262)) === 'Enter a level from 1 to 150. Above that, pick PRESTIGE MASTER.'
+        && (await tryLevel('PRESTIGE 1', 151)) === 'Enter a level from 1 to 150. Above that, pick PRESTIGE MASTER.');
+    check('1001 in Prestige Master: "Enter a level from 1 to 1000."', (await tryLevel('PRESTIGE MASTER', 1001)) === 'Enter a level from 1 to 1000.');
     check('Nothing was saved', !((await saved()) || {}).levels?.AXION);
+    // The owner's knife is at 262: past the last reward at 250
+    for (const n of [262, 1000]) {
+        await open(track('FSS CARBON EDGE 1095'));
+        await setLevel('PRESTIGE MASTER', n);
+        await page.reload();
+        const pm = await listItem('FSS CARBON EDGE 1095').locator('.gun-badge').textContent();
+        check(`A knife at Prestige Master ${n} is saved, shown and kept after a reload`, (await saved()).levels['FSS CARBON EDGE 1095'].level === n
+            && pm === `PM ${n}` && (await value()) === `Prestige Master · LV ${n}` && (await saved()).camos.prestige['FSS CARBON EDGE 1095']['3'] === true, `${pm} ${await value()}`);
+        await page.screenshot({ path: path.join(outDir, `weapon-level-pm${n}.png`) });
+    }
+    await open(track('AXION'));
     await setLevel('NO', 33.7);
     check('33.7 is saved as 33', (await saved()).levels.AXION.level === 33);
 

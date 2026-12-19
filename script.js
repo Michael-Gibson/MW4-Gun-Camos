@@ -189,14 +189,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Weapon level + prestige per gun (the SET LEVEL menu): levels[gun] = { stage, level }
     //   stage 0 = not prestiged (level 1-150), 1 = Prestige 1 (level restarted, 1-150),
-    //   2 = Prestige Master (level keeps counting, 1-250).
+    //   2 = Prestige Master (level keeps counting past the last camo at 250: the owner's knife is at 262).
+    //       1000 is room to spare, not a known cap.
     const PRESTIGE_STAGES = [
         { label: 'NO', name: 'Not prestiged', levelLabel: 'Weapon level', max: 150,
             help: 'Your current weapon level.' },
         { label: 'PRESTIGE 1', name: 'Prestige 1', levelLabel: 'Level in Prestige 1', max: 150,
             help: 'Prestiging restarts the weapon at level 1. Type the level it\'s on now.' },
-        { label: 'PRESTIGE MASTER', name: 'Prestige Master', levelLabel: 'Prestige Master level', max: 250,
-            help: 'Reaching max level again in Prestige 1 starts Prestige Master. Type the level shown (up to 250).' }
+        { label: 'PRESTIGE MASTER', name: 'Prestige Master', levelLabel: 'Prestige Master level', max: 1000,
+            help: 'Reaching max level again in Prestige 1 starts Prestige Master. Type the level shown (up to 1000).' }
     ];
     const normLevelEntry = (v) => {
         // A plain number is a level typed in before prestige was asked (not prestiged)
@@ -652,11 +653,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Camos with a look-alike background (styles.css, "CAMO LOOKS"): shown on the box once earned
     const CAMO_LOOKS = new Set(['gold', 'platinum', 'harmonic', 'divergence',
         'mercurial-drift', 'polyatomic-reforged', 'orion-reforged', 'chiral', 'ripple-tide', 'helio',
-        'parallax', 'damascus-reforged', 'empyros']);
-    // animated in game: 'anim' = a moving sheen, 'shift' = the colours shift too
+        'parallax', 'damascus-reforged', 'empyros', 'pyroclast', 'pyroclast-terminus', 'pyroclast-scatter', 'pyroclast-cascade']);
+    // animated in game: 'anim' = a moving sheen, 'shift' = the colours shift too, 'fast' = "rapidly animated"
     const CAMO_MOTION = { harmonic: 'anim', divergence: 'anim shift', 'mercurial-drift': 'anim shift', 'polyatomic-reforged': 'anim',
         'orion-reforged': 'anim shift', chiral: 'anim', 'ripple-tide': 'anim', helio: 'anim', parallax: 'anim shift',
-        'damascus-reforged': 'anim', empyros: 'anim' };
+        'damascus-reforged': 'anim', empyros: 'anim',
+        'pyroclast-terminus': 'anim', 'pyroclast-scatter': 'anim fast', 'pyroclast-cascade': 'anim fast' };
     // Camos with a real in-game swatch: camo-swatches/<id>.png, cropped from the owner's screenshot of the
     // in-game MASTERY menu (16 Dec 2026). They replace the CSS look-alike (which stays as the fallback);
     // a real picture isn't hue-shifted, so 'shift' is dropped and only the sheen stays.
@@ -1243,6 +1245,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const gate = camo.gate;
         if (!gate) return null;
         const tag = (open) => (open ? '✓ OPEN' : 'LOCKED');
+        // Platinum and Harmonic Break: enough of the camo before it, and this weapon's own one too
+        const withOwn = (own, enough, count, name) => ({
+            open: own && enough,
+            text: own ? `${tag(enough)} · ${count}` : [`LOCKED · needs this weapon's ${name}`, count && `${count}${enough ? ' ✓' : ''}`].filter(Boolean).join(' · ')
+        });
         if (gate.kind === 'weapon') {
             // Counted apart, as the game does: "8/8 Military + 2/3 Special done"
             const counts = [['MILITARY', 'Military'], ['SPECIAL', 'Special']].map(([section, label]) => {
@@ -1255,9 +1262,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (gate.kind === 'classGold') {
             const guns = weaponsByType[gunTypeOf[gunName]] || [];
             const golds = guns.filter(g => has(g, 'gold')).length;
-            const open = golds >= gate.need;
-            const status = { open, text: `${tag(open)} · ${Math.min(golds, gate.need)}/${gate.need} ${gate.label} Golds` };
-            if (!open) {
+            const own = has(gunName, 'gold');
+            const justOwn = gate.need === 1; // Melee: the weapon's own Gold is all it takes
+            const enough = justOwn || golds >= gate.need;
+            const count = justOwn && !own ? '' : `${Math.min(golds, gate.need)}/${gate.need} ${gate.label} Golds`;
+            const status = { ...withOwn(own, enough, count, 'Gold'), enough };
+            if (!enough) {
                 const missing = guns.filter(g => !has(g, 'gold'));
                 status.detail = `Need ${gate.need - golds} more · no Gold yet: ${listGuns(missing)}`;
             }
@@ -1265,10 +1275,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (gate.kind === 'platinumTotal') {
             const n = allGuns.filter(g => has(g, 'platinum')).length;
-            const open = n >= gate.need;
+            const count = `${Math.min(n, gate.need)}/${gate.need} Platinum camos (any weapon)`;
             return {
-                open,
-                text: `${tag(open)} · ${Math.min(n, gate.need)}/${gate.need} Platinum camos (any weapon)`,
+                ...withOwn(has(gunName, 'platinum'), n >= gate.need, count, 'Platinum'),
                 note: 'Counts every weapon here, Season 1 guns included (not officially confirmed).'
             };
         }
@@ -1289,8 +1298,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ----- Prerequisites: a camo can't be ticked before what it needs is done -----
     //   Gold           - this weapon's 8 Military and 3 Special camos
-    //   Platinum       - as many Golds in the class as it had weapons at launch (any of its weapons)
-    //   Harmonic Break - 33 Platinums on any weapons
+    //   Platinum       - this weapon's Gold, and as many Golds in the class as it had weapons at launch
+    //   Harmonic Break - this weapon's Platinum, and 33 Platinums on any weapons
     //   Military, Special, Prestige - the weapon level or prestige, once SET LEVEL says what it is
     //                    (no level set = not known, so the box stays open)
     // Only ticking is stopped: what's already ticked stays, and can be unticked.
@@ -2112,7 +2121,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const max = PRESTIGE_STAGES[stage].max;
             const level = Math.floor(Number(input.value));
             if (!input.value.trim() || !(level >= 1 && level <= max)) {
-                error.textContent = `Enter a level from 1 to ${max}.`;
+                const master = PRESTIGE_STAGES[2];
+                error.textContent = `Enter a level from 1 to ${max}.`
+                    + (level > max && level <= master.max ? ` Above that, pick ${master.label}.` : '');
                 error.hidden = false;
                 input.focus();
                 return;
@@ -2314,7 +2325,8 @@ document.addEventListener('DOMContentLoaded', () => {
             row.dataset.key = key;
             if (camo.tier) row.classList.add('milestone', `tier-${camo.tier}`);
             // Earned camos that have a look-alike pattern show it as the box's background
-            if (isTrack && CAMO_LOOKS.has(key)) row.classList.add(...camoLookClass(key).split(' '));
+            const lookId = isTrack ? key : camo.look; // the Pyroclast camos name theirs in the data
+            if (CAMO_LOOKS.has(lookId)) row.classList.add(...camoLookClass(lookId).split(' '));
 
             const checkbox = document.createElement('input');
             checkbox.type = 'checkbox';
@@ -6736,7 +6748,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             mode.camos.forEach((c, i) => {
                 const prev = i ? mode.camos[i - 1] : null;
-                const open = prev ? getMastery(prev.id).done : true; // the first one opens with Divergence
+                // The first one opens with Divergence, the others with the one before. Until then its box and
+                // counter are locked; what's already there stays, and can be taken off.
+                const open = prev ? getMastery(prev.id).done : gateReady;
+                const why = prev ? `LOCKED · needs ${prev.name}` : `LOCKED · needs ${masteryGate.name} (${hb}/${need} Harmonic Breaks)`;
                 const target = toCount(c.target);
 
                 const card = el('div', 'mastery-card');
@@ -6764,6 +6779,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let fill = null;
                 let status = null;
                 let minus = null;
+                let plus = null;
                 if (target) {
                     const prog = el('div', 'mastery-progress');
                     const counts = el('div', 'mat-counts');
@@ -6776,7 +6792,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     input.inputMode = 'numeric';
                     input.className = 'text-input mat-num mastery-num';
                     input.setAttribute('aria-label', `${c.name} progress`);
-                    const plus = el('button', 'step-button', '+');
+                    plus = el('button', 'step-button', '+');
                     plus.type = 'button';
                     plus.title = 'One more (Shift: 10 more)';
                     [minus, input, plus].forEach(n => counts.appendChild(n));
@@ -6809,10 +6825,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const sync = () => {
                     const m = getMastery(c.id);
                     doneCb.checked = m.done;
+                    const shut = !open && !m.done;
+                    doneCb.disabled = shut;
+                    card.title = shut ? why : '';
                     card.className = `mastery-card ${m.done ? `done tier-${c.tier || 'm1'}` : (open ? 'current' : 'locked')}${m.done && CAMO_LOOKS.has(c.id) ? ` ${camoLookClass(c.id)}` : ''}`;
                     if (!target) return;
                     if (document.activeElement !== input) input.value = m.progress;
                     minus.disabled = m.progress <= 0;
+                    plus.disabled = input.disabled = shut;
                     const pct = m.done ? 100 : Math.min(100, (m.progress / target) * 100);
                     fill.style.width = `${pct}%`;
                     status.textContent = m.done ? '✓ DONE' : `${fmtNum(Math.max(0, target - m.progress))} LEFT`;
@@ -6913,7 +6933,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const platinumShut = (gun) => {
             const camo = getGunCamos('track', gun).find(c => c.id === 'platinum');
             const status = camo && getLockStatus(gun, camo);
-            return Boolean(status && !status.open);
+            return Boolean(status && !status.enough);
         };
         const closest = (guns, tier) => guns.map(gun => ({ gun, steps: camosTo(gun, tier), shut: tier === 'platinum' && platinumShut(gun) }))
             .sort((a, b) => a.steps - b.steps || Number(a.shut) - Number(b.shut));
@@ -6928,14 +6948,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const list = closest(left, 'gold');
             gates.push({
                 id: `gold-${type}`, type, name: type, have, need: gate.need, unit: 'GOLD', word: 'Gold', tier: 'gold',
-                text: `Opens Platinum on every ${gate.label} weapon.`, guns: list, steps: sum(list, gate.need - have)
+                text: `Opens Platinum on every ${gate.label} weapon that has its Gold.`, guns: list, steps: sum(list, gate.need - have)
             });
         });
         gates.sort((a, b) => a.steps - b.steps);
         // The account-wide ones that aren't open yet
         let later = false;
         [
-            ['platinum', 'platinumTotal', 'PLATINUM', 'Platinum', 'HARMONIC BREAK', 'Opens Harmonic Break on every weapon.'],
+            ['platinum', 'platinumTotal', 'PLATINUM', 'Platinum', 'HARMONIC BREAK', 'Opens Harmonic Break on every weapon that has its Platinum.'],
             ['harmonic', 'harmonicTotal', 'HARMONIC', 'Harmonic Break', 'DIVERGENCE + MASTERY', 'Earns Divergence and opens the Mastery camos.']
         ].forEach(([tier, kind, unit, word, name, text]) => {
             const gate = gateOf(allGuns[0], kind), have = countTrackChecked(tier);

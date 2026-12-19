@@ -680,13 +680,14 @@ const buildCompletionist = (type, gun) => {
         {
             id: "platinum", name: "PLATINUM", tier: "platinum",
             challenge: withWz({ ...(c.platinum || empty), ...(over.platinum || {}) }, wz.platinum),
-            unlock: `Opens after ${goldNeeded} Gold camo${goldNeeded === 1 ? "" : "s"} on ${label} weapons`,
+            unlock: goldNeeded === 1 ? "Opens after this weapon's Gold camo"
+                : `Opens after ${goldNeeded} Gold camos on ${label} weapons, including this one`,
             gate: { kind: "classGold", need: goldNeeded, label }
         },
         {
             id: "harmonic", name: "HARMONIC BREAK", tier: "harmonic",
             challenge: withWz({ ...(c.harmonic || empty), ...(over.harmonic || {}) }, wz.harmonic),
-            unlock: `Opens after ${platinumNeededForHarmonic} Platinum camos on any weapons (account-wide)`,
+            unlock: `Opens after ${platinumNeededForHarmonic} Platinum camos on any weapons, including this one`,
             gate: { kind: "platinumTotal", need: platinumNeededForHarmonic }
         },
         {
@@ -761,17 +762,18 @@ const masteryModes = [
 // WEAPON PRESTIGE (official progression blog, 19 Oct 2026; ~8 guides agree):
 //   - Each gun can be prestiged ONCE, after reaching its max level. Its level restarts at 1.
 //   - Reaching max level again in Prestige 1 moves the gun into Prestige Master
-//     automatically. The level carries on counting from there (up to 250).
+//     automatically. The level carries on counting from there, past the last reward at 250.
 //   - A prestiged gun has passed every Military level, so all Military camos are done.
 // `req` is what the WEAPON LEVEL menu checks: stage 1 = Prestige 1, stage 2 = Prestige Master,
 // plus an optional Prestige Master level. Positions are the saved keys: don't reorder.
+// `look` is the picture the box gets once earned: camo-swatches/<look>.svg (tools/make-pyroclast-looks.js).
 // Scatter: 150 (official blog, codcentral in-game text, 7 guides); codmunity's 160 is wrong.
 const modeCamos = {
     prestige: [
-        { name: "PYROCLAST", challenge: "Reach Weapon Prestige 1", req: { stage: 1 }, tier: "p1" },
-        { name: "PYROCLAST TERMINUS", challenge: "Reach Weapon Prestige 1 Max Level (this moves the gun into Prestige Master)", req: { stage: 2 }, tier: "p2" },
-        { name: "PYROCLAST SCATTER", challenge: "Reach Weapon Prestige Master Level 150", req: { stage: 2, level: 150 }, tier: "p3" },
-        { name: "PYROCLAST CASCADE", challenge: "Reach Weapon Prestige Master Level 250", req: { stage: 2, level: 250 }, tier: "p4" }
+        { name: "PYROCLAST", challenge: "Reach Weapon Prestige 1", req: { stage: 1 }, tier: "p1", look: "pyroclast" },
+        { name: "PYROCLAST TERMINUS", challenge: "Reach Weapon Prestige 1 Max Level (this moves the gun into Prestige Master)", req: { stage: 2 }, tier: "p2", look: "pyroclast-terminus" },
+        { name: "PYROCLAST SCATTER", challenge: "Reach Weapon Prestige Master Level 150", req: { stage: 2, level: 150 }, tier: "p3", look: "pyroclast-scatter" },
+        { name: "PYROCLAST CASCADE", challenge: "Reach Weapon Prestige Master Level 250", req: { stage: 2, level: 250 }, tier: "p4", look: "pyroclast-cascade" }
     ]
 };
 

@@ -67,6 +67,8 @@ const diffKeys = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(
     await page.evaluate(KEY => {
         const s = JSON.parse(localStorage.getItem(KEY));
         s.camos.track = { 'M4': { mil1: true, mil2: true, sp1: true, gold: true, harmonic: true }, 'CSG-35': { sp2: true }, 'HAN 86': { harmonic: true } };
+        // 33 Harmonic Breaks: Mastery is open
+        Object.values(window.MW4_TRACKER_DATA.weaponsByType).flat().slice(0, 33).forEach(g => { s.camos.track[g] = { ...s.camos.track[g], harmonic: true }; });
         s.camos.prestige = { 'M4': { '0': true } };
         s.challenges = [
             { id: 'c1', title: 'Bank $1,000,000', type: 'money', target: 1000000, current: 250000, unit: '', items: [], note: 'by Friday', createdAt: 1, completedAt: 0 },
@@ -84,7 +86,7 @@ const diffKeys = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(
     await page.keyboard.press('Tab');
     await mcard('CHIRAL').locator('.mastery-num').fill('1234');
     await page.keyboard.press('Tab');
-    await mcard('EMPYROS').locator('.mastery-done input').check();
+    for (const n of ['PARALLAX', 'DAMASCUS REFORGED', 'EMPYROS']) await mcard(n).locator('.mastery-done input').check(); // in order: each opens the next
 
     // DMZ weapons: Gunsmith + manuals + blueprint (UI)
     await go({ mode: 'loadout', view: 'detail', dmzView: 'weapons', dmzGun: null });
@@ -170,11 +172,11 @@ const diffKeys = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(
     check('Camo Track: M4 Gold checked', await page.locator('#rightPanel .camo-card, #rightPanel label', { hasText: 'GOLD' }).locator('input[type=checkbox]').first().isChecked().catch(() => false)
         || /GOLD/.test(await page.locator('#rightPanel').innerText()));
     const m4 = await page.locator('.gun-list-item', { hasText: 'M4' }).first().innerText();
-    check('Camo Track: M4 count 5/15 in the list', m4.includes('5/15'), m4.replace(/\n/g, ' '));
+    check('Camo Track: M4 count 6/15 in the list (Divergence included)', m4.includes('6/15'), m4.replace(/\n/g, ' '));
     await go({ mode: 'mastery', view: 'detail' });
     check('Mastery: Mercurial done, Chiral 1,234/2,500, Empyros done', (await mcard('MERCURIAL DRIFT').getAttribute('class')).includes('done')
         && (await mcard('CHIRAL').locator('.mastery-num').inputValue()) === '1234' && (await mcard('EMPYROS').getAttribute('class')).includes('done'));
-    check('Mastery: Divergence counts 2 Harmonic Breaks', (await page.locator('.mastery-gate-count').textContent()) === '2 / 33 HARMONIC BREAKS');
+    check('Mastery: Divergence counts the 33 Harmonic Breaks', (await page.locator('.mastery-gate-count').textContent()) === '✓ 33 HARMONIC BREAKS');
     await go({ mode: 'loadout', dmzView: 'weapons', dmzGun: null });
     check('DMZ: AXION unlocked at Gunsmith, ODEN War Spoils', (await dcard('AXION').locator('.gunsmith-toggle').textContent()) === '✓ GUNSMITH'
         && (await dcard('ODEN').getAttribute('class')).includes('dmz-camo'));

@@ -41,11 +41,11 @@
 .tier-m2 { --t: #ff8a4c; --t-bg: #381d0e; --t-text: #ffdcc6; }
 .tier-m3 { --t: #ff4f8b; --t-bg: #3b0e21; --t-text: #ffd3e2; }
 
-/* Prestige (Pyroclast lava ramp) */
-.tier-p1 { --t: #d9541c; --t-bg: #33150a; --t-text: #ffc9b0; }
-.tier-p2 { --t: #f07a22; --t-bg: #36200b; --t-text: #ffd8b5; }
-.tier-p3 { --t: #f7a531; --t-bg: #382a0c; --t-text: #ffe6bd; }
-.tier-p4 { --t: #ffd75e; --t-bg: #3a3210; --t-text: #fff3c4; }
+/* Prestige: the Pyroclast camos, black scales that get greener (silver, olive lime, lime, neon mint) */
+.tier-p1 { --t: #aab3ad; --t-bg: #1d201e; --t-text: #e4e9e6; }
+.tier-p2 { --t: #7c9a3a; --t-bg: #1c220f; --t-text: #dbe8bd; }
+.tier-p3 { --t: #8fe01a; --t-bg: #1c2e08; --t-text: #e2ffb8; }
+.tier-p4 { --t: #b9ffb0; --t-bg: #12401a; --t-text: #eaffe6; }
 
 /* ===== BASE ===== */
 * { box-sizing: border-box; }
@@ -2445,7 +2445,7 @@ button.toast:hover .toast-view { color: var(--accent); }
 /* The camo you're working on next */
 .mastery-card.current { border-left-color: var(--accent); }
 
-/* Needs the camo before it first (still editable) */
+/* Needs the camo before it first: its box and counter are locked */
 .mastery-card.locked { opacity: 0.6; }
 .mastery-card.locked:hover,
 .mastery-card.locked:focus-within { opacity: 1; }
@@ -3797,6 +3797,16 @@ body.map-expanded #gunListContainer { margin-top: 0; }
         conic-gradient(from 45deg, #1fd1c1 25%, #0f6fd6 0 50%, #0a2a8a 0 75%, #19b3a6 0) 0 0 / 28px 28px;
 }
 
+/* ---- Prestige (Pyroclast) ----
+   Our own drawings of the four camos (tools/make-pyroclast-looks.js), made from pictures of them in
+   game: black metal scales that get greener each time. Pyroclast itself doesn't move in game. */
+.look-pyroclast { --look-edge: #aab3ad; --look: url("camo-swatches/pyroclast.svg") right center / 320px; }
+.look-pyroclast-terminus { --look-edge: #7fae2e; --look: url("camo-swatches/pyroclast-terminus.svg") right center / 320px; }
+.look-pyroclast-scatter { --look-edge: #8fe01a; --look: url("camo-swatches/pyroclast-scatter.svg") right center / 320px; }
+.look-pyroclast-cascade { --look-edge: #b9ffb0; --look: url("camo-swatches/pyroclast-cascade.svg") right center / 320px; }
+.camo-look.fast.done::after { animation-duration: 2.6s; }
+.camo-row.camo-look.done[class*="look-pyroclast"] .camo-challenge { color: #eef2ef; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.95); }
+
 /* ---- Real in-game swatches (.has-swatch, all 9 Mastery camos) ----
    camo-swatches/<id>.png: the camo's 124 px tile, cropped from the in-game MASTERY menu.
    The tile sits sharp on the right of the card (fading in from the left), and the card
@@ -4264,11 +4274,22 @@ body.map-expanded #gunListContainer { margin-top: 0; }
 .camo-row.locked:hover { background: var(--panel-2); border-color: var(--line); }
 .camo-row.locked .camo-name, .camo-row.locked .camo-challenge, .camo-row.locked .camo-modes { opacity: 0.6; }
 .camo-row input[type="checkbox"]:disabled { cursor: not-allowed; }
-.camo-row.locked input[type="checkbox"], .qt-cell.locked {
+.camo-row.locked input[type="checkbox"], .mastery-card.locked .mastery-done input, .qt-cell.locked {
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a968f' stroke-width='2.6' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2' fill='%238a968f'/%3E%3Cpath d='M8 11V7.5a4 4 0 0 1 8 0V11'/%3E%3C/svg%3E") center / 13px no-repeat;
     border-color: var(--line-strong);
     border-style: dashed;
 }
+.mastery-card.locked .mastery-done { cursor: not-allowed; }
+.mastery-card.locked .mastery-done input {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-width: 1px;
+    border-radius: 4px;
+    background-size: 12px;
+    cursor: not-allowed;
+}
+.mastery-card.locked .mastery-num:disabled { cursor: not-allowed; }
 .qt-cell.locked { background-size: 12px; border-color: var(--line); opacity: 0.6; cursor: not-allowed; }
 .qt-set.locked { cursor: not-allowed; }
 .qt-set.locked .qt-box { border-style: dashed; opacity: 0.6; }

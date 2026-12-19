@@ -143,6 +143,8 @@ const AR = ['HAN 86', 'M4', 'HYEON BURST', 'KASTOV 762', 'PATRIOT XMR', 'ODEN', 
     const gates = await page.evaluate(() => [...document.querySelectorAll('.next-gate')].map(n => n.dataset.gate));
     check('Every class short of Golds, then the 33 Platinum and 33 Harmonic Break', !gates.includes('gold-MELEE') && gates.filter(g => g.startsWith('gold-')).length === 8
         && gates.slice(-2).join() === 'platinumTotal,harmonicTotal', gates.join());
+    check('It says the weapon needs its own Gold / Platinum too', /Opens Platinum on every Assault Rifle weapon that has its Gold\./.test(await gate('gold-ASSAULT RIFLES').innerText())
+        && /Opens Harmonic Break on every weapon that has its Platinum\./.test(await gate('platinumTotal').innerText()));
     check('It names the closest weapons with the camos left', /Closest: M4 \(1 camo\), ODEN \(2 camos\)/.test((await gate('gold-ASSAULT RIFLES').innerText()).replace(/\s+/g, ' ')), await gate('gold-ASSAULT RIFLES').innerText());
     check('33 Platinum: one done; a weapon whose class is short of Golds says so', /1\/33 PLATINUM/.test(await gate('platinumTotal').innerText())
         && /FSS CARBON EDGE 1095 \(1 camo\), AXION \(1 camo, needs class Golds\)/.test((await gate('platinumTotal').innerText()).replace(/\s+/g, ' ')), await gate('platinumTotal').innerText());

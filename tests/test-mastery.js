@@ -71,14 +71,30 @@ const check = (label, ok, detail = '') => {
     check('All 9 camos: right order, challenge, "After …" and target', !bad.length, bad.join(' | '));
     check('Example: Helio needs 25,000 kills', (await card('HELIO').locator('.mastery-target').textContent()) === '/ 25,000 KILLS'
         && (await status('HELIO')) === '25,000 LEFT');
-    check('Fresh save: first camo in each mode is "current", the rest locked',
-        (await cls('MERCURIAL DRIFT')).includes('current') && (await cls('CHIRAL')).includes('current') && (await cls('PARALLAX')).includes('current')
-        && (await cls('POLYATOMIC REFORGED')).includes('locked') && (await cls('EMPYROS')).includes('locked'));
+    const isShut = async (name) => (await cls(name)).includes('locked') && await card(name).locator('.mastery-done input').isDisabled()
+        && await card(name).locator('.mastery-num').isDisabled() && await card(name).getByRole('button', { name: '+' }).isDisabled();
+    const shut = [];
+    for (const c of data.flatMap(m => m.camos)) if (!await isShut(c.name)) shut.push(c.name);
+    check('Fresh save: all 9 are locked (no Divergence yet): box, counter and +', !shut.length, shut.join());
+    check('…and say what they need', (await card('CHIRAL').getAttribute('title')) === 'LOCKED · needs DIVERGENCE (0/33 Harmonic Breaks)'
+        && (await card('RIPPLE TIDE').getAttribute('title')) === 'LOCKED · needs CHIRAL');
+    await card('CHIRAL').locator('.mastery-done').click({ force: true });
+    check('Clicking a locked one does nothing', !((await saved())?.mastery?.chiral?.done) && !(await cls('CHIRAL')).includes('done'));
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(outDir, 'mastery-locked.png') });
     check('Header 0/9 DONE, columns 0/3', (await page.locator('.mastery-total').textContent()) === '0/9 DONE'
         && (await col('MULTIPLAYER').locator('.recipe-count').textContent()) === '0/3');
 
     // ---------------------------------------------------------------
     console.log('\n3. Progress counters');
+    const hb33 = Object.fromEntries((await page.evaluate(() => Object.values(window.MW4_TRACKER_DATA.weaponsByType).flat())).slice(0, 33).map(g => [g, { harmonic: true }]));
+    const ready = (mastery = {}) => ({ camos: { track: hb33 }, mastery, ui: { mode: 'mastery', view: 'detail' } });
+    await open(ready());
+    check('33 Harmonic Breaks open the first camo in each mode, the rest stay locked',
+        (await cls('MERCURIAL DRIFT')).includes('current') && (await cls('CHIRAL')).includes('current') && (await cls('PARALLAX')).includes('current')
+        && await card('CHIRAL').locator('.mastery-done input').isEnabled() && (await card('CHIRAL').getAttribute('title')) === ''
+        && await isShut('POLYATOMIC REFORGED') && await isShut('EMPYROS'));
     await card('MERCURIAL DRIFT').getByRole('button', { name: '+' }).click();
     check('+ adds 1', (await prog('MERCURIAL DRIFT')) === '1' && (await status('MERCURIAL DRIFT')) === '249 LEFT');
     await card('MERCURIAL DRIFT').getByRole('button', { name: '+' }).click({ modifiers: ['Shift'] });
@@ -112,8 +128,12 @@ const check = (label, ok, detail = '') => {
     await card('CHIRAL').locator('.mastery-done input').uncheck();
     check('Unticking undoes it (progress kept)', !(await cls('CHIRAL')).includes('done') && (await cls('RIPPLE TIDE')).includes('locked')
         && (await saved()).mastery['chiral'].done === false);
-    await card('EMPYROS').locator('.mastery-done input').check();
-    check('A later camo can be ticked even if the one before isn\'t (if you did it already)', (await cls('EMPYROS')).includes('done') && (await cls('EMPYROS')).includes('tier-m3'));
+    check('A later camo can\'t be ticked before the one it needs', await isShut('EMPYROS'));
+    for (const n of ['PARALLAX', 'DAMASCUS REFORGED', 'EMPYROS']) await card(n).locator('.mastery-done input').check();
+    check('…in order they can, right up to Empyros', (await cls('EMPYROS')).includes('done') && (await cls('EMPYROS')).includes('tier-m3'));
+    await card('DAMASCUS REFORGED').locator('.mastery-done input').uncheck();
+    check('Unticking one in the middle keeps the later one, which can still be unticked', (await cls('EMPYROS')).includes('done')
+        && await card('EMPYROS').locator('.mastery-done input').isEnabled() && !(await cls('DAMASCUS REFORGED')).includes('done'));
     await page.reload();
     check('All of it is saved across reload', (await cls('MERCURIAL DRIFT')).includes('done') && (await cls('EMPYROS')).includes('done')
         && (await prog('MERCURIAL DRIFT')) === '250' && !(await cls('CHIRAL')).includes('done'));
@@ -156,6 +176,10 @@ const check = (label, ok, detail = '') => {
     check('Conversion only happens once (unticking sticks after reload)', !(await cls('RIPPLE TIDE')).includes('done'));
     await open({ ui: { mode: 'wz', view: 'detail' } });
     check('An old WARZONE MASTERY tab opens as MASTERY', (await saved()).ui.mode === 'mastery' && await page.locator('.mastery-col').count() === 3);
+    // Progress typed in before this rule: kept, can be taken down but not up while it's locked
+    await open({ mastery: { chiral: { done: false, progress: 40 } }, ui: { mode: 'mastery', view: 'detail' } });
+    check('Progress on a camo that\'s locked now is kept, and − still works', (await prog('CHIRAL')) === '40' && await isShut('CHIRAL')
+        && await card('CHIRAL').getByRole('button', { name: '−' }).isEnabled());
     // The very first save format stored checkboxes as arrays by position
     await open({ camos: { wz: { 'M4': [false, true, false] }, track: { 'M4': [true] } }, ui: { mode: 'mastery', view: 'detail' } });
     check('Oldest save format (arrays) converts too: Damascus Reforged done', (await cls('DAMASCUS REFORGED')).includes('done')
