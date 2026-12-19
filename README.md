@@ -247,6 +247,10 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-19
 
+- **Click a grid square to see it on the map.** Every Hajin square on the Boss Board, Keys and Reference pages (such as **F4**), in the chips and in the text, opens the map at that square with everything in it.
+  - **The way back:** the square's list has a button to the page you came from ("← The Warden"), and puts you back where you had scrolled.
+  - The rest of a card still opens its own page. X01 squares stay plain, as there's no X01 map yet.
+- **Tests:** new `tests/test-grid-links.js` (28 checks); 28 suites.
 - **Platinum needs the weapon's own Gold, and Harmonic Break its own Platinum**, on top of the class Golds and the 33 Platinums. The lock line says which one is missing: "LOCKED · needs this weapon's Gold · 8/8 Assault Rifle Golds ✓". Melee only needs the weapon's own Gold. The NEXT tab's big unlocks say it too.
 - **Mastery camos are locked until the one before is done:** the first in each mode waits for Divergence (33 Harmonic Breaks), the others for the camo before them. The Done box shows a padlock and the counter is locked with it. Camos and progress you already have stay.
 - **Prestige camos look like the camos in game:** an earned Pyroclast, Terminus, Scatter or Cascade box shows its own pattern. They're black metal scales that get greener each time: thin green lines, then glowing shards, flying sparks and streams of neon green. Terminus moves and the last two move faster, as in game. The Prestige colours (weapon list, colour key, badges) went from orange to silver and green to match.

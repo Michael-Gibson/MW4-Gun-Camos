@@ -4394,10 +4394,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // A rarity label you can't click (the Blueprints one cycles the rarity)
     const rarityBadge = (rarity) => el('span', `rarity-tag ${rarity ? `rarity-${rarity}` : 'rarity-none'}`, rarity ? (rarityLabel[rarity] || rarity.toUpperCase()) : 'RARITY ?');
-    const gridChips = (grids) => {
+    // Grid squares as chips. With a map we have (mapId), each one is a button that opens its square on the
+    // map. inRow: the chips sit in a card that is a button itself, so Tab skips them and they don't open it.
+    const gridChips = (grids, mapId, inRow = false) => {
         const wrap = el('span', 'key-grids');
-        (grids || []).forEach(g => wrap.appendChild(el('span', 'key-grid', g)));
+        (grids || []).forEach(g => wrap.appendChild(squareButton(g, 'key-grid', mapId, inRow) || el('span', 'key-grid', g)));
         return wrap;
+    };
+    // null when there's no such square on a map we have (X01 has no map yet)
+    const squareButton = (square, cls, mapId, inRow = false) => {
+        const map = mapId && mapInfo(mapId);
+        if (!map || parseSquare(map, square) !== square) return null;
+        const b = el('button', `${cls} grid-go`, square);
+        b.type = 'button';
+        b.title = `Show ${square} on the map`;
+        b.setAttribute('aria-label', b.title);
+        if (inRow) b.tabIndex = -1;
+        b.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            showSquareOnMap(square);
+        });
+        b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
+        return b;
+    };
+    // A line of text whose grid squares ("... Cheongun Village (F4) ...") can be clicked the same way.
+    // "level B2" is a basement, not a square. Its brackets and commas stay on the same line as the square.
+    const SQUARE_IN_TEXT = /((?<!\b(?:level|floor|basement) )\(?\b[A-Z]\d\b[).,;:]*)/;
+    const squaresText = (tag, cls, text, mapId, inRow = false) => {
+        const node = el(tag, cls);
+        String(text || '').split(SQUARE_IN_TEXT).forEach((part, i) => {
+            const [, before, square, after] = (i % 2 && part.match(/^(\(?)(..)(.*)$/)) || [];
+            const b = square && squareButton(square, 'grid-link', mapId, inRow);
+            if (!b) return node.appendChild(document.createTextNode(part));
+            const together = el('span', 'grid-link-text');
+            together.append(before, b, after);
+            node.appendChild(together);
+        });
+        return node;
     };
 
     const openKey = (id) => {
@@ -4468,7 +4502,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     row.dataset.key = k.id;
                     const top = el('div', 'key-row-top');
                     top.appendChild(el('span', 'key-name', k.name));
-                    top.appendChild(gridChips(k.grids));
+                    top.appendChild(gridChips(k.grids, k.map, true));
                     row.appendChild(top);
                     row.appendChild(el('p', 'key-row-opens', k.opens));
                     const meta = el('div', 'key-row-meta');
@@ -4534,7 +4568,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if ((k.grids || []).length) {
             const gridLine = el('p', 'key-where-grid');
             gridLine.appendChild(el('span', 'key-where-label', (k.grids.length > 1 ? 'Grid squares' : 'Grid square')));
-            gridLine.appendChild(gridChips(k.grids));
+            gridLine.appendChild(gridChips(k.grids, k.map));
             if (keyOnMap(k)) {
                 const show = el('button', 'ghost-button key-map-btn', 'SHOW ON MAP');
                 show.type = 'button';
@@ -4553,7 +4587,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const list = el('span', 'key-building-list');
             places.forEach(p => {
                 const item = el('span', 'key-building-name', p.b.name);
-                if (places.length > 1 && p.g) item.appendChild(el('span', 'key-grid', p.g));
+                if (places.length > 1 && p.g) item.appendChild(gridChips([p.g], k.map));
                 list.appendChild(item);
             });
             bLine.appendChild(list);
@@ -4561,10 +4595,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         section('WHERE TO GO',
             where,
-            k.gridNote ? el('p', 'boss-note', `Other sites: ${k.gridNote}.`) : null,
-            el('p', 'boss-text', k.directions));
+            k.gridNote ? squaresText('p', 'boss-note', `Other sites: ${k.gridNote}.`, k.map) : null,
+            squaresText('p', 'boss-text', k.directions, k.map));
         section('WHAT IT OPENS', el('p', 'boss-text', k.opens));
-        section('HOW TO GET THE KEY', el('p', 'boss-text', k.source),
+        section('HOW TO GET THE KEY', squaresText('p', 'boss-text', k.source, k.map),
             el('p', 'boss-note', `Uses: ${k.uses || 'single use: the key is gone once the door opens'}.`));
         if ((k.aka || []).length) section('ALSO CALLED', el('p', 'boss-text', k.aka.join(' · ')));
         const refs = refList().filter(r => (r.keys || []).includes(k.id));
@@ -4730,7 +4764,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const body = el('div', 'ref-card-body');
                     const top = el('div', 'key-row-top');
                     top.appendChild(el('span', 'key-name', r.title));
-                    top.appendChild(gridChips(r.grids));
+                    top.appendChild(gridChips(r.grids, r.map, true));
                     body.appendChild(top);
                     if (r.summary) body.appendChild(el('p', 'key-row-opens', r.summary));
                     const meta = el('div', 'key-row-meta');
@@ -4778,7 +4812,7 @@ document.addEventListener('DOMContentLoaded', () => {
         header.appendChild(back);
         const titleRow = el('div', 'title-row');
         titleRow.appendChild(el('h2', null, r.title));
-        titleRow.appendChild(gridChips(r.grids));
+        titleRow.appendChild(gridChips(r.grids, r.map));
         header.appendChild(titleRow);
         header.appendChild(el('p', 'panel-subtitle', [refMapLabel(r.map), r.area, r.floor, refCategoryLabel(r.category)].filter(Boolean).join(' · ')));
         rightPanel.appendChild(header);
@@ -4802,7 +4836,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if ((r.steps || []).length) {
             const ol = el('ol', 'ref-notes ref-steps');
-            r.steps.forEach(n => ol.appendChild(el('li', null, n)));
+            r.steps.forEach(n => ol.appendChild(squaresText('li', null, n, r.map)));
             section(r.stepsTitle || 'HOW TO OPEN IT', ol);
         }
         if ((r.spots || []).length) {
@@ -4812,18 +4846,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 const spot = el('div', 'ref-spot');
                 const top = el('div', 'key-row-top');
                 top.appendChild(el('span', 'key-name', p.name));
-                top.appendChild(gridChips(p.grids));
+                top.appendChild(gridChips(p.grids, r.map));
                 spot.appendChild(top);
                 if (p.floor) spot.appendChild(el('span', 'key-floor', p.floor));
-                (p.lines || []).forEach(line => spot.appendChild(el('p', 'ref-spot-line', line)));
-                if (p.verify) spot.appendChild(el('p', 'key-flag ref-spot-verify', `⚠ ${p.verify}`));
+                (p.lines || []).forEach(line => spot.appendChild(squaresText('p', 'ref-spot-line', line, r.map)));
+                if (p.verify) spot.appendChild(squaresText('p', 'key-flag ref-spot-verify', `⚠ ${p.verify}`, r.map));
                 list.appendChild(spot);
             });
             section(r.spotsTitle || 'WHERE', list);
         }
         if ((r.notes || []).length) {
             const ul = el('ul', 'ref-notes');
-            r.notes.forEach(n => ul.appendChild(el('li', null, n)));
+            r.notes.forEach(n => ul.appendChild(squaresText('li', null, n, r.map)));
             section('CONFIRMED NOTES', ul);
         }
         if ((r.images || []).length) {
@@ -4867,7 +4901,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mineSection.querySelector('.camo-section').appendChild(savedTag);
         const src = [r.source ? `Source: ${r.source}` : '', r.checked ? `checked ${r.checked}` : ''].filter(Boolean).join(' · ');
         if (src) rightPanel.appendChild(el('p', 'boss-note ref-source', src + '.'));
-        if (r.verify) rightPanel.appendChild(el('p', 'boss-verify', `⚠ ${r.verify}`));
+        if (r.verify) rightPanel.appendChild(squaresText('p', 'boss-verify', `⚠ ${r.verify}`, r.map));
     };
 
     // =========================
@@ -4974,6 +5008,26 @@ document.addEventListener('DOMContentLoaded', () => {
         render();
     };
 
+    // A grid square clicked on the Boss Board, Keys or Reference pages: open it on the map, with
+    // everything in it. Its list gets a "← The Warden" button back to where you were.
+    const showSquareOnMap = (square) => {
+        const { dmzView, bossId, keyId, refId } = state.ui;
+        const named = (list, id) => ((list || []).find(x => x.id === id) || {});
+        const label = dmzView === 'bosses' ? (bossId ? named(bossList(), bossId).name : 'Boss Board')
+            : dmzView === 'keys' ? (keyId ? named(keyList(), keyId).name : 'All keys')
+                : (refId ? named(refList(), refId).title : 'All reference');
+        mapSquarePending = {
+            square, label, ui: { dmzView, bossId, keyId, refId },
+            panel: rightPanel.scrollTop, page: window.scrollY
+        };
+        state.ui.dmzView = 'map';
+        mapMoveMode = false;
+        mapPinMode = null;
+        mapSpotPicked = null;
+        saveState();
+        render();
+    };
+
     // MAP LAYERS (exfils, fortresses, compounds, Lieutenants, towers, SAM and bounty stations, caches,
     // clinics, police / fire / gas stations, code doors), in groups: data in
     // mw4-data.js (maps.<id>.layers + spots). A spot with x, y has an approximate position; one
@@ -5049,6 +5103,8 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     };
     let mapSquare = null;       // GO TO GRID: the square whose list is open, e.g. 'F4' (not saved)
+    let mapSquarePending = null; // a square clicked on another page: fly there when the map opens
+    let mapSquareFrom = null;    // ...and the page it was on, for the list's "← The Warden"
     let mapSquareAside = false; // ...a key picked from the list shows its card instead; "← F4" goes back
     let mapSquareSide = { right: false, top: false }; // where the cards sit, so they don't cover the square
     let mapSquareTap = null;    // the last click on a square: a double-click zooms, and undoes it
@@ -5674,12 +5730,13 @@ document.addEventListener('DOMContentLoaded', () => {
             mapSquare = square;
             mapSquareAside = false;
             mapSpotPicked = null;
+            if (mapSquareFrom && mapSquareFrom.square !== square) mapSquareFrom = null;
             // the card goes on the other half of the map (phones: above or below)
             mapSquareSide = { right, top: y > 0.5 };
             if (narrow()) state.ui.mapFindOpen = state.ui.mapLayersOpen = false; // out of the way
             update();
         };
-        const closeSquare = () => { mapSquare = null; mapSquareAside = false; };
+        const closeSquare = () => { mapSquare = null; mapSquareAside = false; mapSquareFrom = null; };
         const goToSquare = (square) => {
             if (narrow()) {
                 openSquare(square, viewer.flyToSquare(square, { bottom: viewer.view.clientHeight * 0.42 }));
@@ -5749,6 +5806,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 viewer.view.focus({ preventScroll: true });
             }));
             squareCard.appendChild(top);
+            if (mapSquareFrom) {
+                const from = mapSquareFrom;
+                squareCard.appendChild(button(`← ${from.label}`, 'map-square-from', `Back to ${from.label}`, () => {
+                    closeSquare();
+                    Object.assign(state.ui, from.ui);
+                    saveState();
+                    render();
+                    rightPanel.scrollTop = from.panel;
+                    window.scrollTo(0, from.page);
+                }));
+            }
             if (info.places.length) squareCard.appendChild(el('h4', 'map-spot-title map-square-place', info.places.join(' · ')));
             if (!total) squareCard.appendChild(el('p', 'map-spot-line map-square-empty', 'Nothing on record in this square. It may still have loot or enemies: only marked places are listed.'));
             const row = (cls, mark, name, kind, sub, flag, aria, fn) => {
@@ -6386,6 +6454,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const k = pinnedKey();
             if (k) viewer.flyToSpots(keyPinSpots(k));
         }
+        // (called once the page is in place: see render)
+        viewer.openPending = () => {
+            if (!mapSquarePending) return;
+            mapSquareFrom = mapSquarePending;
+            mapSquarePending = null;
+            viewer.view.focus({ preventScroll: true }); // Esc closes the list
+            goToSquare(mapSquareFrom.square);
+        };
     };
 
     // =========================
@@ -6400,6 +6476,7 @@ document.addEventListener('DOMContentLoaded', () => {
         saveState();
     };
     let bossBoardScroll = null; // where you were on the board, restored by "← Boss Board"
+    const bossMap = (boss) => boss.group.split('-')[0]; // 'hajin-lieutenants' -> 'hajin'
 
     // − [ n ] +  counter you update yourself
     const buildBossCounter = (label, value, onChange) => {
@@ -6467,7 +6544,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 top.appendChild(el('span', 'boss-card-name', boss.name));
                 top.appendChild(el('span', 'boss-rank', (boss.rank || 'lieutenant').toUpperCase()));
                 card.appendChild(top);
-                if (boss.location) card.appendChild(el('p', 'boss-card-where', boss.location));
+                if (boss.location) card.appendChild(squaresText('p', 'boss-card-where', boss.location, bossMap(boss), true));
                 const tally = el('div', 'boss-card-tally');
                 if (boss.dogTag !== null) tally.appendChild(el('span', 'boss-tally', `DOG TAGS ${c.tags}`));
                 tally.appendChild(el('span', 'boss-tally', `KILLS ${c.kills}`));
@@ -6535,8 +6612,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Where to find them
         const where = el('div', 'dmz-section');
         where.appendChild(el('h3', 'camo-section', 'WHERE TO FIND THEM'));
-        where.appendChild(el('p', 'boss-text', boss.location || 'Not published yet.'));
-        (boss.findNotes || []).forEach(t => where.appendChild(el('p', 'boss-note', t)));
+        where.appendChild(squaresText('p', 'boss-text', boss.location || 'Not published yet.', bossMap(boss)));
+        (boss.findNotes || []).forEach(t => where.appendChild(squaresText('p', 'boss-note', t, bossMap(boss))));
         rightPanel.appendChild(where);
 
         // Drops
@@ -7430,6 +7507,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderCamoPanel(state.ui.gun);
         }
         rightPanel.scrollTop = keepScroll ? scrollBefore : 0;
+        if (mapSquarePending && activeMap && activeMap.view.isConnected) activeMap.openPending(); // a grid square clicked on another page
     };
 
     // =========================
