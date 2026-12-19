@@ -69,6 +69,8 @@ The top of every DMZ page stays pinned while you scroll: the section title, the 
 
 - **Weapons & Manuals:** mark which weapons are unlocked at the Gunsmith (click a card's **LOCKED / ✓ GUNSMITH** button) and, separately, how many Weapon Manuals you've extracted toward the *War Spoils* camo (click the diamonds, 3 needed), plus per-weapon blueprints. Click anywhere else on a card to open that weapon; **← All weapons** takes you back to the same spot in the list. The overview works well on a second monitor.
 - **Blueprints & Recipes:** a checklist of 3D Printer recipes grouped like the in-game menu, with rarity tags. Every recipe comes from the data file, so new ones appear automatically after an update. An **X01 PRINTER** section lists the recipes only the 3D Printer inside X01 can make, an **INGREDIENTS** section the ingredients you can print once you have the Uncommon / Epic Ingredient Printing upgrades, and a **SPECIAL** section the Season 1 Reloaded recipes paid only with Seasonal Contraband. Newer recipes show a short note on how to unlock them (e.g. "Unlock: X01 Orders page 2") or what they cost.
+  - **Can I print it now?** Using the HAVE counts on your shopping list, a recipe says **READY** when you have everything it costs, **PRINT PARTS FIRST** when you're short of an ingredient you can print (the card says which, in order), and **MATERIALS ✓** when only the recipe is missing. The **CAN PRINT** filter lists everything you can print now. Hover a card to see its cost and what you're still short of. The same badges are on the item picker and on the items and trades in your shopping list, and follow your counts as you type.
+  - Each item is checked on its own, so two READY items can need the same materials. Printing is counted as one ingredient at a time.
 - **Notes & Materials:** a notepad (left) next to your shopping list (right). Pick the items you're crafting, or click base resources, ingredients and valuables (with what each sells for), in the section below, and the shopping list fills in the materials you need with have/need counts, sorted rarest first (Ultra at the top, base resources at the bottom). Long lists scroll inside the shopping list so the notepad stays beside it; on narrow screens the two stack. A message pops up in the top right corner whenever something is added to or removed from the list (click it to jump up to the list). Below that, **3D Printer Upgrades** shows every upgrade with its tier (I, II, III…) and the cash and materials the next tier needs, including raid items like intel documents and Gold Bars, kept separate from the shopping list. Press **+** when you build a tier.
   - **Trading for:** event trades you put on the list from the EVENTS page show under "Crafting for", and their costs add up with everything else. Click one to open its event. When you tick the trade as done, it leaves the list and what it cost comes off your HAVE counts (with UNDO). Trades also leave the list when their event ends.
 - **Boss Board:** every DMZ boss, with Hajin and X01 kept separate: the 10 Hajin Lieutenants, 3 Hajin Commanders (Colossus, Deathstalker, Tank), 3 X01 Lieutenants (Tae-Hyun, Chol-Min, Blix) and 2 X01 Commanders (The Captain, Wheelson). Each card shows where to find the boss and your counts. Click one to open its page: where to find them (grid squares and tips), every known drop (signature drops first, coloured by rarity), and two counters you update yourself with − / + or by typing a number: **dog tags exfiled** and **times killed**. Commanders don't drop dog tags, so they only have a kill counter. The stat tiles total your kills and dog tags.
@@ -165,6 +167,7 @@ The `tests/` folder has browser tests that drive the real app in headless Micros
 - Notes & Materials (layout, shopping list, messages, sorting);
 - 3D Printer upgrades and costs;
 - event trades on the shopping list;
+- "Can I print it now?" (the badges, printing parts first, the CAN PRINT filter);
 - the EVENTS tab, and live events (the `live-events/` checker, and merging them over the built-in events);
 - the Mastery tab;
 - the NEXT tab (open challenges, levels to go, big unlocks, prestige, ticking and UNDO, the class filter);
@@ -263,6 +266,11 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-19
 
+- **Can I print it now?** 3D Printer recipes say **READY** when the HAVE counts on your shopping list cover their cost, on the Blueprints & Recipes cards, in the item picker and on the items and event trades in your shopping list. They change as you type your counts.
+  - **PRINT PARTS FIRST:** you're short of an ingredient, but you can print it (and have its recipe). The card lists what to print, in order. **MATERIALS ✓:** you have the materials, but not the recipe yet.
+  - **CAN PRINT** filter on Blueprints & Recipes: only what you can print now, with a count.
+  - Hover a card to see what it costs and what you're still short of.
+- **Tests:** new `tests/test-print-ready.js` (29 checks); 33 suites.
 - **Event trades on your shopping list:** each trade on the EVENTS page (e.g. Resupply Run: X01, until 5 Jan) has a **+ SHOPPING LIST** button, and **+ ALL TO SHOPPING LIST** adds every trade you still have to do. The costs join your shopping list in DMZ > NOTES & MATERIALS, added up with what you're crafting.
   - **Ticking a trade** that's on the list takes it off, and takes what it cost off your HAVE counts. **UNDO** (or unticking it) puts them back; after a reload, unticking no longer does.
   - A corrected cost in an event update reaches your list by itself, and trades leave the list when their event ends.

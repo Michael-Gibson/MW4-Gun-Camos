@@ -352,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
             dmzView: 'weapons',     // 'weapons' | 'blueprints' | 'notes' | 'bosses' | 'keys' | 'map' | 'traits' | 'reference'
             trackMode: null,        // 'mp' | 'dmz' | 'wz' | 'all': camo track view, shared by every gun
             bpType: UPGRADE_TYPE,   // last type picked in the blueprint form
-            bpFilter: 'all',        // 'all' | 'need' | 'obtained'
+            bpFilter: 'all',        // 'all' | 'need' | 'obtained' | 'ready'
             openTypes: [0]
         }
     });
@@ -848,7 +848,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.ui.refId && !(dmzSettings.references || []).some(r => r.id === state.ui.refId)) state.ui.refId = null;
     if (typeof state.ui.keySearch !== 'string') state.ui.keySearch = '';
     if (state.ui.bossId && !(dmzSettings.bosses || []).some(b => b.id === state.ui.bossId)) state.ui.bossId = null;
-    if (!['all', 'need', 'obtained'].includes(state.ui.bpFilter)) state.ui.bpFilter = 'all';
+    if (!['all', 'need', 'obtained', 'ready'].includes(state.ui.bpFilter)) state.ui.bpFilter = 'all';
     if (state.ui.gun && !weaponLookup[state.ui.gun]) state.ui.gun = null;
     if (state.ui.dmzGun && !weaponLookup[state.ui.dmzGun]) state.ui.dmzGun = null;
     if (!Array.isArray(state.ui.openTypes)) state.ui.openTypes = [0];
@@ -3092,10 +3092,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // ----- Filter -----
         const filter = state.ui.bpFilter;
+        // Can you print it with what's on your shopping list? One badge per recipe, drawn once.
+        const badges = new Map(state.gear.map(item => {
+            const recipe = craftRecipes[matKey(item.name)];
+            if (!recipe) return [item, null];
+            const badge = printBadge(recipe.materials, { recipeOwned: Boolean(item.obtained), inX01: item.category === 'X01 PRINTER' });
+            return [item, { badge, plan: badge.draw(), cost: amountsText(Object.entries(recipe.materials)) }];
+        }));
+        const canPrint = (item) => Boolean(item.obtained && badges.get(item) && badges.get(item).plan.ready);
+        const printable = state.gear.filter(canPrint).length;
         const filterRow = el('div', 'bp-filter-row');
         filterRow.appendChild(el('span', 'legend-title', 'Show:'));
         filterRow.appendChild(buildSegmented(
-            [['all', 'ALL'], ['need', 'STILL NEED'], ['obtained', 'OBTAINED']],
+            [['all', 'ALL'], ['need', 'STILL NEED'], ['obtained', 'OBTAINED'], ['ready', `CAN PRINT (${printable})`]],
             filter,
             (picked) => {
                 state.ui.bpFilter = picked;
@@ -3105,7 +3114,17 @@ document.addEventListener('DOMContentLoaded', () => {
         ));
         header.appendChild(filterRow);
 
-        const matchesFilter = (obtained) => filter === 'all' || (filter === 'need' ? !obtained : obtained);
+        const matchesFilter = (item) => filter === 'all' || (filter === 'ready' ? canPrint(item) : filter === 'need' ? !item.obtained : item.obtained);
+        if (filter === 'ready') {
+            const hint = el('p', 'panel-hint print-hint', printable
+                ? 'From the HAVE counts on your shopping list. Each one is checked on its own, so two can need the same materials. '
+                : 'Nothing you can print yet. This uses the HAVE counts on your shopping list: add materials there and type in what you have. ');
+            const openList = el('button', 'ghost-button', 'SHOPPING LIST →');
+            openList.type = 'button';
+            openList.addEventListener('click', openShoppingList);
+            hint.appendChild(openList);
+            rightPanel.appendChild(hint);
+        }
 
         // ----- 3D Printer recipes by category -----
         // Include any saved category that isn't in the settings list at the end so nothing is lost.
@@ -3113,7 +3132,8 @@ document.addEventListener('DOMContentLoaded', () => {
         [...recipeCategories, ...extraCats].forEach(category => {
             const all = state.gear.map((item, index) => ({ item, index })).filter(x => x.item.category === category);
             const have = all.filter(x => x.item.obtained).length;
-            const shown = all.filter(x => matchesFilter(x.item.obtained));
+            const shown = all.filter(x => matchesFilter(x.item));
+            if (filter === 'ready' && !shown.length) return;
 
             const heading = el('h3', 'camo-section recipe-heading', category);
             const count = el('span', `recipe-count${all.length && have === all.length ? ' complete' : ''}`, `${have}/${all.length}`);
@@ -3150,6 +3170,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.appendChild(top);
                 const note = recipeNotes[recipeId(item.category, item.name)];
                 if (note) card.appendChild(el('p', 'bp-card-note', note));
+                const print = badges.get(item);
+                if (print) {
+                    card.title = `Costs ${print.cost}\n${print.plan.text}`;
+                    if (print.plan.ready && print.plan.steps.length) {
+                        card.appendChild(el('p', 'bp-card-note print-first', `Print first: ${amountsText(print.plan.steps)}`));
+                    }
+                }
 
                 const bottom = el('div', 'bp-card-bottom');
                 bottom.appendChild(buildRarityTag(item.rarity, () => {
@@ -3157,6 +3184,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     saveState();
                     rerender();
                 }));
+                if (print) bottom.appendChild(print.badge);
                 bottom.appendChild(el('span', 'recipe-status', item.obtained ? 'OBTAINED' : 'NEED'));
                 card.appendChild(bottom);
                 grid.appendChild(card);
@@ -3190,6 +3218,66 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const rarityClass = (rarity) => (rarity ? ` rarity-${rarity}` : '');
+
+    // ----- "Can I print it now?" -----
+    // Works out from the HAVE counts on the shopping list whether you have what something costs.
+    // An ingredient you're short of can be printed first when you have its recipe (one per print).
+    // Each item is checked on its own: two READY items can need the same materials.
+    const hasRecipe = (key) => state.gear.some(g => g.obtained && matKey(g.name) === key);
+    // How many prints deep a part is: a part made from other printable parts comes after them
+    const printDepth = (key, seen = []) => (!craftRecipes[key] || seen.includes(key) ? 0
+        : 1 + Math.max(0, ...Object.keys(craftRecipes[key].materials).map(m => printDepth(m, [...seen, key]))));
+    const printPlan = (materials, qty = 1) => {
+        let stock = {}, steps = {}, missing = {};
+        state.materials.tracked.forEach(t => { stock[matKey(t.name)] = (stock[matKey(t.name)] || 0) + t.have; });
+        const take = (needs, depth) => {
+            // What you already have goes first, so printing a part can't use up something else the item needs
+            const short = [];
+            needs.forEach(([name, amount]) => {
+                const got = Math.min(stock[name] || 0, amount);
+                if (got) stock[name] -= got;
+                if (amount > got) short.push([name, amount - got]);
+            });
+            short.forEach(([name, amount]) => {
+                const recipe = craftRecipes[name];
+                let left = amount;
+                while (left && recipe && depth < 4 && hasRecipe(name)) {
+                    const before = [{ ...stock }, { ...steps }, { ...missing }];
+                    const shortBefore = JSON.stringify(missing);
+                    take(Object.entries(recipe.materials), depth + 1);
+                    if (JSON.stringify(missing) !== shortBefore) {
+                        [stock, steps, missing] = before; // can't print another one
+                        break;
+                    }
+                    steps[name] = (steps[name] || 0) + 1;
+                    left -= 1;
+                }
+                if (left) missing[name] = (missing[name] || 0) + left;
+            });
+        };
+        take(Object.entries(materials).map(([m, n]) => [m, n * qty]), 0);
+        return { ready: !Object.keys(missing).length, steps: Object.entries(steps).sort(([a], [b]) => printDepth(a) - printDepth(b)), missing: Object.entries(missing) };
+    };
+    const amountsText = (list) => list.map(([m, n]) => `${n} ${m}`).join(' · ');
+    // The badge: READY, PRINT PARTS FIRST, or MATERIALS ✓ (no recipe yet); hidden while you're short.
+    // draw() works it out again and returns the plan, with a sentence for the tip (plan.text).
+    const printBadge = (materials, { recipeOwned = true, inX01 = false, verb = 'print' } = {}) => {
+        const badge = el('span', 'print-badge');
+        badge.draw = (qty = 1) => {
+            const plan = printPlan(materials, qty);
+            const kind = !plan.ready ? '' : !recipeOwned ? 'no-recipe' : plan.steps.length ? 'parts' : 'ready';
+            badge.hidden = !kind;
+            badge.className = `print-badge ${kind}`;
+            badge.textContent = { ready: 'READY', parts: 'PRINT PARTS FIRST', 'no-recipe': 'MATERIALS ✓' }[kind] || '';
+            const first = plan.steps.length ? ` Print first: ${amountsText(plan.steps)}.` : '';
+            plan.text = !plan.ready ? `Still short: ${amountsText(plan.missing)}`
+                : !recipeOwned ? `You have the materials, but not the recipe yet.${first}`
+                    : plan.steps.length ? `You can ${verb} it.${first}`
+                        : `You have everything to ${verb} it${inX01 ? ' at the X01 printer' : ''}.`;
+            return plan;
+        };
+        return badge;
+    };
 
     // Small messages in the top right corner (e.g. "Added to shopping list").
     // Newest on top, at most 3, each fades after a few seconds. onClick makes it a button.
@@ -3548,6 +3636,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const costText = (recipe) => Object.entries(recipe.materials).map(([m, n]) => `${n} ${m}`).join(' · ');
 
+        // READY badges follow the HAVE counts while you type, without redrawing the page
+        const printBadges = [];
+        const updatePrintBadges = () => printBadges.forEach(draw => draw());
+        const alone = (plan) => `${plan.text}${plan.ready && mats.crafting.length + trades.length > 1 ? ' That\'s for this one alone: the list adds up everything you picked.' : ''}`;
+        const badgeFor = (recipe) => printBadge(recipe.materials, {
+            recipeOwned: hasRecipe(recipe.name), inX01: (itemInfo[recipe.name] || {}).category === 'X01 PRINTER'
+        });
+
         // "Crafting for": the picked items, each with a quantity
         const craftBar = el('div', 'mat-toolbar craft-bar');
         craftBar.appendChild(el('span', 'mat-label', 'Crafting for'));
@@ -3561,8 +3657,13 @@ document.addEventListener('DOMContentLoaded', () => {
         [...mats.crafting].sort((a, b) => itemRank(b.name) - itemRank(a.name)).forEach(c => {
             const recipe = craftRecipes[matKey(c.name)];
             const pill = el('span', `craft-pill${rarityClass((itemInfo[matKey(c.name)] || {}).rarity)}`);
-            pill.title = recipe ? `Each one costs: ${costText(recipe)}` : 'No recipe cost for this item yet';
+            pill.title = 'No recipe cost for this item yet';
             pill.appendChild(el('span', 'craft-pill-name', c.name));
+            if (recipe) {
+                const badge = badgeFor(recipe);
+                pill.appendChild(badge);
+                printBadges.push(() => { pill.title = `Each one costs: ${costText(recipe)}\n${alone(badge.draw(c.qty))}`; });
+            }
             const minus = el('button', 'step-button', '−');
             minus.type = 'button';
             minus.title = 'Craft one less';
@@ -3629,7 +3730,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const pill = el('span', `craft-pill trade-pill${rarityClass(task.rarity)}`);
                 const name = el('button', 'craft-pill-name', task.name);
                 name.type = 'button';
-                name.title = [`${ev.name}: ${eventClockText(ev)}`, `Costs ${tradeCostText(task)}`, task.note, 'Click to open the event'].filter(Boolean).join('\n');
+                const costs = {};
+                task.cost.forEach(([m, n]) => { costs[matKey(m)] = (costs[matKey(m)] || 0) + n; });
+                const badge = printBadge(costs, { verb: 'trade for' });
+                printBadges.push(() => {
+                    const text = alone(badge.draw());
+                    name.title = [`${ev.name}: ${eventClockText(ev)}`, `Costs ${tradeCostText(task)}`, text, task.note, 'Click to open the event'].filter(Boolean).join('\n');
+                });
                 name.addEventListener('click', () => openEvent(ev.id));
                 const remove = el('button', 'icon-button', '×');
                 remove.type = 'button';
@@ -3639,7 +3746,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     setTradesListed([tradeKey(ev, task)], false);
                     rerender();
                 });
-                pill.append(name, remove);
+                pill.append(name, badge, remove);
                 tradePills.appendChild(pill);
             });
             tradeBar.appendChild(tradePills);
@@ -3680,6 +3787,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 chip.setAttribute('aria-pressed', String(on));
                 chip.appendChild(el('span', 'craft-chip-name', r.name));
                 chip.appendChild(el('span', 'craft-chip-cost', costText(r)));
+                const badge = badgeFor(r);
+                chip.appendChild(badge);
+                printBadges.push(() => { chip.title = badge.draw().text; });
                 chip.addEventListener('click', () => {
                     const i = mats.crafting.findIndex(c => matKey(c.name) === r.name);
                     const adding = i < 0;
@@ -3779,6 +3889,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 haveInput.value = t.have;
                 saveState();
                 sync();
+                updatePrintBadges();
             };
             minus.addEventListener('click', step(-1));
             plus.addEventListener('click', step(1));
@@ -3786,6 +3897,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 t.have = toCount(haveInput.value);
                 saveState();
                 sync();
+                updatePrintBadges();
             });
             haveInput.addEventListener('change', () => { haveInput.value = t.have; });
             needInput.addEventListener('input', () => {
@@ -3813,6 +3925,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .forEach(t => list.appendChild(buildMatRow(t)));
         shopSection.appendChild(list);
         updateReadyPill();
+        updatePrintBadges();
 
         // ----- Material picker -----
         const trackedSet = new Set(tracked.map(t => matKey(t.name)));
