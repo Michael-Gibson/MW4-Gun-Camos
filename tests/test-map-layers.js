@@ -92,6 +92,14 @@ const check = (label, ok, detail = '') => {
     const policeOff = byLayer('police-station').filter(p => !(map.buildings || []).some(b => b.id.startsWith('police-') && b.grid === p.grid
         && Math.abs(b.x - p.x) <= 3 && Math.abs(b.y - p.y) <= 3));
     check('The 5 police stations sit where the Police Station Armory key\'s buildings are', policeOff.length === 0, policeOff.map(p => p.id).join());
+    // Where the station markers are in the owner's own Tac Map screenshots (30 Nov 2026)
+    const STATIONS = { 'police-station-revolution-dam': [1595, 1341], 'police-station-cheongun': [2312, 1981], 'police-station-pyonghwa': [1226, 2213],
+        'police-station-nurigo': [3279, 2642], 'police-station-wolves': [2897, 3430], 'fire-station-cheongun': [2228, 2182], 'fire-station-nurigo-east': [3388, 2849],
+        'fire-station-imjin': [1525, 3901], 'fire-station-hanrim': [1034, 1055], 'fire-station-pyonghwa': [1194, 2287], 'fire-station-deadtown-ne': [1009, 2871] };
+    const stationOff = [...byLayer('police-station'), ...byLayer('fire-station')].filter(p => !STATIONS[p.id] || Math.hypot(p.x - STATIONS[p.id][0], p.y - STATIONS[p.id][1]) > 18);
+    check('All 11 police and fire stations sit on their building (the marker in your own screenshots)', stationOff.length === 0, stationOff.map(p => p.id).join());
+    const fireOff = (map.buildings || []).filter(b => b.id.startsWith('fire-') && !byLayer('fire-station').some(p => p.x === b.x && p.y === b.y));
+    check('The 3 Fire Station Storage buildings match the FIRE STATIONS layer', fireOff.length === 0, fireOff.map(b => b.id).join());
     check('18 gas stations in their official squares; the 5 where metaradar differs are flagged',
         byLayer('gas').map(p => p.grid).sort().join() === 'B6,B7,C5,D2,D4,D6,D8,E4,E9,F6,F7,F8,G4,G6,H5,H5,H7,I6'
         && byLayer('gas').filter(p => /metaradar/.test(p.verify || '')).length === 5);

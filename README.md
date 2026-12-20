@@ -266,6 +266,10 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-20
 
+- **Police and fire station pins are on their buildings now.** They sat beside them (40 to 85 px off, e.g. in a river at Imjin). All 11 now use the station icons in your own Tac Map screenshots.
+  - That covers the POLICE STATIONS and FIRE STATIONS layers, and the Police Station Armory and Fire Station Storage keys (8 pins). They mark the building, not the exact door.
+  - Key pins you moved yourself stay where you put them.
+- **Tests:** `tests/test-map-layers.js` checks the 11 positions.
 - **Cleaner Hajin map (v4):** the smudges left where icons used to be are redrawn, e.g. the prison's centre, the casino roof, the Peak Array, the Rice Mill and Deadtown.
   - The redrawn roofs and yards are Perplexity's estimates, made to be readable. Don't use them to find an exact door: check in game.
   - One road in Deadtown (B7) was drawn out of line in v4. It now runs where your screenshots show it.
