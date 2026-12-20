@@ -60,6 +60,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         }
     }
     check(`Every tile of all ${map.levels} zoom levels is there (${tileCount} files)`, tilesOk && tileCount === 120);
+    // Every tile opens, has the right size (512 px plus 1 px of the next tile):
+    // a new map image whose size or cut differs would put every pin in the wrong place
+    const badTiles = await page.evaluate(async ({ dir, size, tileSize, levels }) => {
+        const bad = [];
+        for (let z = 0, w = size; z < levels; z++, w = Math.ceil(w / 2)) {
+            const n = Math.ceil(w / tileSize);
+            for (let ty = 0; ty < n; ty++) for (let tx = 0; tx < n; tx++) {
+                const img = new Image();
+                img.src = `${dir}/${z}/${tx}_${ty}.webp`;
+                const ok = await img.decode().then(() => true, () => false);
+                if (!ok || img.naturalWidth !== Math.min(tileSize + 1, w - tx * tileSize)
+                    || img.naturalHeight !== Math.min(tileSize + 1, w - ty * tileSize)) bad.push(`${z}/${tx}_${ty} ${img.naturalWidth}x${img.naturalHeight}`);
+            }
+        }
+        return bad;
+    }, map);
+    check('Every tile opens and has the right size (so pins stay on their buildings)', !badTiles.length, badTiles.slice(0, 5).join(', '));
     check('13 big place names + 2 region names, all inside the map', map.pois.length === 13 && map.regions.length === 2
         && [...map.pois, ...map.regions].every(p => p.x > 0 && p.x < map.size && p.y > 0 && p.y < map.size));
     const sqOf = (x, y) => map.columns[Math.floor(x / sq)] + Math.floor(y / sq);

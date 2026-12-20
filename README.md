@@ -215,7 +215,7 @@ All game data is in [`mw4-data.js`](mw4-data.js), and the app logic in [`script.
 | Commander areas | `dmzSettings.maps.hajin.routes` (`kind: "area"` with a `circle` or `points`; `unsure` = dashed); a spot's `routeId` highlights its area |
 | Buildings (keys by building) | `dmzSettings.maps.hajin.buildings` (`id`, `name`, `grid`, `otherGrids`, approximate `x`, `y` with a `posNote` saying where they come from); a key names its building with `building: "id"`, or `{ grid: "id" }` for keys with doors in several places |
 | Reference pages (pictures, codes, notes) | `dmzSettings.referenceCategories` + `dmzSettings.references`; the pictures go in `reference/<map>/` |
-| The map image | Re-cut the tiles: `node tools/build-map-tiles.js <map image> maps/hajin` (needs `npm install` in `tests/` once), then update `size` / `levels` in `dmzSettings.maps` if they changed |
+| The map image | Re-cut the tiles: `node tools/build-map-tiles.js <map image> maps/hajin 1` (needs `npm install` in `tests/` once; the `1` is the quality: 1 keeps every pixel like the current tiles, leaving it out makes smaller, softer ones), then update `size` / `levels` in `dmzSettings.maps` if they changed |
 | Boss Board bosses, locations and drops | `dmzSettings.bossGroups` and `dmzSettings.bosses` (don't rename a boss `id` once you've counted) |
 | 3D Printer categories and recipes | `dmzSettings.recipeCategories`, `recipeCatalog` (optional `note` shows on the card) and `upgradeCatalog` (bump `catalogVersion` after changing rarity or obtained flags on existing items) |
 | Materials and crafting costs | `dmzSettings.materialCatalog` and `craftingRecipes` (add a `materialRenames` entry when you rename a material) |
@@ -263,6 +263,15 @@ Your raw map screenshots go in `map-screenshots/`, which isn't committed (only t
 ## Changelog
 
 Newest first. Your saved progress carries over through every change listed here.
+
+### 2026-12-20
+
+- **Sharper Hajin map (v3):** the MAP tab has a cleaned-up map image, made with Perplexity from your own screenshots.
+  - **Place names:** Hanrim Village, 14th Political Prison, NuriGO Mall, Cheonwang Peak Array and Wolves Stadium are whole again (icon removal had cut into them).
+  - **Fewer blurry patches:** the casino roof and many other spots that icons used to cover are clearer, and leftover bits of icons are gone. Some roofs are still a best guess, e.g. at the Peak Array.
+  - Same size and position as the old map, so every pin stays where it was, including ones you moved.
+  - The tiles are lossless now: 28 MB instead of 4.7 MB. Only the ones in view load.
+- **Tests:** `tests/test-map.js` also opens every map tile and checks its size.
 
 ### 2026-12-19
 
