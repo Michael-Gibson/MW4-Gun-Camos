@@ -266,6 +266,10 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-20
 
+- **Cleaner Hajin map (v4):** the smudges left where icons used to be are redrawn, e.g. the prison's centre, the casino roof, the Peak Array, the Rice Mill and Deadtown.
+  - The redrawn roofs and yards are Perplexity's estimates, made to be readable. Don't use them to find an exact door: check in game.
+  - One road in Deadtown (B7) was drawn out of line in v4. It now runs where your screenshots show it.
+  - Same size and position as v3, so every pin stays where it was. Still 28 MB.
 - **Sharper Hajin map (v3):** the MAP tab has a cleaned-up map image, made with Perplexity from your own screenshots.
   - **Place names:** Hanrim Village, 14th Political Prison, NuriGO Mall, Cheonwang Peak Array and Wolves Stadium are whole again (icon removal had cut into them).
   - **Fewer blurry patches:** the casino roof and many other spots that icons used to cover are clearer, and leftover bits of icons are gone. Some roofs are still a best guess, e.g. at the Peak Array.
