@@ -98,10 +98,21 @@ const check = (label, ok, detail = '') => {
         'fire-station-imjin': [1525, 3901], 'fire-station-hanrim': [1034, 1055], 'fire-station-pyonghwa': [1194, 2287], 'fire-station-deadtown-ne': [1009, 2871] };
     const stationOff = [...byLayer('police-station'), ...byLayer('fire-station')].filter(p => !STATIONS[p.id] || Math.hypot(p.x - STATIONS[p.id][0], p.y - STATIONS[p.id][1]) > 18);
     check('All 11 police and fire stations sit on their building (the marker in your own screenshots)', stationOff.length === 0, stationOff.map(p => p.id).join());
+    // One or two icons of each layer, read off the same screenshots (within 25 px: a pin may be kept inside its square)
+    const ICONS = { 'gas-pyonghwa-west': [1215, 2339], 'gas-namjin-west': [1593, 3913], 'gas-nurigo-mall': [3351, 2636], 'marine-gas-border-west': [1111, 995],
+        'marine-gas-songdo-pier': [3979, 3265], 'clinic-daesong-west': [1956, 3232], 'compound-alpha': [2034, 3517], 'compound-delta': [3459, 2409], 'ammo-hospital': [2563, 2483],
+        'ammo-imjin-sw': [1393, 3589], 'fortress-citadel': [863, 1578], 'fortress-nurigo': [3234, 2801], 'uav-prison': [788, 1588], 'uav-air-base': [705, 2438], 'lt-tower-deadtown': [732, 3489],
+        'sam-songdo-east': [3776, 3227], 'exfil-air-base-east': [1055, 2606], 'exfil-construction-zone': [3310, 3025], 'exfil-river-heights': [2609, 3923] };
+    const iconOff = Object.entries(ICONS).filter(([id, [x, y]]) => { const p = spots.find(q => q.id === id); return !p || Math.hypot(p.x - x, p.y - y) > 25; }).map(([id]) => id);
+    check('Pins of the other layers sit on their icon in your screenshots too (19 spot checks)', iconOff.length === 0, iconOff.join());
+    const SAME = { 'fortress-citadel': 'citadel', 'fortress-casino': 'heavenly-luck-casino', 'fortress-hospital': 'mirae-hospital', 'fortress-nurigo': 'nurigo-mall',
+        'fortress-re-education': 're-education-center', 'fortress-rice-mill': 'rice-mill', 'fortress-admin-complex': 'admin-complex-2', 'compound-echo': 'compound-echo' };
+    const apart = Object.entries(SAME).filter(([s, b]) => { const p = spots.find(q => q.id === s), k = map.buildings.find(q => q.id === b); return p.x !== k.x || p.y !== k.y; }).map(([s]) => s);
+    check('Fortresses and Compound Echo: the key building is where the layer pin is', apart.length === 0, apart.join());
     const fireOff = (map.buildings || []).filter(b => b.id.startsWith('fire-') && !byLayer('fire-station').some(p => p.x === b.x && p.y === b.y));
     check('The 3 Fire Station Storage buildings match the FIRE STATIONS layer', fireOff.length === 0, fireOff.map(b => b.id).join());
-    check('18 gas stations in their official squares; the 5 where metaradar differs are flagged',
-        byLayer('gas').map(p => p.grid).sort().join() === 'B6,B7,C5,D2,D4,D6,D8,E4,E9,F6,F7,F8,G4,G6,H5,H5,H7,I6'
+    check('18 gas stations in the squares your screenshots show them in; the 5 where metaradar differs are flagged',
+        byLayer('gas').map(p => p.grid).sort().join() === 'B7,C5,C6,D2,D4,D6,D8,E4,E9,F6,F7,G4,G6,G7,H5,H5,H7,I6'
         && byLayer('gas').filter(p => /metaradar/.test(p.verify || '')).length === 5);
     const ids = spots.map(p => p.id);
     check('Every spot: a unique id, a known layer, a name and a grid square', new Set(ids).size === ids.length
@@ -169,6 +180,11 @@ const check = (label, ok, detail = '') => {
     await page.locator('.map-lt-chip[data-boss="all"]').click();
     check('ALL shows every Lieutenant again', await spotPins('.layer-lieutenant').count() === 20 && (await saved()).ui.mapLt === 'all');
 
+    await open(mapPage({ mapLayers: ['fortress', 'lieutenant', 'cmd-colossus'] }));
+    const fortAt = await page.evaluate(() => [...document.querySelectorAll('.map-pin.spot.layer-fortress')].map(n => [n.dataset.spot, +n.dataset.x, +n.dataset.y]));
+    const fortOff = fortAt.filter(([id, x, y]) => { const p = spots.find(q => q.id === id); return Math.hypot(p.x - x, p.y - y) > 1; });
+    check('A fortress stays on its building when its Lieutenant and Colossus are on too', fortAt.length === 7 && fortOff.length === 0, JSON.stringify(fortAt.slice(0, 2)));
+
     // ---------------------------------------------------------------
     console.log('\n4. A pin\'s card and its links');
     await open(mapPage({ mapLayers: ['uav', 'lieutenant', 'code-door'] }));
@@ -183,8 +199,8 @@ const check = (label, ok, detail = '') => {
     await page.screenshot({ path: path.join(outDir, 'map-layers-card.png') });
     await card.locator('.map-spot-close').click();
     check('✕ closes the card', await card.isHidden() && await page.locator('.map-pin.spot.picked').count() === 0);
-    await clickSpot('uav-air-base');
-    check('A disputed spot shows its ⚠ line (A5 / B5)', /A5.*B5/.test(await card.locator('.key-flag').textContent()));
+    await clickSpot('uav-nurigo');
+    check('A disputed spot shows its ⚠ line (H5 / H6)', /H5.*H6/.test(await card.locator('.key-flag').textContent()));
     const b = await page.locator('.map-view').boundingBox();
     await page.mouse.click(b.x + b.width - 60, b.y + 40); // empty sea in the top right
     await page.waitForTimeout(100);

@@ -5679,7 +5679,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // mw4-data.js (maps.<id>.layers + spots). A spot with x, y has an approximate position; one
     // without sits in the middle of its grid square. Spots that land on the same place (several
     // grid-only spots in one square, a fortress and its Lieutenant) are spread round it, so each
-    // one can be clicked.
+    // one can be clicked. Where the position is known, the first one (the fortress, if there is one)
+    // stays on it and the others sit close by.
     const mapSpotCache = {};
     const mapLayerList = (mapId) => (mapInfo(mapId) || {}).layers || [];
     const mapSpots = (mapId) => {
@@ -5694,11 +5695,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const groups = {};
         spots.forEach(p => { const at = `${Math.round(p.bx)},${Math.round(p.by)}`; (groups[at] = groups[at] || []).push(p); });
-        Object.values(groups).forEach(g => g.forEach((p, i) => {
-            const a = -Math.PI / 2 + i * 2 * Math.PI / g.length, r = g.length > 1 ? sq * 0.18 : 0;
-            p.x = p.bx + Math.cos(a) * r;
-            p.y = p.by + Math.sin(a) * r;
-        }));
+        Object.values(groups).forEach(g => {
+            const known = g.every(p => p.approx);
+            if (known) g.sort((a, b) => (b.layer === 'fortress') - (a.layer === 'fortress'));
+            g.forEach((p, i) => {
+                const n = known ? g.length - 1 : g.length; // how many share the ring
+                const a = (known ? -Math.PI / 4 : -Math.PI / 2) + i * 2 * Math.PI / Math.max(n, 1); // the key pins' rings start at the top
+                const r = g.length < 2 || (known && i === 0) ? 0 : sq * (known ? 0.09 : 0.18);
+                p.x = p.bx + Math.cos(a) * r;
+                p.y = p.by + Math.sin(a) * r;
+            });
+        });
         return (mapSpotCache[mapId] = spots);
     };
     // Routes and roaming areas (maps.<id>.routes): shown while their layer is on
@@ -6771,7 +6778,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (p.notes) card.appendChild(el('p', 'map-spot-line', p.notes));
             if (p.verify) card.appendChild(el('p', 'map-spot-line key-flag', `⚠ ${p.verify}`));
             card.appendChild(el('p', 'map-spot-pos', p.approx
-                ? `Position: ${l.posNote || 'approximate, converted from codmunity\'s map (about a quarter of a square off)'}.`
+                ? `Position: ${l.posNote || 'approximate, converted from codmunity\'s map and lined up with your screenshots'}.`
                 : `Position: only the grid square is known, so the pin sits in the middle of ${p.grid}.`));
             const links = el('div', 'map-spot-links');
             if (p.bossId) {

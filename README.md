@@ -266,6 +266,15 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-20
 
+- **Map pins sit where the game shows them.** Pins converted from a community map were 40 to 85 px off (up to a fifth of a grid square). They're now lined up with the icons in your own Tac Map screenshots.
+  - **Read straight off your screenshots:** gas stations, marine gas, ammo & armor caches, clinics, compounds, fortresses, and most UAV and hunt towers.
+  - **Corrected to match (usually within 15 px):** the other exfils, UAV towers and SAM sites, and the key buildings. Key pins now sit on their building, but still not on the exact door.
+  - **3 exfils moved to where your screenshots show one:** Construction Zone (near Hanex Bank), Chang-san Air Base (east) and Hajin River Heights.
+  - **10 pins changed grid square**, because your screenshots settle it or the old one was wrong: the Air Base and NuriGO UAV towers (B5, H5), the South Deadtown hunt tower (B7), Compound Alpha (E7), two gas stations (C6, G7) and three caches (B6, D8, I4). The Wolves Stadium (south) exfil is in G7, as dmzmap says.
+  - A fortress now stays on its building when its Lieutenant or Colossus is at the same place; those sit close beside it.
+  - The Tank, Colossus and Deathstalker areas were placed by hand, so only the ones drawn round a converted spot moved.
+  - Pins you moved or added yourself stay where you put them.
+- **Tests:** `tests/test-map-layers.js` checks 19 pins against your screenshots, and that fortress and key building pins match.
 - **Police and fire station pins are on their buildings now.** They sat beside them (40 to 85 px off, e.g. in a river at Imjin). All 11 now use the station icons in your own Tac Map screenshots.
   - That covers the POLICE STATIONS and FIRE STATIONS layers, and the Police Station Armory and Fire Station Storage keys (8 pins). They mark the building, not the exact door.
   - Key pins you moved yourself stay where you put them.
