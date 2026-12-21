@@ -1544,6 +1544,18 @@ button.rarity-tag:hover { filter: brightness(1.25); }
 .craft-chip.tracked .print-badge.ready { color: var(--accent); background: #0b120d; }
 .print-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; }
 
+/* Track many materials at once (material picker + the empty shopping list) */
+.mat-bulk { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.mat-bulk-button {
+    font: 700 0.7rem/1.4 var(--font-display);
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    border-color: var(--accent);
+}
+.mat-bulk-button:disabled { color: var(--text-faint); border-color: var(--line-strong); cursor: default; background: transparent; }
+.mat-bulk-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.shop-empty .mat-bulk-button { margin-top: 6px; }
+
 /* PRINTED button (recipe cards + "Crafting for" pills) and the PRINTED ×N count */
 .print-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
 .printed-button {

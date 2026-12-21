@@ -3282,6 +3282,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // counts, the print is counted, and one comes off "Crafting for" when it's picked there. When the
     // item is a row on your shopping list itself (an ingredient, e.g. Biomaterials), it gets +1 (one per
     // print: not checked in game yet). Returns what changed, or null when you can't print it.
+    // Every material a 3D Printer recipe costs (mine: only the recipes you have), in the order of the
+    // materials list in mw4-data.js (base resources, ingredients, ...), then any that aren't on it
+    const printerMaterials = (mine = false) => {
+        const used = new Set(Object.values(craftRecipes).filter(r => !mine || hasRecipe(r.name))
+            .flatMap(r => Object.keys(r.materials)));
+        const listed = Object.values(dmzSettings.materialCatalog || {}).flatMap(items => (items || []).map(i => toMatItem(i).name));
+        return [...new Set([...listed.filter(n => used.has(n)), ...used])];
+    };
     const canPrintOne = (key) => Boolean(craftRecipes[key]) && hasRecipe(key) && printPlan(craftRecipes[key].materials).ready;
     const printOne = (key) => {
         if (!canPrintOne(key)) return null;
@@ -4013,7 +4021,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // The rows scroll inside the shopping list once it gets long (keeps the notepad beside it).
         const list = el('div', 'mat-list shop-list');
-        if (!tracked.length) list.appendChild(el('p', 'bp-empty', 'Nothing on the list yet. Pick items to craft or materials below.'));
+        if (!tracked.length) {
+            const empty = el('p', 'bp-empty shop-empty', 'Nothing on the list yet. Pick items to craft or materials below, or start with every printer material: ');
+            const all = el('button', 'ghost-button mat-bulk-button', `+ ALL PRINTER MATERIALS (${printerMaterials().length})`);
+            all.type = 'button';
+            all.dataset.bulk = 'empty';
+            all.addEventListener('click', () => trackMany(printerMaterials(), 'ALL PRINTER MATERIALS'));
+            empty.appendChild(all);
+            list.appendChild(empty);
+        }
         // Rarest at the top (Ultra -> Common), then materials with no rarity (base resources).
         // Only the display is sorted; same-rarity rows keep the order they were added.
         const materialRank = (t) => {
@@ -4047,8 +4063,51 @@ document.addEventListener('DOMContentLoaded', () => {
             showShopToast(i < 0, name, rarityOf[name]);
         };
 
+        // Adds several rows at once. UNDO takes them off again, except ones you've typed a count into.
+        const trackMany = (names, what) => {
+            if (!names.length) return;
+            names.forEach(name => tracked.push({ name, have: 0, need: 0 }));
+            saveState();
+            rerender();
+            showToast({
+                label: `✓ ${names.length} ADDED TO SHOPPING LIST`,
+                name: what,
+                detail: 'Type in how many of each you have: the READY badges work from those counts.',
+                action: 'UNDO',
+                actionTitle: 'Take them off the list again (not the ones you\'ve typed a count into)',
+                ms: 8000,
+                onClick: () => {
+                    const list = state.materials.tracked;
+                    for (let i = list.length - 1; i >= 0; i--) {
+                        const t = list[i];
+                        if (names.includes(matKey(t.name)) && !t.have && !t.need && !t.auto) list.splice(i, 1);
+                    }
+                    saveState();
+                    if (rightPanel.querySelector('.shop-section')) renderNotesView();
+                }
+            });
+        };
+
         const picker = el('div', 'mat-picker');
         picker.appendChild(el('p', 'panel-hint', 'Click a material or valuable to track it. Click it again to stop tracking. The $ is what one sells for (from community sites).'));
+
+        // Track many at once: every material a 3D Printer recipe uses, or only what your recipes use
+        const bulk = el('div', 'mat-bulk');
+        [
+            ['all', '+ ALL PRINTER MATERIALS', 'Every material any 3D Printer recipe costs', printerMaterials()],
+            ['mine', '+ FOR MY RECIPES', 'What the recipes you\'ve ticked on Blueprints & Recipes cost', printerMaterials(true)]
+        ].forEach(([id, text, what, names]) => {
+            const toAdd = names.filter(n => !trackedSet.has(n));
+            const b = el('button', 'ghost-button mat-bulk-button', `${text} (${toAdd.length})`);
+            b.type = 'button';
+            b.dataset.bulk = id;
+            b.disabled = !toAdd.length;
+            b.title = !names.length ? 'Tick the recipes you have on Blueprints & Recipes first'
+                : toAdd.length ? `${what}: adds ${toAdd.length} to your shopping list` : `${what}: all on your shopping list already`;
+            b.addEventListener('click', () => trackMany(toAdd, id === 'all' ? 'ALL PRINTER MATERIALS' : 'FOR YOUR RECIPES'));
+            bulk.appendChild(b);
+        });
+        picker.appendChild(bulk);
         materialGroups.forEach(([group, items, isCustom]) => {
             picker.appendChild(el('h4', 'mat-group-label', group));
             const chips = el('div', 'mat-chips');
