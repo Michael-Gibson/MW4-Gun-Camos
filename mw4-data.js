@@ -1723,11 +1723,11 @@ const dmzSettings = {
                     note: "Deathstalker has no route or fixed spot: it's sent after a squad whose threat level has climbed, so it can come to you anywhere. It's seen most over the east of the city (The Grid / DBN HQ, NuriGO Mall, Songdo Wharf). There can be more than one; codcentral says another comes about 7-8 minutes after one is destroyed.",
                     source: "dmzmap (7 Dec 2026), dmzinteractivemap (17 Nov), dmztracker.gg (1 Dec), codcentral (3 Dec), dmzcodex (23 Oct), dmztracker.com (26 Nov), allthings.how (21 Oct), gamerant (15 Nov), metaradar, conquestcapped, finalfantasyxivhelp (28 Nov)" },
                 { group: "INTEL & SIDE OPS", id: "uav", label: "UAV TOWERS", icon: "UAV",
-                    note: "14 possible spots, but only some get a tower each match (2 Nov patch: randomised and cut by 40%). Deadtown always has one. A tower pings AI and players on the Tac Map and pays DMZ cash (about $2,000 per one site); enemies can steal it back.",
+                    note: "15 possible spots (the sites list 14; your own screenshot shows another south of The Grid), but only some get a tower each match (2 Nov patch: randomised and cut by 40%). Deadtown always has one. A tower pings AI and players on the Tac Map and pays DMZ cash (about $2,000 per one site); enemies can steal it back.",
                     source: "official 2 Nov 2026 patch notes (metaradar's copy), codmunity, gamerant (24 Oct), metaradar (8 Dec), dmzmap, codcentral" },
-                { group: "INTEL & SIDE OPS", id: "sam", short: "Capture it through its Side Op and it shoots at enemy aircraft.", posNote: "approximate: one site's position (portalspin), converted to our map; 3 of the 5 show on your own screenshots", label: "SAM SITES", icon: "SAM",
-                    note: "Capture one through its Side Op (hack the control computer, then defend it): it then fires on enemy aircraft, handy against Deathstalkers. Enemies can take it back if you move too far away. Not on the official marker list: these 5 come from one site, and other sites count 8, 14 or 17.",
-                    source: "portalspin (20 Oct 2026, positions); what they do: allthings.how, mw4.gg, metaradar, dmzcodex (12 Dec). Counts: dmzmap 8, codcentral 14, dmzcodex 17" },
+                { group: "INTEL & SIDE OPS", id: "sam", short: "Capture it through its Side Op and it shoots at enemy aircraft.", posNote: "on the SAM icon in your own Tac Map screenshots (30 Nov 2026), except The Grid (west): one site only, not in your screenshots", label: "SAM SITES", icon: "SAM",
+                    note: "Capture one through its Side Op (hack the control computer, then defend it): it then fires on enemy aircraft, handy against Deathstalkers. Enemies can take it back if you move too far away. Not on the official marker list. Your own Tac Map screenshots show 8 (dmzmap counts 8 too; other sites say 14 or 17). A 9th, The Grid (west), comes from one site only and doesn't show in your screenshots.",
+                    source: "your own Tac Map screenshots (30 Nov 2026, positions); portalspin (20 Oct 2026); what they do: allthings.how, mw4.gg, metaradar, dmzcodex (12 Dec). Counts: dmzmap 8, codcentral 14, dmzcodex 17" },
                 { group: "INTEL & SIDE OPS", id: "bounty", short: "See Wanted players, buy intel on them, or pay down your own bounty.", label: "BOUNTY STATIONS", icon: "$",
                     note: "A field radio terminal (rugged laptop): see Wanted players, buy intel on one (shows their area on the Tac Map), or pay DMZ cash from your bank to cut or clear your own bounty (one site: each Reduce Bounty costs half your current bounty). Grid squares only.",
                     source: "codcentral (map 4 Dec 2026, bounty guide 7 Nov), dmzcodex (12 Dec), allthings.how (21 Oct), mw4.gg, metaradar. codcentral counts 5, dmzcodex 4" },
@@ -1861,6 +1861,8 @@ const dmzSettings = {
                 { id: "uav-wolves", layer: "uav", name: "Wolves Stadium", grid: "F8", x: 2672, y: 3566, spawn: "random",
                     verify: "F8 on codcentral, dmzcodex and codmunity; G8 on metaradar." },
                 { id: "uav-river-heights", layer: "uav", name: "Hajin River Heights", grid: "H8", x: 3230, y: 3634, spawn: "random" },
+                { id: "uav-grid-south", layer: "uav", name: "South of The Grid", grid: "G7", x: 2922, y: 3220, spawn: "random",
+                    verify: "Only your own screenshot (30 Nov 2026) shows it (beside an Ammo & Armor cache): none of the sites' 14 spots is here." },
 
                 // ----- Lieutenant Hunt Towers -----
                 { id: "lt-tower-tong-il", layer: "lt-tower", name: "Tong-il Village", grid: "D3", x: 1693, y: 1607 },
@@ -1936,17 +1938,22 @@ const dmzSettings = {
                     verify: "metaradar says G8; your own screenshot and codcentral say G7." },
                 { id: "compound-foxtrot", layer: "compound", name: "Compound Foxtrot", grid: "B4", x: 717, y: 2109 },
 
-                // ----- SAM sites (one site's positions: portalspin, 20 Oct 2026) -----
-                { id: "sam-nurigo-nw", layer: "sam", name: "North-west of NuriGO Mall", grid: "G5", x: 3041, y: 2641,
-                    verify: "Only one site gives its position (portalspin); dmzcodex lists this grid square too." },
+                // ----- SAM sites: placed on the icons in the owner's own screenshots (30 Nov 2026), checked 20 Dec 2026.
+                // sam-grid-west is portalspin's only (20 Oct 2026) and doesn't show in them. -----
+                { id: "sam-nurigo-nw", layer: "sam", name: "North of NuriGO Mall", grid: "H5", x: 3204, y: 2633,
+                    notes: "Placed on the SAM icon in your own screenshot (30 Nov 2026). portalspin put it about a third of a square further west, in G5." },
                 { id: "sam-grid-west", layer: "sam", name: "The Grid (west)", grid: "G7", x: 2927, y: 3121,
-                    verify: "Only one site gives its position (portalspin); dmzcodex lists this grid square too." },
+                    verify: "Only one site gives it (portalspin; dmzcodex lists the grid square), and your own screenshots (30 Nov 2026) show no SAM site here: it may not exist." },
                 { id: "sam-grid-east", layer: "sam", name: "The Grid (east)", grid: "H6", x: 3184, y: 3090,
-                    verify: "Only one site gives its position (portalspin), but your own screenshot shows it here too. It sits on the G/H and 6/7 corner." },
-                { id: "sam-wolves-north", layer: "sam", name: "North of Wolves Stadium", grid: "G7", x: 2739, y: 3275,
-                    verify: "Only one site gives its position (portalspin), but your own screenshot shows it here too." },
-                { id: "sam-songdo-east", layer: "sam", name: "East of Songdo Wharf", grid: "I7", x: 3776, y: 3227,
-                    verify: "Only one site gives its position (portalspin), but your own screenshot shows it here too." },
+                    verify: "On the SAM icon in your own screenshot (30 Nov 2026). It sits on the G/H and 6/7 corner." },
+                { id: "sam-wolves-north", layer: "sam", name: "North of Wolves Stadium", grid: "G7", x: 2739, y: 3275 },
+                { id: "sam-songdo-east", layer: "sam", name: "East of Songdo Wharf", grid: "I7", x: 3776, y: 3227 },
+                { id: "sam-air-base-west", layer: "sam", name: "Chang-san Air Base (west)", grid: "B5", x: 478, y: 2462 },
+                { id: "sam-air-base-southeast", layer: "sam", name: "Chang-san Air Base (south-east)", grid: "B5", x: 842, y: 2648,
+                    notes: "Just above the B5/B6 line." },
+                { id: "sam-deadtown", layer: "sam", name: "Deadtown", grid: "B7", x: 600, y: 3348 },
+                { id: "sam-compound-echo", layer: "sam", name: "Compound Echo", grid: "G7", x: 3100, y: 3543,
+                    notes: "Right beside Compound Echo, just above the G7/G8 line." },
 
                 // ----- Bounty stations (grid squares only) -----
                 { id: "bounty-cheongun", layer: "bounty", name: "Cheongun Village (west rooftop)", grid: "F4",

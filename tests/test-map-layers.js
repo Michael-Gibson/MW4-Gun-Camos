@@ -75,20 +75,20 @@ const check = (label, ok, detail = '') => {
         routes.filter(r => r.unsure).map(r => r.id).join() === 'tank-wolves,colossus-re-education');
     check('The new layers each have a one-line card text', layers.filter(l => !['exfil', 'fortress', 'lieutenant', 'lt-tower', 'uav', 'code-door'].includes(l.id)).every(l => l.short && l.short.length < 140));
     check('Each layer has an icon, a note and its sources', layers.every(l => l.icon && l.icon.length <= 3 && l.note.length > 40 && l.source));
-    check('Counts: 23 exfils, 14 UAV spots, 7 Hunt Towers (2 marked extra), 20 Lieutenant spots, 7 fortresses, 10 code doors',
-        byLayer('exfil').length === 23 && byLayer('uav').length === 14 && byLayer('lt-tower').length === 7
+    check('Counts: 23 exfils, 15 UAV spots, 7 Hunt Towers (2 marked extra), 20 Lieutenant spots, 7 fortresses, 10 code doors',
+        byLayer('exfil').length === 23 && byLayer('uav').length === 15 && byLayer('lt-tower').length === 7
         && byLayer('lt-tower').filter(p => p.extra).length === 2 && byLayer('lieutenant').length === 20
         && byLayer('fortress').length === 7 && byLayer('code-door').length === 10);
     check('New layers: 6 compounds, 5 SAM sites, 4 bounty stations (2 extra), 28 caches, 8 clinics (1 extra), 5 police, 6 fire, 18 gas, 6 marine gas',
-        byLayer('compound').length === 6 && byLayer('sam').length === 5 && byLayer('bounty').length === 4 && byLayer('bounty').filter(p => p.extra).length === 2
+        byLayer('compound').length === 6 && byLayer('sam').length === 9 && byLayer('bounty').length === 4 && byLayer('bounty').filter(p => p.extra).length === 2
         && byLayer('ammo-cache').length === 28 && byLayer('clinic').length === 8 && byLayer('clinic').filter(p => p.extra).length === 1
         && byLayer('police-station').length === 5 && byLayer('fire-station').length === 6 && byLayer('gas').length === 18 && byLayer('marine-gas').length === 6);
     const official = ['compound', 'ammo-cache', 'clinic', 'police-station', 'fire-station', 'gas', 'marine-gas'];
     check('Official-marker layers say so (posNote), and every official spot but Deadtown\'s clinic has a position',
         official.every(id => /official Tac Map marker/.test(layers.find(l => l.id === id).posNote || ''))
         && official.every(id => byLayer(id).every(p => typeof p.x === 'number' || p.id === 'clinic-deadtown')));
-    check('SAM sites are flagged as one site\'s positions; bounty stations are grid squares only',
-        byLayer('sam').every(p => /one site/i.test(p.verify || '')) && byLayer('bounty').every(p => p.x === undefined));
+    check('SAM sites: 8 from your screenshots, only The Grid (west) flagged as one site\'s; bounty stations are grid squares only',
+        byLayer('sam').filter(p => /one site/i.test(p.verify || '')).map(p => p.id).join() === 'sam-grid-west' && byLayer('bounty').every(p => p.x === undefined));
     const policeOff = byLayer('police-station').filter(p => !(map.buildings || []).some(b => b.id.startsWith('police-') && b.grid === p.grid
         && Math.abs(b.x - p.x) <= 3 && Math.abs(b.y - p.y) <= 3));
     check('The 5 police stations sit where the Police Station Armory key\'s buildings are', policeOff.length === 0, policeOff.map(p => p.id).join());
@@ -102,9 +102,10 @@ const check = (label, ok, detail = '') => {
     const ICONS = { 'gas-pyonghwa-west': [1215, 2339], 'gas-namjin-west': [1593, 3913], 'gas-nurigo-mall': [3351, 2636], 'marine-gas-border-west': [1111, 995],
         'marine-gas-songdo-pier': [3979, 3265], 'clinic-daesong-west': [1956, 3232], 'compound-alpha': [2034, 3517], 'compound-delta': [3459, 2409], 'ammo-hospital': [2563, 2483],
         'ammo-imjin-sw': [1393, 3589], 'fortress-citadel': [863, 1578], 'fortress-nurigo': [3234, 2801], 'uav-prison': [788, 1588], 'uav-air-base': [705, 2438], 'lt-tower-deadtown': [732, 3489],
-        'sam-songdo-east': [3776, 3227], 'exfil-air-base-east': [1055, 2606], 'exfil-construction-zone': [3310, 3025], 'exfil-river-heights': [2609, 3923] };
+        'sam-songdo-east': [3776, 3227], 'sam-air-base-west': [478, 2462], 'sam-air-base-southeast': [842, 2648], 'sam-deadtown': [600, 3348],
+        'sam-nurigo-nw': [3204, 2633], 'sam-compound-echo': [3100, 3543], 'uav-grid-south': [2922, 3220], 'exfil-air-base-east': [1055, 2606], 'exfil-construction-zone': [3310, 3025], 'exfil-river-heights': [2609, 3923] };
     const iconOff = Object.entries(ICONS).filter(([id, [x, y]]) => { const p = spots.find(q => q.id === id); return !p || Math.hypot(p.x - x, p.y - y) > 25; }).map(([id]) => id);
-    check('Pins of the other layers sit on their icon in your screenshots too (19 spot checks)', iconOff.length === 0, iconOff.join());
+    check('Pins of the other layers sit on their icon in your screenshots too (25 spot checks)', iconOff.length === 0, iconOff.join());
     const SAME = { 'fortress-citadel': 'citadel', 'fortress-casino': 'heavenly-luck-casino', 'fortress-hospital': 'mirae-hospital', 'fortress-nurigo': 'nurigo-mall',
         'fortress-re-education': 're-education-center', 'fortress-rice-mill': 'rice-mill', 'fortress-admin-complex': 'admin-complex-2', 'compound-echo': 'compound-echo' };
     const apart = Object.entries(SAME).filter(([s, b]) => { const p = spots.find(q => q.id === s), k = map.buildings.find(q => q.id === b); return p.x !== k.x || p.y !== k.y; }).map(([s]) => s);
@@ -139,7 +140,7 @@ const check = (label, ok, detail = '') => {
     check('LAYERS opens the panel (saved)', await page.locator('.map-layers-panel').isVisible() && (await saved()).ui.mapLayersOpen === true
         && (await layerBtn().getAttribute('class')).includes('active'));
     check('18 layer rows, each with its icon and count, all off, then YOUR PINS (on, 0)', await page.locator('.map-layer-row').count() === 19
-        && (await page.locator('.map-layer-row .recipe-count').allTextContents()).join() === '23,7,6,20,7,5,12,4,14,5,4,28,8,5,6,18,6,10,0'
+        && (await page.locator('.map-layer-row .recipe-count').allTextContents()).join() === '23,7,6,20,7,5,12,4,15,9,4,28,8,5,6,18,6,10,0'
         && await page.locator('.map-layer-row:not([data-layer="mine"]) input:checked').count() === 0
         && await page.locator('.map-layer-row[data-layer="mine"] input:checked').count() === 1);
     check('…under 8 group headings (YOURS last)', (await page.locator('.map-layer-group').allTextContents()).join() === 'GET OUT,THREATS,COMMANDERS,INTEL & SIDE OPS,SUPPLIES,VEHICLES,DOORS,YOURS');
@@ -188,7 +189,7 @@ const check = (label, ok, detail = '') => {
     // ---------------------------------------------------------------
     console.log('\n4. A pin\'s card and its links');
     await open(mapPage({ mapLayers: ['uav', 'lieutenant', 'code-door'] }));
-    check('Layers stay on after a reload, the panel stays shut', await spotPins().count() === 14 + 20 + 10 && await page.locator('.map-layers-panel').isHidden());
+    check('Layers stay on after a reload, the panel stays shut', await spotPins().count() === 15 + 20 + 10 && await page.locator('.map-layers-panel').isHidden());
     await clickSpot('uav-deadtown');
     const card = page.locator('.map-spot-card');
     check('Clicking the Deadtown UAV pin opens its card: UAV TOWERS, B7, "Always spawns", approximate position',
