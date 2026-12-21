@@ -295,6 +295,10 @@ document.addEventListener('DOMContentLoaded', () => {
             tasks: Object.fromEntries(Object.entries(v.tasks && typeof v.tasks === 'object' ? v.tasks : {}).filter(([, t]) => t === true))
         }]));
 
+    // 3D PRINTER: prints[ITEM] = how many you've printed (the PRINTED button; ITEM = upper-case recipe name)
+    const normPrints = (m) => Object.fromEntries(Object.entries(isObject(m) ? m : {})
+        .map(([k, v]) => [k.trim().toUpperCase(), toCount(v)]).filter(([k, v]) => k && v > 0));
+
     const defaultState = () => ({
         camos: {},   // camos[mode][gun] = { [camoKey]: true }
         mastery: {}, // mastery[camoId] = { done, progress }
@@ -308,6 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
         events: {},  // events[eventId] = { count, camos, tasks }: EVENTS reward counters, event camo ticks, task ticks (e.g. trades)
         dmz: {},   // dmz[gun] = { manuals: 0-3, blueprints: [{ name, claimed, rarity }] }
         gear: [],    // 3D Printer recipes: [{ category, name, rarity, obtained }]
+        prints: {},  // prints[ITEM] = how many you've printed (PRINTED button)
         seededRecipes: [], // starter recipes already added once (so deleted ones stay deleted)
         upgrades: [],      // 3D Printer upgrades: [{ name, built, maxed, maxTier? }]
         seededUpgrades: [],
@@ -454,6 +459,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 events: normEvents(parsed.events),
                 dmz:parsed.dmz || {},
                 gear: Array.isArray(parsed.gear) ? parsed.gear : [],
+                prints: normPrints(parsed.prints),
                 seededRecipes: Array.isArray(parsed.seededRecipes) ? parsed.seededRecipes : [],
                 catalogVersion: parsed.catalogVersion || 1,
                 upgrades: Array.isArray(parsed.upgrades) ? parsed.upgrades : [],
@@ -3177,6 +3183,16 @@ document.addEventListener('DOMContentLoaded', () => {
                         card.appendChild(el('p', 'bp-card-note print-first', `Print first: ${amountsText(print.plan.steps)}`));
                     }
                 }
+                // PRINTED: when you can print it now; the count stays once you've printed one
+                const key = matKey(item.name);
+                const printedSoFar = state.prints[key] || 0;
+                const printNow = Boolean(print && item.obtained && print.plan.ready);
+                if (printNow || printedSoFar) {
+                    const printRow = el('div', 'print-row');
+                    if (printNow) printRow.appendChild(printedButton(key, rerender));
+                    if (printedSoFar) printRow.appendChild(el('span', 'print-count', `PRINTED ×${printedSoFar}`));
+                    card.appendChild(printRow);
+                }
 
                 const bottom = el('div', 'bp-card-bottom');
                 bottom.appendChild(buildRarityTag(item.rarity, () => {
@@ -3255,8 +3271,86 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (left) missing[name] = (missing[name] || 0) + left;
             });
         };
+        const start = { ...stock };
         take(Object.entries(materials).map(([m, n]) => [m, n * qty]), 0);
-        return { ready: !Object.keys(missing).length, steps: Object.entries(steps).sort(([a], [b]) => printDepth(a) - printDepth(b)), missing: Object.entries(missing) };
+        // used: what comes off your HAVE counts, parts' materials included (a part printed first is used straight away)
+        const used = Object.keys(start).map(m => [m, start[m] - stock[m]]).filter(([, n]) => n > 0)
+            .sort(([a], [b]) => a.localeCompare(b));
+        return { ready: !Object.keys(missing).length, steps: Object.entries(steps).sort(([a], [b]) => printDepth(a) - printDepth(b)), missing: Object.entries(missing), used };
+    };
+    // PRINTED: you printed one, so its cost (and the cost of any part printed first) comes off your HAVE
+    // counts, the print is counted, and one comes off "Crafting for" when it's picked there. When the
+    // item is a row on your shopping list itself (an ingredient, e.g. Biomaterials), it gets +1 (one per
+    // print: not checked in game yet). Returns what changed, or null when you can't print it.
+    const canPrintOne = (key) => Boolean(craftRecipes[key]) && hasRecipe(key) && printPlan(craftRecipes[key].materials).ready;
+    const printOne = (key) => {
+        if (!canPrintOne(key)) return null;
+        const { used, steps } = printPlan(craftRecipes[key].materials);
+        const tracked = state.materials.tracked;
+        used.forEach(([m, n]) => {
+            let left = n; // the same material can be on two rows: take from each in turn
+            tracked.filter(t => matKey(t.name) === m).forEach(t => {
+                const off = Math.min(t.have, left);
+                t.have -= off;
+                left -= off;
+            });
+        });
+        const made = tracked.find(t => matKey(t.name) === key);
+        if (made) made.have += 1;
+        state.prints[key] = (state.prints[key] || 0) + 1;
+        const crafting = state.materials.crafting.find(c => matKey(c.name) === key);
+        if (crafting) {
+            if (crafting.qty > 1) crafting.qty -= 1;
+            else state.materials.crafting.splice(state.materials.crafting.indexOf(crafting), 1);
+        }
+        saveState();
+        return { key, used, steps, made: Boolean(made), crafting: Boolean(crafting) };
+    };
+    // UNDO: puts back what printOne changed (by amounts, so counts you changed since then stay)
+    const unprintOne = ({ key, used, made, crafting }) => {
+        const tracked = state.materials.tracked;
+        used.forEach(([m, n]) => {
+            const row = tracked.find(t => matKey(t.name) === m);
+            if (row) row.have += n;
+            else tracked.push({ name: m, have: n, need: 0, auto: true });
+        });
+        const row = made && tracked.find(t => matKey(t.name) === key);
+        if (row) row.have = Math.max(0, row.have - 1);
+        state.prints[key] = Math.max(0, (state.prints[key] || 0) - 1);
+        if (!state.prints[key]) delete state.prints[key];
+        if (crafting) {
+            const c = state.materials.crafting.find(x => matKey(x.name) === key);
+            if (c) c.qty += 1;
+            else state.materials.crafting.push({ name: key, qty: 1 });
+        }
+        saveState();
+    };
+    // The PRINTED button: prints one, redraws, and shows a toast with UNDO
+    const printedButton = (key, redraw) => {
+        const b = el('button', 'ghost-button printed-button', '✓ PRINTED');
+        b.type = 'button';
+        b.dataset.item = key;
+        b.title = 'You printed one: take its cost off your HAVE counts and count it';
+        b.setAttribute('aria-label', `Printed one ${key}: take its cost off your HAVE counts`);
+        b.addEventListener('click', (e) => {
+            e.preventDefault(); // inside a recipe card (a label): don't tick the recipe box
+            e.stopPropagation();
+            const done = printOne(key);
+            if (!done) return;
+            redraw();
+            const madeNote = done.made ? ` · +1 ${key} on your list` : '';
+            showToast({
+                label: `✓ PRINTED · ${state.prints[key]} SO FAR`,
+                name: key,
+                rarity: (state.gear.find(g => matKey(g.name) === key) || {}).rarity || '',
+                detail: `${done.used.length ? `Taken off your counts: ${amountsText(done.used)}` : 'Nothing to take off your counts'}${madeNote}`,
+                action: 'UNDO',
+                actionTitle: 'Put your counts back and uncount the print',
+                onClick: () => { unprintOne(done); redraw(); },
+                ms: 8000
+            });
+        });
+        return b;
     };
     const amountsText = (list) => list.map(([m, n]) => `${n} ${m}`).join(' · ');
     // The badge: READY, PRINT PARTS FIRST, or MATERIALS ✓ (no recipe yet); hidden while you're short.
@@ -3662,7 +3756,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (recipe) {
                 const badge = badgeFor(recipe);
                 pill.appendChild(badge);
-                printBadges.push(() => { pill.title = `Each one costs: ${costText(recipe)}\n${alone(badge.draw(c.qty))}`; });
+                // PRINTED takes one off the ×count; it shows while you can print one (even when ×2 isn't READY)
+                const printed = printedButton(recipe.name, rerender);
+                pill.appendChild(printed);
+                printBadges.push(() => {
+                    pill.title = `Each one costs: ${costText(recipe)}\n${alone(badge.draw(c.qty))}`;
+                    printed.hidden = !canPrintOne(recipe.name);
+                });
             }
             const minus = el('button', 'step-button', '−');
             minus.type = 'button';

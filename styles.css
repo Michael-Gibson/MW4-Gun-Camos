@@ -1544,6 +1544,26 @@ button.rarity-tag:hover { filter: brightness(1.25); }
 .craft-chip.tracked .print-badge.ready { color: var(--accent); background: #0b120d; }
 .print-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; }
 
+/* PRINTED button (recipe cards + "Crafting for" pills) and the PRINTED ×N count */
+.print-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.printed-button {
+    padding: 3px 10px;
+    font: 700 0.68rem/1.4 var(--font-display);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    color: var(--accent);
+    border-color: var(--accent);
+}
+.printed-button[hidden] { display: none; }
+.printed-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.craft-pill .printed-button { padding: 1px 7px; font-size: 0.62rem; }
+.print-count {
+    font: 700 0.64rem/1.5 var(--font-display);
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    white-space: nowrap;
+}
+
 /* ===== 3D PRINTER UPGRADES (tier tracker) ===== */
 .upgrade-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 
