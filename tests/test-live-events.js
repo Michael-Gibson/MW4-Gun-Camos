@@ -41,6 +41,11 @@ const has = (res, re) => res.errors.some(e => re.test(e));
     check('The shipped live-events/events.js passes (against the real date)', shipped.errors.length === 0, shipped.errors.join(' | '));
     check('An event checked today passes; one checked 3 days from now is refused', run([{ ...good(), checked: day(0) }], { today: realToday }).errors.length === 0
         && has(run([{ ...good(), checked: day(3) }], { today: realToday }), /future/));
+    // Resolution: Kill (20 Dec 2026): unplayed.gg confirms codcentral's rewards, so they aren't "one site only" any more.
+    // Checked only while the event is in the file (the daily agent drops it when it ends).
+    const resKill = (JSON.parse(shippedText.slice(shippedText.indexOf('{'), shippedText.lastIndexOf('}') + 1)).events || []).find(e => e.id === 'resolution-kill');
+    check('Resolution: Kill (while listed): its rewards have two sources and aren\'t flagged as one site only',
+        !resKill || (!(resKill.unconfirmed || []).some(u => /reward/i.test(u) && /one site/i.test(u)) && (resKill.sources || []).some(s => /unplayed/i.test(s))));
     check('Resupply Run: X01 was moved out of mw4-data.js (the live file holds it while it matters)', !builtIn.some(e => e.id === 'resupply-run-x01'));
     check('A good event passes', run([good()]).errors.length === 0, run([good()]).errors.join(' | '));
     const weekly = { ...good(), id: 'weekly-test', start: undefined, end: undefined, weekly: { first: '2026-11-20T10:00:00-08:00', hours: 24, label: 'Every Friday' } };

@@ -5,7 +5,7 @@
 // Updates arrive as pull requests that change only this file: GitHub merges them once every check passes.
 window.MW4_LIVE_EVENTS = {
   "format": 1,
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "events": [
     {
       "id": "resupply-run-x01",
@@ -284,15 +284,15 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "Points per kill: DMZ 2, Multiplayer 10, Warzone 20. Boards reset about every 4 hours, and your final place counts."
       ],
-      "checked": "2026-12-19",
+      "checked": "2026-12-20",
       "sources": [
         "official Season 1 Reloaded announcement (quoted): a leaderboard with an LMG weapon blueprint, a vehicle camo and more",
         "codcentral (18 Dec): end date, points, boards, placements",
         "dmztracker.com (19 Dec), quoting timesaver and TheSpazo: the same points and 4-hour boards",
-        "Call of Duty Wiki (Season One page): the 17 Dec to 1 Jan dates, Crackle for the top 10"
+        "Call of Duty Wiki (Season One page): the 17 Dec to 1 Jan dates, Crackle for the top 10",
+        "unplayed.gg (20 Dec, from a 17 Dec gameplay video): the same five rewards and placements"
       ],
       "unconfirmed": [
-        "every reward except Crackle comes from one site only (codcentral, 18 Dec)",
         "no start or end time has been published"
       ]
     },

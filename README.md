@@ -266,6 +266,8 @@ Newest first. Your saved progress carries over through every change listed here.
 
 ### 2026-12-20
 
+- **Resolution: Kill:** a second site (unplayed.gg, from a gameplay video) lists the same five placement rewards, so the card no longer says they come from one site only. It still says no start or end time has been announced.
+- **Tests:** `tests/test-live-events.js` checks that the rewards have two sources while the event is listed.
 - **4 more SAM sites and a 15th UAV tower spot, from your own Tac Map screenshots.**
   - **New SAM sites:** Chang-san Air Base (west and south-east), Deadtown and Compound Echo.
   - **North of NuriGO Mall:** the SAM site that was north-west of the mall (G5) moved about a third of a square east, onto the icon in your screenshot (H5).
