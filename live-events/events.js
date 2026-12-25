@@ -5,7 +5,7 @@
 // Updates arrive as pull requests that change only this file: GitHub merges them once every check passes.
 window.MW4_LIVE_EVENTS = {
   "format": 1,
-  "updated": "2026-12-20",
+  "updated": "2026-12-25",
   "events": [
     {
       "id": "resupply-run-x01",
@@ -83,7 +83,7 @@ window.MW4_LIVE_EVENTS = {
               "rare"
             ]
           ],
-          "note": "The second cost is disputed: Electronic Sensors (2 sites, and its icon in a screenshot of the menu) or Nano-Structured Alloy (codcentral). Check the menu before you spend either."
+          "note": "The second cost is disputed: Electronic Sensors (most guides: gamerfuzion, the Call of Duty Wiki, dmzmap, unplayed, Boosting Factory, and its icon in a screenshot of the menu) or Nano-Structured Alloy (codcentral, MMOPIXEL). Check the menu before you spend either."
         },
         {
           "id": "large-weapon-backpack",
@@ -161,7 +161,7 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "The trade valuables are only found in X01, mostly in safes and weapons lockers in the key rooms: Medal of Unquestioning Service (Rare, $2,500), Animal Trial Records: R-4 (Rare, $3,000), R-4 Bio-Compound (Rare, $3,000; common: the flooded barracks, Deep Vault, Executive Room), Gilded Maritime Relic (Epic, $7,000; key-room safes, most often the Tech Lab), Ceramic Pup of Loyalty (Epic, $6,000; key rooms and hidden rooms), Weapons Grade Isotope (Legendary, $12,000, dmzmap says $24,000; behind keycard doors only). Keep them for the trades instead of selling."
       ],
-      "checked": "2026-12-19",
+      "checked": "2026-12-25",
       "sources": [
         "official blog (via GamesBeat, GamingTrend): dates, rewards, SERE Kit",
         "codcentral: trades, costs, valuables, and a screenshot of the in-game trade menu (18 Dec): amounts, 2 per trade, Large Secure Backpack, Grigori",
@@ -171,10 +171,11 @@ window.MW4_LIVE_EVENTS = {
         "theclick",
         "metaradar",
         "dmztracker",
-        "ggranked"
+        "ggranked",
+        "unplayed, Boosting Factory, MMOPIXEL (checked 25 Dec): Deep Vault 406 keycard costs"
       ],
       "unconfirmed": [
-        "the Deep Vault 406 keycard's second cost (Electronic Sensors per gamerfuzion and the Call of Duty Wiki, Nano-Structured Alloy per codcentral; the menu shows icons without names)",
+        "the Deep Vault 406 keycard's second cost (Electronic Sensors per most guides, including gamerfuzion, the Call of Duty Wiki, dmzmap, unplayed and Boosting Factory; Nano-Structured Alloy per codcentral and MMOPIXEL; the menu shows icons without names)",
         "whether Large Weapon Backpacks claimed before the swap were changed too (the Call of Duty Wiki only)"
       ]
     },
@@ -207,7 +208,7 @@ window.MW4_LIVE_EVENTS = {
         "Crates can hold Specialist or Classified Weapons (or, per some reports, a weapon camo), but not every crate has one. Some hold an explosive \"surprise\" instead. No drop odds have been published.",
         "In game (12 Dec) Slay Drop was already listed with the event camos, locked: \"Open 3 Slay Drop Crates\". It isn't the Christmas Truce camo (that one is Printed)."
       ],
-      "checked": "2026-12-19",
+      "checked": "2026-12-25",
       "sources": [
         "official Season 1 Reloaded announcement (quoted by theclick, ksgamingmedia, theloadout, dotesports): Slay Drop public event, gift crates, explosive surprises, 16 Dec, Core Battle Royale and Resurgence maps",
         "gamerant (16 Dec, tested), xboxplay, DETONATED (X), ksgamingmedia: open 3 crates, counted across matches",
@@ -284,16 +285,48 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "Points per kill: DMZ 2, Multiplayer 10, Warzone 20. Boards reset about every 4 hours, and your final place counts."
       ],
-      "checked": "2026-12-20",
+      "checked": "2026-12-25",
       "sources": [
         "official Season 1 Reloaded announcement (quoted): a leaderboard with an LMG weapon blueprint, a vehicle camo and more",
         "codcentral (18 Dec): end date, points, boards, placements",
         "dmztracker.com (19 Dec), quoting timesaver and TheSpazo: the same points and 4-hour boards",
         "Call of Duty Wiki (Season One page): the 17 Dec to 1 Jan dates, Crackle for the top 10",
-        "unplayed.gg (20 Dec, from a 17 Dec gameplay video): the same five rewards and placements"
+        "unplayed.gg (20 Dec, from a 17 Dec gameplay video): the same five rewards and placements",
+        "timesaver (checked 25 Dec): 17 Dec start, 4-hour boards, kills in every mode"
       ],
       "unconfirmed": [
-        "no start or end time has been published"
+        "no start or end time has been published",
+        "the 1 Jan end: timesaver says Activision hasn't announced an end date (the date comes from codcentral and the Call of Duty Wiki)"
+      ]
+    },
+    {
+      "id": "holiday-double-xp",
+      "name": "DOUBLE XP",
+      "modes": [
+        "mp",
+        "wz"
+      ],
+      "kind": "Double XP",
+      "start": "2026-12-18T10:00:00-08:00",
+      "end": null,
+      "endNote": "not announced",
+      "timeUnknown": true,
+      "timeNote": "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+      "summary": "Double XP in Modern Warfare 4 and Warzone: Level, Weapon and Battle Pass XP are all doubled. A good time to level weapons for camo challenges.",
+      "notes": [
+        "Unlike the Thanksgiving Double XP (which ended 30 Nov), this one also doubles Battle Pass XP.",
+        "No end time has been published, so check the in-game announcement before planning around it."
+      ],
+      "checked": "2026-12-25",
+      "sources": [
+        "codcentral (in-game announcement, about 18 Dec): live since 18 Dec, Level, Weapon and Battle Pass XP",
+        "timesaver (updated 22 Dec): the same start date and XP types, end not published"
+      ],
+      "unconfirmed": [
+        "no end date or time has been announced; timesaver says the Call of Duty Wiki gives 5 Jan, but no second source confirms it",
+        "no official blog post or Infinity Ward post was found; both sources point to the in-game announcement",
+        "whether DMZ is included: the sources only say Modern Warfare 4 and Warzone",
+        "whether it is still live: the newest report is from 22 Dec"
       ]
     },
     {
