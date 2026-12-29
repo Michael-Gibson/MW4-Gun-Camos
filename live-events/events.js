@@ -5,7 +5,7 @@
 // Updates arrive as pull requests that change only this file: GitHub merges them once every check passes.
 window.MW4_LIVE_EVENTS = {
   "format": 1,
-  "updated": "2026-12-25",
+  "updated": "2026-12-29",
   "events": [
     {
       "id": "resupply-run-x01",
@@ -161,7 +161,7 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "The trade valuables are only found in X01, mostly in safes and weapons lockers in the key rooms: Medal of Unquestioning Service (Rare, $2,500), Animal Trial Records: R-4 (Rare, $3,000), R-4 Bio-Compound (Rare, $3,000; common: the flooded barracks, Deep Vault, Executive Room), Gilded Maritime Relic (Epic, $7,000; key-room safes, most often the Tech Lab), Ceramic Pup of Loyalty (Epic, $6,000; key rooms and hidden rooms), Weapons Grade Isotope (Legendary, $12,000, dmzmap says $24,000; behind keycard doors only). Keep them for the trades instead of selling."
       ],
-      "checked": "2026-12-25",
+      "checked": "2026-12-29",
       "sources": [
         "official blog (via GamesBeat, GamingTrend): dates, rewards, SERE Kit",
         "codcentral: trades, costs, valuables, and a screenshot of the in-game trade menu (18 Dec): amounts, 2 per trade, Large Secure Backpack, Grigori",
@@ -285,7 +285,7 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "Points per kill: DMZ 2, Multiplayer 10, Warzone 20. Boards reset about every 4 hours, and your final place counts."
       ],
-      "checked": "2026-12-25",
+      "checked": "2026-12-29",
       "sources": [
         "official Season 1 Reloaded announcement (quoted): a leaderboard with an LMG weapon blueprint, a vehicle camo and more",
         "codcentral (18 Dec): end date, points, boards, placements",
@@ -317,7 +317,7 @@ window.MW4_LIVE_EVENTS = {
         "Unlike the Thanksgiving Double XP (which ended 30 Nov), this one also doubles Battle Pass XP.",
         "No end time has been published, so check the in-game announcement before planning around it."
       ],
-      "checked": "2026-12-25",
+      "checked": "2026-12-29",
       "sources": [
         "codcentral (in-game announcement, about 18 Dec): live since 18 Dec, Level, Weapon and Battle Pass XP",
         "timesaver (updated 22 Dec): the same start date and XP types, end not published"
@@ -326,7 +326,7 @@ window.MW4_LIVE_EVENTS = {
         "no end date or time has been announced; timesaver says the Call of Duty Wiki gives 5 Jan, but no second source confirms it",
         "no official blog post or Infinity Ward post was found; both sources point to the in-game announcement",
         "whether DMZ is included: the sources only say Modern Warfare 4 and Warzone",
-        "whether it is still live: the newest report is from 22 Dec"
+        "whether it has already ended: leprestore (seen in search results on 29 Dec; the page would not load) says one tracker reports it was over by 23 Dec, and another tracker lists 21 Dec as the end, while codcentral says no end was announced. The card keeps no end date until two sources agree, so check the in-game banner"
       ]
     },
     {
