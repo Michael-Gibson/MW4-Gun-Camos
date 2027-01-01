@@ -5,7 +5,7 @@
 // Updates arrive as pull requests that change only this file: GitHub merges them once every check passes.
 window.MW4_LIVE_EVENTS = {
   "format": 1,
-  "updated": "2026-12-29",
+  "updated": "2027-01-01",
   "events": [
     {
       "id": "resupply-run-x01",
@@ -161,7 +161,7 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "The trade valuables are only found in X01, mostly in safes and weapons lockers in the key rooms: Medal of Unquestioning Service (Rare, $2,500), Animal Trial Records: R-4 (Rare, $3,000), R-4 Bio-Compound (Rare, $3,000; common: the flooded barracks, Deep Vault, Executive Room), Gilded Maritime Relic (Epic, $7,000; key-room safes, most often the Tech Lab), Ceramic Pup of Loyalty (Epic, $6,000; key rooms and hidden rooms), Weapons Grade Isotope (Legendary, $12,000, dmzmap says $24,000; behind keycard doors only). Keep them for the trades instead of selling."
       ],
-      "checked": "2026-12-29",
+      "checked": "2027-01-01",
       "sources": [
         "official blog (via GamesBeat, GamingTrend): dates, rewards, SERE Kit",
         "codcentral: trades, costs, valuables, and a screenshot of the in-game trade menu (18 Dec): amounts, 2 per trade, Large Secure Backpack, Grigori",
@@ -172,7 +172,8 @@ window.MW4_LIVE_EVENTS = {
         "metaradar",
         "dmztracker",
         "ggranked",
-        "unplayed, Boosting Factory, MMOPIXEL (checked 25 Dec): Deep Vault 406 keycard costs"
+        "unplayed, Boosting Factory, MMOPIXEL (checked 25 Dec): Deep Vault 406 keycard costs",
+        "dotesports and dlcompare (seen in search results on 1 Jan; the pages would not load): still ends 5 Jan, per the Season 1 Reloaded blog"
       ],
       "unconfirmed": [
         "the Deep Vault 406 keycard's second cost (Electronic Sensors per most guides, including gamerfuzion, the Call of Duty Wiki, dmzmap, unplayed and Boosting Factory; Nano-Structured Alloy per codcentral and MMOPIXEL; the menu shows icons without names)",
@@ -285,7 +286,7 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "Points per kill: DMZ 2, Multiplayer 10, Warzone 20. Boards reset about every 4 hours, and your final place counts."
       ],
-      "checked": "2026-12-29",
+      "checked": "2027-01-01",
       "sources": [
         "official Season 1 Reloaded announcement (quoted): a leaderboard with an LMG weapon blueprint, a vehicle camo and more",
         "codcentral (18 Dec): end date, points, boards, placements",
@@ -296,7 +297,8 @@ window.MW4_LIVE_EVENTS = {
       ],
       "unconfirmed": [
         "no start or end time has been published",
-        "the 1 Jan end: timesaver says Activision hasn't announced an end date (the date comes from codcentral and the Call of Duty Wiki)"
+        "the 1 Jan end: timesaver says Activision hasn't announced an end date (the date comes from codcentral and the Call of Duty Wiki)",
+        "on 1 Jan no source had published an extension or an exact end time; leprestore (quoting codcentral) still gives 1 Jan, while another guide (seen in search results, 1 Jan) says not to plan around the date until the in-game card shows an \"Ends in\" timer"
       ]
     },
     {
@@ -317,7 +319,7 @@ window.MW4_LIVE_EVENTS = {
         "Unlike the Thanksgiving Double XP (which ended 30 Nov), this one also doubles Battle Pass XP.",
         "No end time has been published, so check the in-game announcement before planning around it."
       ],
-      "checked": "2026-12-29",
+      "checked": "2027-01-01",
       "sources": [
         "codcentral (in-game announcement, about 18 Dec): live since 18 Dec, Level, Weapon and Battle Pass XP",
         "timesaver (updated 22 Dec): the same start date and XP types, end not published"
@@ -326,7 +328,8 @@ window.MW4_LIVE_EVENTS = {
         "no end date or time has been announced; timesaver says the Call of Duty Wiki gives 5 Jan, but no second source confirms it",
         "no official blog post or Infinity Ward post was found; both sources point to the in-game announcement",
         "whether DMZ is included: the sources only say Modern Warfare 4 and Warzone",
-        "whether it has already ended: leprestore (seen in search results on 29 Dec; the page would not load) says one tracker reports it was over by 23 Dec, and another tracker lists 21 Dec as the end, while codcentral says no end was announced. The card keeps no end date until two sources agree, so check the in-game banner"
+        "whether it has already ended: leprestore (seen in search results on 29 Dec; the page would not load) says one tracker reports it was over by 23 Dec, and another tracker lists 21 Dec as the end, while codcentral says no end was announced. The card keeps no end date until two sources agree, so check the in-game banner",
+        "a new Double XP from Wednesday 30 Dec (Level, Weapon and Battle Pass XP, in Modern Warfare 4 and Warzone, no end time) comes from one site only (mobstersdaily, 31 Dec), and that page also says the 18 Dec run was over by 23 Dec; leprestore said on 28 Dec that no new Double XP had been announced. Check the in-game banner or whether your own 2XP tokens are locked"
       ]
     },
     {
