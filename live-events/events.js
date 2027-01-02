@@ -5,7 +5,7 @@
 // Updates arrive as pull requests that change only this file: GitHub merges them once every check passes.
 window.MW4_LIVE_EVENTS = {
   "format": 1,
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "events": [
     {
       "id": "resupply-run-x01",
@@ -161,7 +161,7 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "The trade valuables are only found in X01, mostly in safes and weapons lockers in the key rooms: Medal of Unquestioning Service (Rare, $2,500), Animal Trial Records: R-4 (Rare, $3,000), R-4 Bio-Compound (Rare, $3,000; common: the flooded barracks, Deep Vault, Executive Room), Gilded Maritime Relic (Epic, $7,000; key-room safes, most often the Tech Lab), Ceramic Pup of Loyalty (Epic, $6,000; key rooms and hidden rooms), Weapons Grade Isotope (Legendary, $12,000, dmzmap says $24,000; behind keycard doors only). Keep them for the trades instead of selling."
       ],
-      "checked": "2027-01-01",
+      "checked": "2027-01-02",
       "sources": [
         "official blog (via GamesBeat, GamingTrend): dates, rewards, SERE Kit",
         "codcentral: trades, costs, valuables, and a screenshot of the in-game trade menu (18 Dec): amounts, 2 per trade, Large Secure Backpack, Grigori",
@@ -173,7 +173,8 @@ window.MW4_LIVE_EVENTS = {
         "dmztracker",
         "ggranked",
         "unplayed, Boosting Factory, MMOPIXEL (checked 25 Dec): Deep Vault 406 keycard costs",
-        "dotesports and dlcompare (seen in search results on 1 Jan; the pages would not load): still ends 5 Jan, per the Season 1 Reloaded blog"
+        "dotesports and dlcompare (seen in search results on 1 Jan; the pages would not load): still ends 5 Jan, per the Season 1 Reloaded blog",
+        "unplayed and neoteo (seen in search results on 2 Jan; pages would not load): still ends 5 Jan, no closing hour published"
       ],
       "unconfirmed": [
         "the Deep Vault 406 keycard's second cost (Electronic Sensors per most guides, including gamerfuzion, the Call of Duty Wiki, dmzmap, unplayed and Boosting Factory; Nano-Structured Alloy per codcentral and MMOPIXEL; the menu shows icons without names)",
@@ -286,19 +287,20 @@ window.MW4_LIVE_EVENTS = {
       "notes": [
         "Points per kill: DMZ 2, Multiplayer 10, Warzone 20. Boards reset about every 4 hours, and your final place counts."
       ],
-      "checked": "2027-01-01",
+      "checked": "2027-01-02",
       "sources": [
         "official Season 1 Reloaded announcement (quoted): a leaderboard with an LMG weapon blueprint, a vehicle camo and more",
         "codcentral (18 Dec): end date, points, boards, placements",
         "dmztracker.com (19 Dec), quoting timesaver and TheSpazo: the same points and 4-hour boards",
         "Call of Duty Wiki (Season One page): the 17 Dec to 1 Jan dates, Crackle for the top 10",
         "unplayed.gg (20 Dec, from a 17 Dec gameplay video): the same five rewards and placements",
-        "timesaver (checked 25 Dec): 17 Dec start, 4-hour boards, kills in every mode"
+        "timesaver (checked 25 Dec): 17 Dec start, 4-hour boards, kills in every mode",
+        "earlyloot (31 Dec, seen in search results): final hours, ending 1 Jan"
       ],
       "unconfirmed": [
         "no start or end time has been published",
         "the 1 Jan end: timesaver says Activision hasn't announced an end date (the date comes from codcentral and the Call of Duty Wiki)",
-        "on 1 Jan no source had published an extension or an exact end time; leprestore (quoting codcentral) still gives 1 Jan, while another guide (seen in search results, 1 Jan) says not to plan around the date until the in-game card shows an \"Ends in\" timer"
+        "on 2 Jan no source had published an extension or an exact end time; earlyloot (31 Dec) and the Call of Duty Wiki still give 1 Jan, so it should now be over. Check the in-game Events menu"
       ]
     },
     {
@@ -317,9 +319,10 @@ window.MW4_LIVE_EVENTS = {
       "summary": "Double XP in Modern Warfare 4 and Warzone: Level, Weapon and Battle Pass XP are all doubled. A good time to level weapons for camo challenges.",
       "notes": [
         "Unlike the Thanksgiving Double XP (which ended 30 Nov), this one also doubles Battle Pass XP.",
-        "No end time has been published, so check the in-game announcement before planning around it."
+        "No end time has been published, so check the in-game announcement before planning around it.",
+        "A new Double XP run started on 30 Dec: see the DOUBLE XP (FROM 30 DEC) card."
       ],
-      "checked": "2027-01-01",
+      "checked": "2027-01-02",
       "sources": [
         "codcentral (in-game announcement, about 18 Dec): live since 18 Dec, Level, Weapon and Battle Pass XP",
         "timesaver (updated 22 Dec): the same start date and XP types, end not published"
@@ -329,7 +332,36 @@ window.MW4_LIVE_EVENTS = {
         "no official blog post or Infinity Ward post was found; both sources point to the in-game announcement",
         "whether DMZ is included: the sources only say Modern Warfare 4 and Warzone",
         "whether it has already ended: leprestore (seen in search results on 29 Dec; the page would not load) says one tracker reports it was over by 23 Dec, and another tracker lists 21 Dec as the end, while codcentral says no end was announced. The card keeps no end date until two sources agree, so check the in-game banner",
-        "a new Double XP from Wednesday 30 Dec (Level, Weapon and Battle Pass XP, in Modern Warfare 4 and Warzone, no end time) comes from one site only (mobstersdaily, 31 Dec), and that page also says the 18 Dec run was over by 23 Dec; leprestore said on 28 Dec that no new Double XP had been announced. Check the in-game banner or whether your own 2XP tokens are locked"
+        "when this run ended: mobstersdaily (31 Dec) says it was over by 23 Dec and a newer run began 30 Dec (now also reported by timesaver), but no source gives an end date for this one"
+      ]
+    },
+    {
+      "id": "new-year-double-xp",
+      "name": "DOUBLE XP (FROM 30 DEC)",
+      "modes": [
+        "mp",
+        "wz"
+      ],
+      "kind": "Double XP",
+      "start": "2026-12-30T10:00:00-08:00",
+      "end": null,
+      "endNote": "not announced (timesaver says community accounts give Monday 4 Jan)",
+      "timeUnknown": true,
+      "timeNote": "No start or end time announced: the countdown assumes 10 AM PT, the usual reset.",
+      "summary": "Double XP in Modern Warfare 4 and Warzone from Wednesday 30 Dec: Level, Weapon and Battle Pass XP are all doubled. A good time to level weapons for camo challenges before Season 1 ends.",
+      "notes": [
+        "No end time has been published. Check the 2XP icons in the game menus before planning around it."
+      ],
+      "checked": "2027-01-02",
+      "sources": [
+        "mobstersdaily (31 Dec): started Wednesday 30 Dec, Level, Weapon and Battle Pass XP, MW4 and Warzone, no end time",
+        "timesaver (seen in search results on 2 Jan; the page would not load): started Wednesday 30 Dec, Level, Weapon and Battle Pass XP, no official end time"
+      ],
+      "unconfirmed": [
+        "no official blog or Infinity Ward post was found; both sources point to the game",
+        "the end: only timesaver gives one (Monday 4 Jan, from community accounts, estimated at 10 AM PT), and another estimate says about 6 Jan from a store countdown, so the card shows no end date",
+        "whether DMZ is included: the sources only say Modern Warfare 4 and Warzone",
+        "codcentral's Double XP page still describes the 18 Dec run as live, which conflicts with the other sites"
       ]
     },
     {
